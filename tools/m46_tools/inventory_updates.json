@@ -1,0 +1,22 @@
+{
+ "features": {
+  "COLOR CHROME / FX BLUE": {
+   "status": "EMULATOR VERIFIED",
+   "x100t_menu": "SHOOTING MENU 6 (a genuine sixth tab) > FILM EFFECTS page > COLOR CHROME EFFECT, COLOR CHROME FX BLUE: stock page rows, right-aligned values, stock choice lists (M46)",
+   "image_output": "X100T_M44_NATIVE_EFFECTS.md: saturated colors darken with saturation, hue and chroma held, neutrals unchanged; M46: values set through the FILM EFFECTS pages give a JPEG pixel-identical to M44's persist-a (reports/m46-prov/results.json)",
+   "persistence": "settings file: set through the pages, restored after a cold boot with a pixel-identical shot (M46); C1-C7 recall verified in M43-M44, not re-run in M46",
+   "limitations": "law fitted to the X100VI; hardware not verified"
+  },
+  "GRAIN EFFECT": {
+   "status": "EMULATOR PARTIAL",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > GRAIN EFFECT page > ROUGHNESS, SIZE (stock-style nested page, M46)",
+   "limitations": "TEXTURE not implemented; not Fujifilm's algorithm; hardware not verified. The M44 menu defects are resolved in M46"
+  },
+  "HALATION (STRENGTH, COLOR)": {
+   "status": "EMULATOR PARTIAL",
+   "parameters": "STRENGTH OFF/WEAK/MEDIUM/STRONG; COLOR WARM/NEUTRAL/RED (menu order since M46; stored values WARM 0, RED 1, NEUTRAL 2 unchanged)",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > HALATION EFFECT page > STRENGTH, COLOR (stock-style nested page, M46)",
+   "limitations": "ULTRA and SIZE: no definition in the authorized engine (fixed radii and four gains); kept BLOCKED, and an original SIZE extension (radii) can now take a row on the HALATION EFFECT page; large white areas flood adjacent dark regions by engine design (X100T_M45_PHOTOGRAPHIC_RELIABILITY.md); memory: a 503,168-byte lease from stock's resource group 0x22, tables in the unverified candidate region. The M44 menu defects are resolved in M46"
+  }
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "units": {
+  "note": "Three different counts describe different units and are not interchangeable.",
+  "documented_features": "56 features in the FujiMod 0.2.0 manual inventory (M39/M40), plus the FujiMod 0.2.2 additions listed in 'added' here",
+  "upstream_mods": "65 mods in a private upstream change's X100T table at the M40 review (15 supported then); a mod can implement several documented features, and some mods are infrastructure with no manual entry",
+  "tracker": "the M37 tracker's entries (4 EMULATOR_ONLY, 52 NOT_IMPLEMENTED at M37) predate this inventory and are superseded by it"
+ },
+ "features": {
+  "FILM SIMULATION (refined and added films)": {
+   "status": "EMULATOR PARTIAL",
+   "implementation": "our film adapter: added films in the stock film tables (src/x100t_dev/film_menu.py, mod/x100t_film_processing.c)",
+   "permission": "ours",
+   "image_output": "added films change the camera JPEG (M42: ETERNA 17.2, CLASSIC Neg. 15.0, ACROS 48.1 mean difference vs PROVIA); stock PROVIA/Velvia/ASTIA controlled (M43)",
+   "persistence": "stored film value; C1-C7",
+   "limitations": "accuracy against X100VI references not established; a private upstream change calibrated route is not integrated"
+  },
+  "Hide Films": {
+   "status": "EMULATOR VERIFIED",
+   "implementation": "ours (mod/x100t_fx_recipes.c)",
+   "permission": "ours",
+   "persistence": "settings file",
+   "evidence": "M33-M38 runs and tests; slot-list icon fix M38"
+  },
+  "FILM SIMULATION BKT": {
+   "status": "EMULATOR PARTIAL",
+   "implementation": "stock, with our three per-mode slots extended (film_menu.py)",
+   "limitations": "bracket capture needs the declared face-result model (X100T_BRACKET_REPORT.md)"
+  },
+  "FILM ICONS": {
+   "status": "EMULATOR VERIFIED",
+   "implementation": "ours",
+   "permission": "ours"
+  },
+  "Card films (films on SD card)": {
+   "status": "EMULATOR VERIFIED",
+   "implementation": "ours",
+   "permission": "ours",
+   "image_output": "card film 200 decodes identical to ETERNA, 203 to CLASSIC Neg.; a missing card film falls back to PROVIA"
+  },
+  "GRAIN EFFECT": {
+   "status": "EMULATOR PARTIAL",
+   "parameters": "ROUGHNESS OFF/WEAK/STRONG; SIZE SMALL/LARGE (TEXTURE tracked separately)",
+   "x100t_menu": "SHOOTING MENU effect rows: GRAIN EFFECT > ROUGHNESS, SIZE (cloned stock rows)",
+   "implementation": "Taylor Chapman's grain (adapted/taylor/grain), built in unmodified",
+   "permission": "Bryce, M43",
+   "image_output": "camera JPEG changes: luma SD 1.18 WEAK / 3.37 STRONG on the M44 chart; by tone 4.2 shadow, 3.9 mid, 2.5 highlight; chroma unchanged",
+   "persistence": "power-off and C1-C7 recall (M43)",
+   "recipe": "grain_roughness, grain_size",
+   "limitations": "interface defects (m44-menu-screens): the four effect rows overflow the full SHOOTING MENU 5 into an untabbed page (WIRELESS COMMUNICATION moves there); single-value rows show their value beside the label, not right-aligned like stock; not Fujifilm's algorithm; hardware not verified"
+  },
+  "COLOR CHROME / FX BLUE": {
+   "status": "EMULATOR PARTIAL",
+   "parameters": "COLOR CHROME EFFECT OFF/WEAK/STRONG; COLOR CHROME FX BLUE OFF/WEAK/STRONG",
+   "x100t_menu": "SHOOTING MENU effect rows: COLOR CHROME EFFECT, COLOR CHROME FX BLUE",
+   "implementation": "Taylor Chapman's Color Chrome (adapted/taylor/color-chrome; tables from decoded X100VI 1.31 profiles), built in unmodified",
+   "permission": "Bryce, M44",
+   "image_output": "X100T_M44_NATIVE_EFFECTS.md: saturated colors darken with saturation, hue and chroma held, neutrals unchanged",
+   "persistence": "settings file; C1-C7",
+   "recipe": "color_chrome_effect, color_chrome_fx_blue",
+   "limitations": "interface defects (m44-menu-screens): the four effect rows overflow the full SHOOTING MENU 5 into an untabbed page (WIRELESS COMMUNICATION moves there); single-value rows show their value beside the label, not right-aligned like stock; law fitted to X100VI, not calibrated for the X100T; hardware not verified"
+  },
+  "HALATION (STRENGTH, COLOR)": {
+   "status": "EMULATOR PARTIAL",
+   "parameters": "STRENGTH OFF/WEAK/MEDIUM/STRONG; COLOR WARM/RED/NEUTRAL (menu order WARM, RED, NEUTRAL)",
+   "x100t_menu": "SHOOTING MENU effect rows: HALATION EFFECT > STRENGTH, COLOR (cloned stock rows)",
+   "implementation": "Taylor Chapman's halation with our X100T adaptation (adapted/taylor/halation, adapted/x100t/halation), built in unmodified",
+   "permission": "Bryce, M44",
+   "image_output": "X100T_M44_NATIVE_EFFECTS.md: localized glow around clipped highlights, stronger on dark surround, monotonic in strength; WARM/RED/NEUTRAL tints",
+   "persistence": "settings file; C1-C7",
+   "recipe": "halation_strength, halation_color",
+   "limitations": "interface defects (m44-menu-screens): the four effect rows overflow the full SHOOTING MENU 5 into an untabbed page (WIRELESS COMMUNICATION moves there); single-value rows show their value beside the label, not right-aligned like stock; FujiMod 0.2.2 documents ULTRA strength and SIZE (REALISTIC/MEDIUM/LARGE); the authorized engine defines neither, so they are not shown; menu color order differs from the manual (WARM, NEUTRAL, RED) to keep saved values"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "status": "EMULATOR PARTIAL",
+   "implementation": "ours: C1-C7 native (emulator); 255-recipe library on the host (recipe_library.py)",
+   "limitations": "no native on-camera library browser"
+  },
+  "RECIPE IN EXIF": {
+   "status": "HOST ONLY",
+   "implementation": "ours (recipe_exif.py)"
+  }
+ },
+ "added": {
+  "GRAIN TEXTURE": {
+   "category": "Image processing",
+   "status": "NOT IMPLEMENTED",
+   "limitations": "documented in FujiMod; no authorized engine parameter for it; values not in a local authorized source"
+  },
+  "HALATION SIZE (REALISTIC, MEDIUM, LARGE)": {
+   "category": "Image processing",
+   "status": "BLOCKED",
+   "limitations": "the authorized halation engine fixes its radii; the documented size definitions are not available locally"
+  },
+  "HALATION ULTRA strength": {
+   "category": "Image processing",
+   "status": "BLOCKED",
+   "limitations": "the authorized engine defines four strengths (OFF to STRONG)"
+  },
+  "Halation size in recipes and EXIF": {
+   "category": "Recipes",
+   "status": "BLOCKED",
+   "limitations": "depends on HALATION SIZE"
+  },
+  "Crop-aware exposure metering": {
+   "category": "Exposure",
+   "status": "NOT IMPLEMENTED"
+  },
+  "D RANGE PRIORITY STRONG tone-curve update": {
+   "category": "Exposure",
+   "status": "NOT IMPLEMENTED"
+  },
+  "Power-off prevention during system operations": {
+   "category": "System",
+   "status": "NOT IMPLEMENTED",
+   "limitations": "needs the physical readiness gate for any camera evidence"
+  },
+  "Automatic boot self-disable correction": {
+   "category": "System",
+   "status": "NOT IMPLEMENTED",
+   "limitations": "boot behavior is physical-gated"
+  },
+  "Continuous-burst limitation of still passes": {
+   "category": "Image processing",
+   "status": "EMULATOR PARTIAL",
+   "limitations": "the pass skips burst frames by code (mod/x100t_still_effects.c, ui_input_settings +0x0c == 1); not exercised with a burst in M44"
+  }
+ }
+}

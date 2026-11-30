@@ -1,0 +1,592 @@
+{
+ "schema": "x100t-feature-inventory-1",
+ "milestone": "M47",
+ "base": "reports/m46-prov/feature_inventory.generated.json",
+ "units": {
+  "note": "Three different counts describe different units and are not interchangeable.",
+  "documented_features": "56 features in the FujiMod 0.2.0 manual inventory (M39/M40), plus the FujiMod 0.2.2 additions listed in 'added' here",
+  "upstream_mods": "65 mods in a private upstream change's X100T table at the M40 review (15 supported then); a mod can implement several documented features, and some mods are infrastructure with no manual entry",
+  "tracker": "the M37 tracker's entries (4 EMULATOR_ONLY, 52 NOT_IMPLEMENTED at M37) predate this inventory and are superseded by it"
+ },
+ "counts": {
+  "NOT IMPLEMENTED": 33,
+  "BLOCKED": 14,
+  "HOST ONLY": 4,
+  "EMULATOR PARTIAL": 6,
+  "EMULATOR VERIFIED": 8,
+  "HARDWARE VERIFIED": 0,
+  "HARDWARE LIMITATION": 0
+ },
+ "total": 65,
+ "features": [
+  {
+   "name": "FILM SIMULATION (refined and added films)",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/docs/manual/film-simulation/",
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "EMULATOR: 11 stock films swept and 6 added films render in the X100T emulator mod (X100T_FILM_*; tracker F10)",
+   "physical": "not verified",
+   "implementation": "our film adapter: added films in the stock film tables (src/x100t_dev/film_menu.py, mod/x100t_film_processing.c)",
+   "permission": "ours",
+   "image_output": "M45: camera-side reference scene (test_chart.film_scene) with PROVIA, Velvia, ASTIA, ETERNA, CLASSIC Neg., ACROS and card film 200, each confirmed at the shot; differences against PROVIA in reports/m45-prov/results.json",
+   "persistence": "stored film value; C1-C7",
+   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated"
+  },
+  {
+   "name": "Hide Films",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/docs/manual/film-simulation/",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "HOST + EMULATOR: SETTINGS.JSN films.hidden; host page hide_films_page.py; mod filters all four pickers (M29-M38)",
+   "physical": "not verified",
+   "implementation": "ours (mod/x100t_fx_recipes.c)",
+   "permission": "ours",
+   "persistence": "settings file",
+   "evidence": "M33-M38 runs and tests; slot-list icon fix M38"
+  },
+  {
+   "name": "FILM SIMULATION BKT",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/docs/manual/film-simulation/",
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "NOT IMPLEMENTED: stock bracket exists (X100T_BRACKET_REPORT); three chosen films not wired",
+   "physical": "not verified",
+   "implementation": "stock, with our three per-mode slots extended (film_menu.py)",
+   "limitations": "bracket capture needs the declared face-result model (X100T_BRACKET_REPORT.md)"
+  },
+  {
+   "name": "FILM ICONS",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/docs/manual/film-simulation/",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "EMULATOR (partial): mod draws tile icons for card films (x100t_fx_tile_icons)",
+   "physical": "not verified",
+   "implementation": "ours",
+   "permission": "ours"
+  },
+  {
+   "name": "COLOR NEGATIVE / NEGATIVE",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/docs/manual/film-effects/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "Card films (films on SD card)",
+   "category": "Film simulations",
+   "source": "https://fujimod.com/ (status table name)",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "EMULATOR: 16 card films 200-215, full lifecycle (tracker F11); HOST: editor writes card films",
+   "physical": "not verified",
+   "implementation": "ours",
+   "permission": "ours",
+   "image_output": "card film 200 decodes identical to ETERNA, 203 to CLASSIC Neg.; a missing card film falls back to PROVIA"
+  },
+  {
+   "name": "FILM EDITOR",
+   "category": "Film editing",
+   "source": "https://fujimod.com/docs/manual/film-editor/",
+   "status": "HOST ONLY",
+   "m40_state": "HOST: recipe/film editor (recipe_editor.py) writes card films; NOT in-camera",
+   "physical": "not verified"
+  },
+  {
+   "name": "Multipass / separate R/G/B curves",
+   "category": "Film editing",
+   "source": "https://fujimod.com/ (status table name)",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "GRAIN EFFECT",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/grain-effect-and-clarity/",
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "HOST (M40): original grain on copies (src/x100t_dev/host_grain.py, x100t-host-grain-1: WEAK/STRONG, SMALL/LARGE, seeded, midtone-weighted, EXIF and ICC kept; tests/test_m40_host_grain.py). EMULATOR ENGINE (research): emulated ARM equal to the oracle; not a user feature. Not FujiMod's algorithm",
+   "physical": "not verified",
+   "parameters": "ROUGHNESS OFF/WEAK/STRONG; SIZE SMALL/LARGE (TEXTURE tracked separately)",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > GRAIN EFFECT page > ROUGHNESS, SIZE (stock-style nested page, M46)",
+   "implementation": "Taylor Chapman's grain (adapted/taylor/grain), built in unmodified",
+   "permission": "Bryce, M43",
+   "image_output": "camera JPEG changes: luma SD 1.18 WEAK / 3.37 STRONG on the M44 chart; by tone 4.2 shadow, 3.9 mid, 2.5 highlight; chroma unchanged",
+   "persistence": "power-off and C1-C7 recall (M43); M45: with no fixed seed the pass seeds from stock's clock (0xd6ce34), so the first shot after each power-on differs on a camera; fixed-seed validation unchanged",
+   "recipe": "grain_roughness, grain_size",
+   "limitations": "TEXTURE not implemented; not Fujifilm's algorithm; hardware not verified. The M44 menu defects are resolved in M46"
+  },
+  {
+   "name": "CLARITY",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/grain-effect-and-clarity/",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified",
+   "parameters": "+5..-5 and 0 (FujiMod manual); 0 skips it",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > CLARITY (M47)",
+   "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only",
+   "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged",
+   "persistence": "settings file (new key 7; earlier files read 0); C1-C7; cold boot; recipe integer clarity -5..+5 (M47)",
+   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 1.04 billion instructions per shot (the costliest effect); 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
+  },
+  {
+   "name": "COLOR CHROME / FX BLUE",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/color/",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "EMULATOR ENGINE (research): emulated ARM equal to the reference (tracker F15 note); not a user feature",
+   "physical": "not verified",
+   "parameters": "COLOR CHROME EFFECT OFF/WEAK/STRONG; COLOR CHROME FX BLUE OFF/WEAK/STRONG",
+   "x100t_menu": "SHOOTING MENU 6 (a genuine sixth tab) > FILM EFFECTS page > COLOR CHROME EFFECT, COLOR CHROME FX BLUE: stock page rows, right-aligned values, stock choice lists (M46)",
+   "implementation": "Taylor Chapman's Color Chrome (adapted/taylor/color-chrome; tables from decoded X100VI 1.31 profiles), built in unmodified",
+   "permission": "Bryce, M44",
+   "image_output": "X100T_M44_NATIVE_EFFECTS.md: saturated colors darken with saturation, hue and chroma held, neutrals unchanged; M46: values set through the FILM EFFECTS pages give a JPEG pixel-identical to M44's persist-a (reports/m46-prov/results.json)",
+   "persistence": "settings file: set through the pages, restored after a cold boot with a pixel-identical shot (M46); C1-C7 recall verified in M43-M44, not re-run in M46",
+   "recipe": "color_chrome_effect, color_chrome_fx_blue",
+   "limitations": "law fitted to the X100VI; hardware not verified"
+  },
+  {
+   "name": "MONOCHROMATIC COLOR (WARM-COOL, MAGENTA-GREEN -9..+9)",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/color/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED (stock X100T has no such row)",
+   "physical": "not verified"
+  },
+  {
+   "name": "HALATION (STRENGTH, COLOR)",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/film-effects/",
+   "status": "EMULATOR VERIFIED",
+   "m40_state": "EMULATOR ENGINE (research): halation incl. RED equal to the oracle (X100T_RED_HALATION.md; tracker F16 note); not a user feature",
+   "physical": "not verified",
+   "parameters": "STRENGTH OFF/WEAK/MEDIUM/STRONG/ULTRA; COLOR WARM/NEUTRAL/RED; SIZE REALISTIC/MEDIUM/LARGE (all documented controls, FujiMod manual film-effects page, read 2026-11-29)",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > HALATION EFFECT page > STRENGTH, COLOR, SIZE (M47)",
+   "implementation": "Taylor Chapman's halation with our X100T adaptation (adapted/taylor/halation, adapted/x100t/halation), built in unmodified; ULTRA and SIZE are our original extensions of its configuration in mod/x100t_still_effects.c (X100T_M47_ADVANCED_EFFECTS.md), not FujiMod's definitions",
+   "permission": "Bryce, M44",
+   "image_output": "M47 chart: REALISTIC and OFF pixel-identical to M45; glow radius (<5 luma, dark ground) 245/333/426 px for REALISTIC/MEDIUM/LARGE; ULTRA +25% ring luma over STRONG with no new clipping (reports/m47-prov/halation.json); LARGE at all nine IMAGE SIZEs; RAW CFA data unchanged",
+   "persistence": "settings file (new key 6; earlier files read REALISTIC); C1-C7 recall; cold boot; recipes halation_size and Ultra (M47)",
+   "recipe": "halation_strength, halation_color",
+   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified"
+  },
+  {
+   "name": "LIGHT LEAKS (incl. EXPIRED)",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/film-effects/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "FILM BORDERS",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/film-effects/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "DATE STAMP",
+   "category": "JPEG effects",
+   "source": "https://fujimod.com/docs/manual/film-effects/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "TONE CURVE (HIGHLIGHTS/SHADOWS -2..+2)",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/tone/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "EMULATOR (stock range): stock highlight/shadow tone recalled by recipes; extended half-steps NOT IMPLEMENTED (tracker F20, F21)",
+   "physical": "not verified"
+  },
+  {
+   "name": "Extended tone and color steps (half-steps; COLOR beyond ±2)",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/tone/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "D RANGE PRIORITY",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/tone/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED (combination of stock DR and tone rows; tracker F22)",
+   "physical": "not verified"
+  },
+  {
+   "name": "NOISE REDUCTION modes",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/noise-reduction/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED (stock NR only)",
+   "physical": "not verified"
+  },
+  {
+   "name": "ULTRAFINE+RAW / JPEG quality",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/image-size-and-image-quality/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "PIXEL MAPPING (FUJIMOD/HOTPIX.TXT)",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/pixel-mapping/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "RAW CONVERSION additions",
+   "category": "Image quality",
+   "source": "https://fujimod.com/docs/manual/raw-conversion/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "EMULATOR: C1-C7 recipes from card files recalled (tracker F34); HOST: M39 library (255 recipes, 7 favorites) and M40 browser/editor (create, edit, duplicate, delete with confirmation, pin/unpin, missing card films, import/export incl. x100t-card-exchange-1)",
+   "physical": "not verified",
+   "implementation": "ours: C1-C7 native (emulator); 255-recipe library on the host (recipe_library.py)",
+   "limitations": "no native on-camera library browser"
+  },
+  {
+   "name": "Recipe browsing: BY NAME, BY FILM SIMULATION, BY AUTHOR, ANY COLOR, ANY MONOCHROME, USES CUSTOM FILM, HIDDEN",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
+   "status": "HOST ONLY",
+   "m40_state": "HOST (M39 library, M40 CLI): python -m x100t_dev.recipe_browser list/show with name, film, author, kind and hidden filters (tests/test_m40_recipe_browser.py)",
+   "physical": "not verified"
+  },
+  {
+   "name": "Recipe author NAME and URL",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
+   "status": "HOST ONLY",
+   "m40_state": "HOST (M39): optional author metadata",
+   "physical": "not verified"
+  },
+  {
+   "name": "AUTO-UPDATE CURRENT / SAVE ALL / SAVE CURRENT AS NEW",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED in camera; the host browser can create and edit recipes (not the same feature)",
+   "physical": "not verified"
+  },
+  {
+   "name": "Q menu recipe switching / command dial from BASE",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "RECIPE IN EXIF",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/recipe-in-exif/",
+   "status": "HOST ONLY",
+   "m40_state": "HOST: recipe_exif.py writes ImageDescription on a copy, metadata-only, idempotent (M32-M38); in-camera NOT IMPLEMENTED (tracker F36)",
+   "physical": "not verified",
+   "implementation": "ours (recipe_exif.py)"
+  },
+  {
+   "name": "CUSTOM SETTINGS BKT",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/custom-settings-bkt/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "DISPOSABLE (rolls of 24/27/36)",
+   "category": "Recipes and custom settings",
+   "source": "https://fujimod.com/docs/manual/disposable/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)",
+   "category": "Framing and aspect ratios",
+   "source": "https://fujimod.com/docs/manual/shape-aspect/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "SURROUND VIEW / DESQUEEZE / DESQUEEZE JPEG",
+   "category": "Framing and aspect ratios",
+   "source": "https://fujimod.com/docs/manual/shape-aspect/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)",
+   "category": "Framing and aspect ratios",
+   "source": "https://fujimod.com/docs/manual/shape-aspect/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "DIGITAL FOCAL LENGTH / RAW TELECONVERTER",
+   "category": "Framing and aspect ratios",
+   "source": "https://fujimod.com/docs/manual/the-digital-teleconverter/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED (X100T has a stock digital teleconverter; FujiMod additions not traced)",
+   "physical": "not verified"
+  },
+  {
+   "name": "HIGHLIGHT metering / RAW HIGHLIGHT",
+   "category": "Focus and exposure",
+   "source": "https://fujimod.com/docs/manual/metering/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "MF SNAP FOCUS / ZONE FOCUS",
+   "category": "Focus and exposure",
+   "source": "https://fujimod.com/docs/manual/focus/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "Focus/Exposure Lock changes",
+   "category": "Focus and exposure",
+   "source": "https://fujimod.com/docs/manual/focus-exposure-lock/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "SOFTWARE ND",
+   "category": "Shooting controls",
+   "source": "https://fujimod.com/docs/manual/software-nd/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "INTERVAL TIMER (∞)",
+   "category": "Shooting controls",
+   "source": "https://fujimod.com/docs/manual/interval-timer-shooting/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "Unlocked controls / BUTTON-DIAL SETTING",
+   "category": "Shooting controls",
+   "source": "https://fujimod.com/docs/manual/button-dial-setting/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "TOUCH SCREEN SETTING",
+   "category": "Shooting controls",
+   "source": "https://fujimod.com/docs/manual/touch-screen-setting/",
+   "status": "BLOCKED",
+   "m40_state": "NOT APPLICABLE / BLOCKED: the X100T has no touch screen",
+   "physical": "not verified"
+  },
+  {
+   "name": "QUICK START / power management",
+   "category": "Shooting controls",
+   "source": "https://fujimod.com/docs/manual/power-management/",
+   "status": "BLOCKED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "MENU STYLE / MENU ORDER / MENU ANIMATIONS",
+   "category": "Menus and interface",
+   "source": "https://fujimod.com/docs/manual/menu-style/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "HUD LAYOUT / OVERLAY OPACITY",
+   "category": "Menus and interface",
+   "source": "https://fujimod.com/docs/manual/hud-layout/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "HIDE FEATURES",
+   "category": "Menus and interface",
+   "source": "https://fujimod.com/docs/manual/hide-features/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED (Hide Films only)",
+   "physical": "not verified"
+  },
+  {
+   "name": "Build overlay / welcome message",
+   "category": "Menus and interface",
+   "source": "https://fujimod.com/docs/manual/devtools-bug-reports/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "F-LOG RECORDING / movie film simulation",
+   "category": "Movie recording",
+   "source": "https://fujimod.com/docs/manual/movie-recording/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED: movie NOT-EXERCISED (two model refusals, M34-M38)",
+   "physical": "not verified"
+  },
+  {
+   "name": "HDMI OUTPUT",
+   "category": "Movie recording",
+   "source": "https://fujimod.com/docs/manual/hdmi-output/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED",
+   "physical": "not verified"
+  },
+  {
+   "name": "CHECK FOR UPDATES (Wi-Fi)",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/check-for-updates/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED: Wi-Fi NOT-EXERCISED; no network or updater work allowed",
+   "physical": "not verified"
+  },
+  {
+   "name": "BACK UP INTERNAL DATA (BACKUP folder)",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/about-this-version/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED: camera data access",
+   "physical": "not verified"
+  },
+  {
+   "name": "BOOT SETUP / boot resilience (SD dual boot)",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/boot-setup/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED: no boot media or physical firmware output allowed",
+   "physical": "not verified"
+  },
+  {
+   "name": "Hardware divide / live view optimization",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/performance/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "USB DEBUGGING / BUG REPORTS",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/devtools-bug-reports/",
+   "status": "BLOCKED",
+   "m40_state": "BLOCKED: no USB operations allowed",
+   "physical": "not verified"
+  },
+  {
+   "name": "DATE FOLDERS / FORMAT CARD NAME",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/sd-card-folders-and-names/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "FUJIMOD SET-UP info (FIRMWARE, MODS, BUILT, COMMIT)",
+   "category": "System, storage and diagnostics",
+   "source": "https://fujimod.com/docs/manual/about-this-version/",
+   "status": "NOT IMPLEMENTED",
+   "m40_state": "NOT IMPLEMENTED",
+   "physical": "not verified"
+  },
+  {
+   "name": "GRAIN TEXTURE",
+   "category": "Image processing",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "BLOCKED",
+   "limitations": "the FujiMod manual (grain-effect-and-clarity page, read 2026-11-29) names TEXTURE but lists no options; Taylor's grain engine exposes only strength and size; no option names are invented"
+  },
+  {
+   "name": "HALATION SIZE (REALISTIC, MEDIUM, LARGE)",
+   "category": "Image processing",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "EMULATOR VERIFIED",
+   "limitations": "not FujiMod's definition (the manual states only 'how far the glow spreads'); hardware not verified",
+   "implementation": "original extension (M47): halo and red-halo box radii x1, x7/5, x9/5 within the engine's 1-16 cell bound; REALISTIC is the engine's own configuration"
+  },
+  {
+   "name": "HALATION ULTRA strength",
+   "category": "Image processing",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "EMULATOR VERIFIED",
+   "limitations": "not FujiMod's definition (the manual lists ULTRA without defining it); hardware not verified",
+   "implementation": "original extension (M47): STRONG's gain x 25/16, continuing the engine's ~1.6x per-step progression (WARM 400, NEUTRAL 200, RED 475 of the engine's 1024 bound)"
+  },
+  {
+   "name": "Halation size in recipes and EXIF",
+   "category": "Recipes",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "EMULATOR PARTIAL",
+   "limitations": "recipes: halation_size and Ultra are parsed by the mod and written by the host editor, and recall in the emulator (M47); EXIF: depends on RECIPE IN EXIF, still host only"
+  },
+  {
+   "name": "Crop-aware exposure metering",
+   "category": "Exposure",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "NOT IMPLEMENTED"
+  },
+  {
+   "name": "D RANGE PRIORITY STRONG tone-curve update",
+   "category": "Exposure",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "NOT IMPLEMENTED"
+  },
+  {
+   "name": "Power-off prevention during system operations",
+   "category": "System",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "NOT IMPLEMENTED",
+   "limitations": "needs the physical readiness gate for any camera evidence"
+  },
+  {
+   "name": "Automatic boot self-disable correction",
+   "category": "System",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "NOT IMPLEMENTED",
+   "limitations": "boot behavior is physical-gated"
+  },
+  {
+   "name": "Continuous-burst limitation of still passes",
+   "category": "Image processing",
+   "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
+   "physical": "not verified",
+   "status": "EMULATOR PARTIAL",
+   "limitations": "the pass skips burst frames by code (mod/x100t_still_effects.c, ui_input_settings +0x0c == 1); not exercised with a burst in M44"
+  }
+ ]
+}

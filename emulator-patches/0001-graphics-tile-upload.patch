@@ -1,0 +1,131 @@
+SPDX-License-Identifier: GPL-2.0-only
+Base: FujiMod 8ecd0309ec162d01b399c48637f2fa80e9eee4e1 (2026-11-02)
+Subject: Graphics copy control 2: top-down Morton tile upload
+
+Stock X100T builds graphics copy control 2 as its image upload (format code 0, flag 2). The base emulator refused it.
+The patch models it on stock's own CPU fallback beside the submission (0xb96290), which writes the same destination as
+top-down Morton 8x8 tiles with each word unchanged. It requires identical source and destination dimensions, never
+treats the copy as in place, and records its own pixel semantics. Every other control value is still refused. Adds
+render::copy_tile with two unit tests: the stock CPU layout from a linear ramp, and untile(tile(x)) as bottom-up rows.
+Needed to finish the Simplified Chinese graphics run (docs/reports/X100T_CHINESE_GRAPHICS_STOP.md).
+
+--- a/crates/emulator-graphics/src/render.rs
++++ b/crates/emulator-graphics/src/render.rs
+@@ -899,6 +899,20 @@
+     ))
+ }
+ 
++/// Stock's image upload places top-down linear rows into Morton 8x8 tiles and
++/// keeps each word. Dimensions are complete tiles, checked by the caller.
++pub fn copy_tile(input: &[u8], width: usize, height: usize) -> Vec<u8> {
++    let mut output = vec![0; width * height * 4];
++    for y in 0..height {
++        for x in 0..width {
++            let from = (y * width + x) * 4;
++            let to = morton(width, x, y) * 4;
++            output[to..to + 4].copy_from_slice(&input[from..from + 4]);
++        }
++    }
++    output
++}
++
+ /// The hardware copy rearranges Morton 8x8 tiles into bottom-up rows and keeps
+ /// each word's bytes unchanged. It does not rotate channels.
+ pub fn copy_untile(input: &[u8], width: usize, height: usize) -> Vec<u8> {
+@@ -1136,3 +1150,37 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod copy_tile_tests {
++    use super::*;
++
++    // Words stock X100T's CPU routine at 0xb96290 wrote from a linear ramp, run
++    // on the emulated camera with flip 0 and convert 0.
++    #[test]
++    fn copy_tile_matches_the_stock_cpu_layout() {
++        let (width, height) = (16usize, 8usize);
++        let input: Vec<u8> = (0..width * height)
++            .flat_map(|index| (index as u32).to_le_bytes())
++            .collect();
++        let words: Vec<u32> = copy_tile(&input, width, height)
++            .chunks_exact(4)
++            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
++            .collect();
++        assert_eq!(words[..8], [0, 1, 16, 17, 2, 3, 18, 19]);
++    }
++
++    #[test]
++    fn copy_untile_reads_a_tile_upload_bottom_up() {
++        let (width, height) = (32usize, 16usize);
++        let input: Vec<u8> = (0..width * height * 4).map(|value| value as u8).collect();
++        let untiled = copy_untile(&copy_tile(&input, width, height), width, height);
++        let row = width * 4;
++        for y in 0..height {
++            assert_eq!(
++                untiled[y * row..(y + 1) * row],
++                input[(height - 1 - y) * row..(height - y) * row]
++            );
++        }
++    }
++}
+--- a/crates/emulator-exr2-gpu/src/lib.rs
++++ b/crates/emulator-exr2-gpu/src/lib.rs
+@@ -1268,7 +1268,11 @@
+         if control == 8 {
+             return self.start_tile_copy(cpu, trigger, host, actions, record_receipts);
+         }
+-        if control != 1 {
++        // Stock builds 2 as its image upload: format code 0 with flag 2. Its CPU
++        // fallback beside this submission writes the same destination in
++        // top-down Morton tiles with words unchanged. Other values stay refused.
++        let tile_upload = control == 2;
++        if control != 1 && !tile_upload {
+             return fail(format!(
+                 "Unknown graphics software-profile copy control {control:#x}"
+             ));
+@@ -1278,6 +1282,8 @@
+         let destination_shape = self.regs.get_or_zero(0xc0c);
+         let output_pitch = if destination_shape == dims {
+             w as u64 * 4
++        } else if tile_upload {
++            return fail("Graphics tile upload requires identical dimensions");
+         } else if destination_shape >> 16 == 0
+             && destination_shape >= w * 4
+             && destination_shape & 3 == 0
+@@ -1312,7 +1318,7 @@
+         let (source, destination) = (addresses[0], addresses[1]);
+         // An exact in-place untile consumes a complete latched source raster.
+         // Other overlaps, including a changed destination pitch, remain refused.
+-        let in_place = source == destination && output_pitch == u64::from(w) * 4;
++        let in_place = !tile_upload && source == destination && output_pitch == u64::from(w) * 4;
+         if source < destination + destination_count && destination < source + count && !in_place {
+             return fail("Graphics software-profile overlapping copy is unproved");
+         }
+@@ -1324,7 +1330,11 @@
+         if input.len() as u64 != count {
+             return fail("Graphics software-profile copy source read is incomplete");
+         }
+-        let linear = render::copy_untile(&input, w as usize, h as usize);
++        let linear = if tile_upload {
++            render::copy_tile(&input, w as usize, h as usize)
++        } else {
++            render::copy_untile(&input, w as usize, h as usize)
++        };
+         let payload = if output_pitch == u64::from(w) * 4 {
+             linear
+         } else {
+@@ -1373,7 +1383,11 @@
+             ("completed", Value::Bool(false)),
+             (
+                 "pixel_semantics",
+-                Value::constant("Morton 8x8 untile, bottom-up rows, bytes unchanged; direct hardware tile interpretation is unverified"),
++                Value::constant(if tile_upload {
++                    "Top-down Morton 8x8 tile upload, bytes unchanged; stock CPU fallback layout"
++                } else {
++                    "Morton 8x8 untile, bottom-up rows, bytes unchanged; direct hardware tile interpretation is unverified"
++                }),
+             ),
+         ]);
+         if record_receipts {

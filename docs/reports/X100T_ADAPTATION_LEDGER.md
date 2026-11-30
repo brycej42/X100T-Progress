@@ -1,0 +1,336 @@
+# X100T adaptation ledger
+
+*FujiMod by Jake. Contributor work by Taylor Chapman (heytchap). X100T research and development by Bryce Joles.*
+
+Local development only, under the permission in `X100T_HEYTCHAP_AUDIT.md`. Not for publication or redistribution. Original files, branches and repositories are not modified.
+
+| Adapted file | Source | Commit | Author | Changes | Status |
+|---|---|---|---|---|---|
+| `adapted/taylor/color-chrome/color_chrome.c`, `setting.c`, `row.S`, `include/` | `lib/color-chrome` (private source) on a private branch | `<private rev>` (library last changed `<private rev>`) | Taylor Chapman | None: exported unchanged | Runs as emulated ARM; byte-identical to the host law |
+| `mod/x100t_chrome_pass.c`, `mod/x100t_chrome_entry.S` | Shape of `lib/still-passes/still_passes.c` (private source) on a private branch | `<private rev>` | Written for X100T after Taylor's design | Primary test only, no registry, no preview record, one run per session, X100T addresses | Study code |
+| `fork/fujimod/crates/emulator-exr2-gpu/src/lib.rs`, `emulator-graphics/src/render.rs` | Jake's FujiMod at the workspace pin | `8ecd0309ec` | Jake | Control 2 tile upload added, and `copy_tile` | Local fork only |
+| `adapted/taylor/grain/grain.c`, `grain_row.S`, `grain_shared.h`, `include/x70_grain.h` | `lib/grain` (private source) on a private branch | `<private rev>` | Taylor Chapman | None: exported unchanged. `x70mod.h` is an empty local stub | Runs as emulated ARM; equals the oracle |
+| `adapted/taylor/grain/reference.py` | `tools/film_grain/reference.py` on a private branch | `<private rev>` | Taylor Chapman | None | Used as the exact reference |
+| `src/x100t_dev/grain_reference.py` | Port of the file above | `<private rev>` | Written for X100T after Taylor's oracle | NumPy, tested equal | Study code |
+| `mod/x100t_still_effects.c`, `mod/x100t_still_entry.S` | Shape of `lib/still-passes/still_passes.c` and `film-grain/grain.c` on a private branch | `<private rev>` | Written for X100T after Taylor's design | CPU0 only, no registry, X100T addresses, study settings | Study code |
+| `adapted/taylor/halation/halation.c`, `setting.c`, `extract_row.S`, `include/`, `tests/oracle.py` | `lib/halation` (private source) on a private branch | `<private rev>` | Taylor Chapman | None: exported unchanged | Runs as emulated ARM; equals the oracle |
+| `adapted/jake/record-memory/record_memory.c`, `include/x70_record_memory.h` | `lib/record-memory` (private source) on a private branch | `<private rev>` | Jake | None: exported unchanged | Runs as emulated ARM on X100T's stock tables |
+| `adapted/x100t/shim/` | Header shapes from `app` (private source) | `<private rev>` | Written for X100T | Declarations only | Study code |
+| `adapted/x100t/halation/` | `adapted/taylor/halation/` | `<private rev>` | Taylor Chapman, patch for X100T | RED colors, weights, radius, gains; oracle colors | Equals its oracle |
+| `mod/x100t_fx_memory.c`, `.h` | Uses `lib/record-memory` | `<private rev>` | Written for X100T | Lease manager | Study code |
+| `mod/x100t_fx_settings.c`, `.h` | Request sequence of `lib/cardio/cardio.c` (private source) | `<private rev>` | Written for X100T after Jake's design | Fixed binary record, no JSON layer | Study code |
+| `src/x100t_dev/fx_menu.py` | Row idea from `lib/menu/README.md` (private source) | `<private rev>` | Written for X100T | Nodes cloned on X100T's 44-byte ABI | Study code |
+
+## Nested menus, 2026-11-05
+
+| Local file | Source | Commit | Author | Change |
+|---|---|---|---|---|
+| `adapted/taylor/icons/film-grain/icon.py` | `film-grain/icon.py` (private source) on a private branch | `<private rev>` | Taylor Chapman | None |
+| `adapted/taylor/icons/halation/icon.py` | `halation/icon.py` (private source) on a private branch | `<private rev>` | Taylor Chapman | None |
+| `adapted/taylor/icons/color-chrome/icon.py` | `color-chrome/icon.py` (private source) on a private branch | `<private rev>` | Taylor Chapman | None |
+| `adapted/x100t/icons/generate.py`, `*.gvff` | Uses the three motifs and `lib/resources/plate_icon.py` (private source) | Local | Bryce Joles | Writes vector files; adds the FX Blue motif |
+| `x100t_fx_row_grid` in `mod/x100t_fx_settings.c` | Idea from `x70_resources_tree_row_resource` in `lib/resources/resources.c` (private source) | Main | Jake | Rewritten for X100T addresses; no X70 struct offsets |
+
+Local only. Not published, committed or uploaded.
+
+## C1–C7, 2026-11-05
+
+| Local file | Source | Commit | Author | Change |
+|---|---|---|---|---|
+| `mod/x100t_fx_profiles.c` | Design of `x70_stock_choice_copy_profile` in `lib/resources/stock_choice_persistence.c` (private source), and `recipes_stock_edited` in `recipes/settings.c` (private source) | Main | Jake | New code for X100T's lifecycle and addresses |
+| Storage in `mod/x100t_fx_settings.c` | Read-back idea from `lib/cardio-replace` (private source) on a private branch | `<private rev>` | Taylor Chapman | Two alternating files instead of a temporary file |
+| Field names in `mod/x100t_fx_settings.h` | `lib/settings/schemas/recipe.schema.json` (private source) on a private branch | `<private rev>` | Taylor Chapman | Names only |
+
+Local only. Not published, committed or uploaded.
+
+## Film display, recipes and card films, 2026-11-06
+
+| Local file | Source | Commit | Author | Change |
+|---|---|---|---|---|
+| `mod/x100t_fx_recipes.c` | Layout and rules of `recipes` (private source), `lib/film-storage` (private source), `lib/films/identity` (private source) | Main | Jake | New reader; `jsmn.h` included unchanged from `lib/settings/generated` (private source) |
+| Keys in `mod/x100t_fx_recipes.c` | `recipe.schema.json` on a private branch | `<private rev>` | Taylor Chapman | `halation_strength`, `halation_color` added here |
+| `numbered_icon` in `src/x100t_dev/film_assets.py` | `custom_icon` in `lib/films/generate.py` (private source) | Main | Jake | Numerals instead of the star |
+| `x100t_fx_row_value`, `x100t_fx_tree_item` | `x70_resources_tree_aligned_resource` in `lib/resources/resources.c` (private source) | Main | Jake | New code for X100T |
+
+Local only. Not published, committed or uploaded.
+
+## Recipes, card films and parsers, 2026-11-06
+
+All work is local, in `<PRIVATE_CHECKOUT>`. Reference files were read from the workspace copies. Nothing was changed in the reference checkout.
+
+| Local file | Consulted | Author | Change |
+|---|---|---|---|
+| `mod/x100t_fx_recipes.c` | `recipes/settings.c` (private source), `format.c`, `lib/settings/json.c`, `lib/settings/schemas/*.json`, `lib/film-storage/film_parse.c` at `<private rev>` | Written for X100T after Jake's design | Native groups, availability gates, strict parser, `base`, overrides, missing film fallback |
+| `mod/x100t_fx_directory.c` | `lib/directory/directory.c` (private source) at `<private rev>` | Written for X100T after Jake's design | Files only, fixed report, not joined to the loader |
+| `mod/x100t_fx_profiles.c` | `recipes/settings.c` (private source) | Written for X100T | White balance shift preview and restore |
+| `src/x100t_dev/film_sources.py` | `lib/films/generate.py` (private source), `tools/film_sim_recipes.py` at `<private rev>` | Written for X100T after Jake's generator | X100T data, same row rules; output is local build data |
+| `tests/host/parser_host.c`, `tests/test_parser_host.py` | None | Written for X100T | Host build of the parsers with sanitizers |
+| `tests/test_recipe_groups.py` | `recipes/settings.c` (private source) | Written for X100T | Static and recorded checks |
+
+Addresses and contracts are in `X100T_NATIVE_RECIPE_COVERAGE.md`, `X100T_STOCK_FILM_SOURCES.md`, `X100T_DIRECTORY_INTERFACE.md` and `X100T_PARSER_AUDIT.md`.
+
+## Manual ISO, 2026-11-06
+
+Consulted read only, as workspace copies at `<private rev>`: `recipes/settings.c` (private source), `NOTES.md`, `app/settings/ui_apply_setting.c` (private source), `app/ui/record/ui_record_setting_values.c` (private source), `ui_record_mode_settings.c`. X70 was a lead only: every address here was found and read on X100T.
+
+| Local file | Author | Change |
+|---|---|---|
+| `mod/x100t_fx_recipes.c`, `.h` in `x100t_fx_settings.h` | Written for X100T after Jake's design | `iso`, apply order, batched writes, status words |
+| `mod/x100t_fx_profiles.c` | Written for X100T | Film moved into the recipe step, flush after shift restore |
+| `mod/x100t_fx_settings.c` | Written for X100T | ISO readback; DR row diagnostic is a test build only |
+| `src/x100t_dev/iso_trace.py` | Written for X100T after `entry_tracer.py` | Stock traces, emulator only |
+| `tests/test_iso_recipe.py`, additions to `tests/test_parser_host.py` | Written for X100T | ISO tests |
+
+## Milestone 08, 2026-11-10
+
+Upstream FujiMod was read at `499993934d` in `<HOME>\Documents\Fuji-X100T\upstream\fujimod`, outside both trees. No upstream file was copied. The snapshot has no license file; see `X100T_UPSTREAM_EXR2_AUDIT.md`.
+
+| Local file | Author | Change |
+|---|---|---|
+| `mod/x100t_fx_recipes.c`, `mod/x100t_fx_settings.h` | Written for X100T after Jake's schema | Auto ISO selection and presets; all-or-nothing recall with saved values |
+| `mod/x100t_fx_profiles.c` | Written for X100T | Effects follow the slot when a recipe rolls back |
+| `mod/x100t_fx_settings.c` | Written for X100T | Preset readback, plain profile reads only |
+| `src/x100t_dev/iso_trace.py` | Written for X100T | `film`, `auto`, `registers` modes |
+| `tests/conftest.py`, `pytest.ini` | Written for X100T | `boots`, `replay`, `host` marks |
+| `tests/test_auto_iso.py`, additions to `test_parser_host.py` | Written for X100T | Auto ISO and regression tests |
+
+## Milestone 09, 2026-11-10
+
+No upstream file was copied. Jake's sources were read, not changed: `lib/resources/README.md` (private source) and `stock_choice_persistence.c` (stock choice semantics), `decomp/mods/lib/settings/schemas/*.json` (schemas), `recipes` (private source) (EV handling), `controls/DESIGN.md` (private source) (dial mechanism). The emulator fork at `8ecd0309` was read for its checkpoint implementation and not changed.
+
+| Local file | Author | Change |
+|---|---|---|
+| `src/x100t_dev/board_checkpoint.py` | Written for X100T | Checkpoint lifecycle on Jake's keyframes: readiness, digest, validated restore, host key state, dispose |
+| `src/x100t_dev/still_effects.py` | Written for X100T | `drive`, `make_parser`, `card_for`, `settings_for` lifted out of `main`; behavior unchanged, confirmed by the fresh regression |
+| `mod/x100t_fx_recipes.c` | Written for X100T after Jake's schema | `stock_choices` validated to Jake's schema, entries kept and never applied; EV validated and unsupported; fault points for simulation only |
+| `mod/x100t_fx_settings.h` | Written for X100T | `retained_choices` in the former padding byte; record still 36 bytes |
+| `reports/checkpoint_qualify.py`, `checkpoint_inventory.py`, `fail_batch.py`, `fail_compare.py` | Written for X100T | Qualification runners |
+| `reports/regress_batch.py`, `regress_compare.py` | Written for X100T | Run prefix argument; three milestone 09 runs |
+| `tests/test_board_checkpoint.py`, `test_recipe_transactions.py`, additions to `test_parser_host.py` | Written for X100T | Checkpoint, fault and parser tests |
+
+## Milestone 10, 2026-11-10
+
+No upstream file was copied. Jake's sources were read, not changed: `lib/film-storage/film_loader.c` and `film_parse.c` (name rule, duplicates, order), `lib/films/identity/identity.c` and `film_user.c` (recipe names for card films), `lib/films/generate.py` (IDs 200–215), `film-editor/` and `lib/menu` (sizes), `research/exr2-usb-boot.md`, `exr-xpp-sd-boot.md`, `bulk-ram/README.md`, `boot-entry-paths.md` (boot classification).
+
+| Local file | Author | Change |
+|---|---|---|
+| `mod/x100t_fx_directory.c` | Written for X100T after Jake's `lib/directory` and `film_file_id` | Card film discovery |
+| `mod/x100t_fx_recipes.c` | Written for X100T after Jake's schema | Loader driven by discovery; recipe card film names; idempotent load |
+| `mod/x100t_fx_settings.c` | Written for X100T | Load gate (REC and media check) |
+| `mod/x100t_film_processing.h`, `mod/x100t_still_entry.S` | Written for X100T | Capacity parameter; tile icon bound 64 |
+| `src/x100t_dev/still_effects.py`, `film_assets.py`, `film_processing_mod.py` | Written for X100T | Capacity variable, new state offsets, `--reload`, `--card-fault`, capacity check |
+| `reports/discovery_batch.py`, `discovery_compare.py`, `storage_batch.py`, `storage_compare.py`, `cp15_census.py`, `mmio_writers.py`, `dma_mappings.py`, `test_inventory.py` | Written for X100T | Runners and analyses |
+| `tests/test_card_discovery.py`, `test_card_film_library.py`, `test_board_checkpoint_host.py`; `tests/host/parser_host.c` | Written for X100T | Host and replay tests |
+
+## Milestone 11, 2026-11-11
+
+No upstream file was copied. Emulator source read, not changed: `crates/emulator-ip/src/sdhci/host.rs` (SD fault path), `crates/emulator-cpu-unicorn` (restore and TLB tests).
+
+| Local file | Author | Change |
+|---|---|---|
+| `mod/x100t_fx_directory.c` | Written for X100T | Walk bound 1,024 |
+| `src/x100t_dev/film_assets.py` | Written for X100T after Jake's custom-icon method | Seven-segment numbers for slots 5–16, one record shape |
+| `reports/m11_crash_probe.py`, `m11_crash_bisect.py`, `m11_fresh_card.py`, `m11_stress.py`, `m11_sd_fault.py` | Written for X100T | Investigations |
+| `tests/test_card_film_icons.py`, `test_m11_records.py`, `tests/conftest.py` | Written for X100T | Tests and tier registration |
+
+## Milestone 12, 2026-11-11
+
+No upstream file was copied. Upstream read, not changed: none beyond milestone 11.
+
+| Local file | Author | Change |
+|---|---|---|
+| `src/x100t_dev/film_assets.py` | Written for X100T after Jake's custom-icon method | 3 × 5 block numerals from the canister interior (default), seven-segment kept selectable |
+| `reports/m12_q_render.py`, `m12_surfaces.py`, `m12_life.py`, `m12_life_compare.py`, `m12_menu_cost.py` | Written for X100T | Renders, lifecycle, comparisons with negative controls, menu cost |
+| `reports/m11_crash_bisect.py` | Written for X100T | Modes `restore-at` and its settle-only control |
+| `reports/native-recipes/m12/*.json` | Written for X100T | Lifecycle and directory-fault cards |
+| `tests/test_card_film_icons.py`, `test_card_discovery.py`, `test_m12_records.py`, `tests/conftest.py` | Written for X100T | Block-font geometry, shuffled-order discovery, replays, tier registration |
+
+## Milestone 13, 2026-11-11
+
+No upstream file copied. No camera, no boot file, no installable firmware. Read-only: `firmware/x100t/1.11/{facts,sd-boot}.json`, the X70-captured EXR II ROM, and research notes. New files are reports and one static test; no mod source changed.
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m13_boot_static.py` | Written for X100T | Static boot-header/loader facts, hash-checked |
+| `tests/test_m13_boot_static.py`, `tests/conftest.py` | Written for X100T | Host static boot tests, tier registration |
+| `X100T_M13_*.md` (13 reports) | Written for X100T | Boot chain, ROM gap, SD boot, FF80, memory map, DMA, MPU/cache, mod layout, recovery matrix, safety case, validation plan, crash status, final report |
+
+## Milestone 14, 2026-11-11
+
+No upstream file copied; no non-open firmware-mod code copied. No camera, no boot file, no installable firmware. Read-only: `firmware/x100t/1.11/{facts,sd-boot,firmware}.json`, the X70-captured EXR II ROM, public FujiMod/fffw pages, research notes. New files are reports, three static scripts and one host test; no mod source changed (only `tests/conftest.py` tier registration).
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m14_initialization_map.py`, `m14_allocator_intervals.py` | Written for X100T | Startup-init and allocator-reachability scanners with negative controls |
+| `reports/m14_dma_intervals.json`, `m14_overlay_occupancy.json`, `m14_persistence_regions.json`, `m14_memory_timeline.json`, `m14_allocator_*.{json,csv}`, `m14-init/initialization_map.json` | Written for X100T | Machine-readable analysis data |
+| `tests/test_m14_controls.py`, `tests/conftest.py` | Written for X100T | Host negative controls, tier registration |
+| `X100T_M14_*.md` (18 reports) | Written for X100T | Phase 0 close-out deliverables |
+
+## Milestone 15, 2026-11-11
+
+No upstream file copied; no non-open firmware-mod code copied. No camera, no boot file, no installable firmware, no modified update package. Read-only firmware/research/public sources. New files are reports, two static scripts and one host test; no mod source changed (only `tests/conftest.py` tier registration).
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m15_effaddr_provenance.py`, `m15_allocator_closure.py` | Written for X100T | Effective-address provenance + allocator-closure scanners with negative controls |
+| `reports/m15-prov/*.json` | Written for X100T | Provenance, allocator, DMA, cache, updater, host-crash data |
+| `tests/test_m15_controls.py`, `tests/conftest.py` | Written for X100T | Host negative controls, tier registration |
+| `X100T_M15_*.md` (14 reports) | Written for X100T | M15 deliverables |
+
+## Milestone 16, 2026-11-11
+
+No upstream file copied; no non-open firmware-mod code copied. No camera, no boot file, no installable firmware, no modified update package. Read-only firmware/research/public sources. New files are reports, three static scripts and one host test; no mod source changed (only `tests/conftest.py` tier registration).
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m16_effective_address_dataflow.py` | Written for X100T | Effective-address decomposition (value lattice + provenance tags), negative controls |
+| `reports/m16_allocator_triage.py` | Written for X100T | Reproducible allocator clustering by mutated global |
+| `reports/m16_dma_provenance.py` | Written for X100T | DMA master location + matrix |
+| `reports/m16-prov/*.json[l]` | Written for X100T | Machine-readable evidence |
+| `tests/test_m16_controls.py`, `tests/conftest.py` | Written for X100T | Host negative controls, tier registration |
+| `X100T_M16_*.md` (16 reports) | Written for X100T | M16 deliverables |
+
+## Milestone 17, 2026-11-11
+
+No upstream file copied; no non-open firmware-mod code copied. No camera, no boot file, no installable firmware. New files are reports, a tool package (`reports/m17_tools/`) and one host test; no mod source changed (only `tests/conftest.py` tier registration).
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m17_tools/interval_domain.py` | Written for X100T | Sound 32-bit abstract value domain + candidate overlap by byte footprint |
+| `reports/m17_tools/m17_effective_address.py` | Written for X100T | CFG abstract interpreter (worklist + widening) |
+| `reports/m17_tools/m17_fixture_oracle.py` | Written for X100T | Independent ARM reference decoder for fixtures |
+| `reports/m17-prov/*.json[l]` | Written for X100T | Machine-readable evidence + schema |
+| `tests/test_m17_controls.py`, `tests/conftest.py` | Written for X100T | 11 adversarial controls, tier registration |
+| `X100T_M17_*.md` (18 reports) | Written for X100T | M17 deliverables |
+
+## Milestone 18, 2026-11-12
+
+No upstream file copied; no non-open firmware-mod code copied. No camera, no boot file, no installable firmware. New files are reports, an `m18_tools/` package and one host test; no mod source changed (only `tests/conftest.py` tier registration).
+
+| Local file | Author | Change |
+|---|---|---|
+| `reports/m18_tools/m18_effective_address.py` | Written for X100T | Interprocedural abstract interpreter (CFG fixpoint + immutable-firmware points-to + exact-return summaries) |
+| `reports/m18_tools/witness_checker.py` | Written for X100T | Independent NO_OVERLAP proof-witness checker |
+| `reports/m18-prov/*.json[l]` | Written for X100T | Reconciliation, summary, witnesses, reasons, schema, manifest |
+| `tests/test_m18_controls.py`, `tests/conftest.py` | Written for X100T | 12 controls (witness checker, interprocedural, mutation/metamorphic), tier registration |
+| `X100T_M18_*.md` (18 reports) | Written for X100T | M18 deliverables |
+| `reports/m19_tools/m19_effective_address.py` | Written for X100T | M18 interpreter + post-indexed-access soundness fix (MEM operand at any position) |
+| `reports/m19-prov/*.json[l]` | Written for X100T | Record-level reconciliation, corrected summary (pop. 288,356), witnesses, reasons |
+| `tests/test_m19_controls.py` | Written for X100T | 6 controls (post-indexed coverage, mutable-load-is-TOP, no-writer≠immutable, full-width boundary) |
+| `X100T_M19_*.md`, `X100T_MILESTONE19_FINAL_REPORT.md` (19 reports) | Written for X100T | M19 deliverables |
+| `reports/m20_tools/arm_memory_oracle.py` | Written for X100T | Encoding-level ARM memory-effect oracle (independent of Capstone operands) |
+| `reports/m20_tools/{isa_census,census_diff,m20_effective_address,witness_checker_v2,memory_effect_schema}.py` | Written for X100T | ISA surface, differential census, reconciled effective-address, witness checker v2, schema |
+| `reports/m20-prov/*.json[l]` | Written for X100T | ISA surface, census, reconciliation, PC-relative, effaddr, MAY_OVERLAP, provenance, witnesses, schema |
+| `tests/test_m20_{oracle,census,controls}.py` | Written for X100T | 36 controls (synthetic ISA coverage, census reconciliation, corruption/monotonicity) |
+| `X100T_M20_*.md`, `X100T_MILESTONE20_FINAL_REPORT.md` (18 reports) | Written for X100T | M20 deliverables |
+| `reports/m21_tools/{effect_census,build_tracker}.py` | Written for X100T | End-to-end oracle effect census (closes 40,827 blind spot) + FujiMod tracker builder |
+| `reports/m21-prov/*.json[l]` | Written for X100T | Effect census, undecodable classification, witnesses+validation, tracker DB, feature roadmap, population reconciliation |
+| `tests/test_m21_{effect_census,tracker}.py` | Written for X100T | 14 controls (end-to-end enumeration, undecodable-havoc, one-to-many, tracker integrity) |
+| `X100T_M21_*.md`, `X100T_MILESTONE21_FINAL_REPORT.md` (18 reports) | Written for X100T | M21 deliverables |
+| `reports/m22_tools/{effect_records,witness_checker_effect,build_tracker_m22}.py` | Written for X100T | Per-effect census + conservation, effect-level witness checker, fetched-tracker DB builder |
+| `reports/m22-tools/fujimod_checker/*.json` | Fetched from fujimod.com (2026-11-12) + classified | Raw fetch + legacy-71 + current-115 snapshots |
+| `reports/m22-prov/*.json[l]` | Written for X100T | Effect records summary+sample, witnesses+validation, memory safety, tracker DB |
+| `tests/test_m22_{effect_records,tracker}.py` | Written for X100T | 13 controls (conservation, effect witness, monotonicity, tracker integrity) |
+| `X100T_M22_*.md`, `X100T_MILESTONE22_FINAL_REPORT.md` (7 reports) | Written for X100T | M22 deliverables |
+| `reports/m23_tools/decoder_crosscheck.py` | Written for X100T | Independent second-decoder completeness cross-check + Thumb categorization of undecodable words |
+| `reports/m23-prov/*.json` | Written for X100T | Cross-check, candidate-literal alignment, tracker diff, 5k witnesses+validation |
+| `tests/test_m23_crosscheck.py` | Written for X100T | 7 controls (0-miss completeness, 605,099 reconciliation, VFP stride, literals-not-pointers, tracker preservation) |
+| `X100T_M23_*.md`, `X100T_HARDWARE_SAFETY_CASE.md`, `X100T_FEATURE_ROADMAP.md`, `X100T_MILESTONE23_FINAL_REPORT.md` | Written for X100T | M23 deliverables |
+| `reports/m24-prov/*.json` | Written for X100T | ORACLE_ONLY audit, candidate-literal data-flow + construction uses, bounded points-to/DMA |
+| `tests/test_m24_dataflow.py` | Written for X100T | 6 controls (data-as-code, literals-no-pointer, no-unsound-shrink, metamorphic, negative, split-stable) |
+| `X100T_M24_*.md`, `X100T_MILESTONE24_FINAL_REPORT.md` (6 reports) | Written for X100T | M24 deliverables |
+| `reports/m25_tools/*.py` | Written for X100T | Upstream unit cross-check loader, coprocessor field classifier, ORACLE_ONLY audit, pointer-scope scanner/explorer, scope-extension census, census annotation, tracker builder |
+| `reports/m25-prov/upstream/*` | Fetched read-only from GitHub (fujimod GPL-2.0, fujihack GPL-3.0, fffw MIT) | Commit/issue metadata and four fujimod X100T generated fact files, for analysis with attribution; not redistributed |
+| `src/x100t_dev/recipe_editor.py` | Written for X100T | Host-only recipe editor for the emulator mod's card layout |
+| `tests/test_m25_{analysis,recipe_editor}.py` | Written for X100T | Adversarial analysis controls and recipe-editor acceptance tests (real parser as oracle) |
+| `reports/m22_tools/effect_records.py` (modified) | Written for X100T | CLI now requires --out-dir, adds --witness-cap (M23 incident root cause) |
+| `X100T_M25_*.md` (9 reports) | Written for X100T | M25 deliverables |
+| `reports/m26_tools/*.py` | Written for X100T | Oracle v2, transfer v2, paired recount, interprocedural pointer explorer, recipe recall batch, tracker builder, pending-witness split |
+| `reports/m26-prov/*` | Written for X100T | Recount records and attribution, invalidated attempt 1, watchlist, pointer records (final plus 4 superseded runs), recipe-recall card specs, tracker, pending-witness list, upstream heads |
+| `src/x100t_dev/recipe_editor.py` (extended) | Written for X100T | `CardLayout.card_spec()`, `Recipe.exif_summary()` prototype, `Recipe.stock_rule_warnings()` |
+| `tests/test_m26_{analysis,recipe_recall}.py` | Written for X100T | Adversarial analysis controls; editor-to-emulator recipe recall (replay tier) |
+| `reports/m22_tools/effect_records.py` (modified again) | Written for X100T | Refuses to overwrite existing outputs without --force |
+| `X100T_M26_*.md` (7 reports) | Written for X100T | M26 deliverables |
+| `reports/m27_tools/*.py` | Written for X100T | Independent witness checker, oracle v3 (block direction), controlled block-direction recount, tracker builder |
+| `reports/m27-prov/*` | Written for X100T (upstream subfolder: fetched read-only) | Witness records (plus the superseded v2-oracle run), block-direction records, menu-ABI peeks and disassembly, tracker. `upstream/`: PR metadata, comments, commits and files. FujiMod files are GPL-2.0. the private upstream repository files are from a **private, unlicensed** repository, kept locally for comparison only and never redistributed. |
+| `src/x100t_dev/menu_abi.py` | Written for X100T | Independent derivation of the X100T menu node and cursor ABI. Facts agree with draft a private upstream change (andywot); no code reused. |
+| `src/x100t_dev/still_effects.py` (modified) | Written for X100T | `--peek`: read-only memory read after a run |
+| `tests/test_m27_{menu_abi,witness_independent,recipe_regression}.py` | Written for X100T | 13 + 31 + 5 tests |
+| `X100T_M27_*.md` (4 reports) | Written for X100T | M27 deliverables |
+| `reports/m28_tools/*.py` | Written for X100T | Callee-save auditor, held-site table, MMIO census, unresolved-value table and reader follow-up, tracker builder, end record |
+| `reports/m28-prov/*` | Written for X100T | Held sites, MMIO census, language-bank hazard, unresolved values, follow readers, hide-films specs, tracker, pre-change copies of the mod and checker |
+| `mod/x100t_fx_recipes.c` (modified) | Written for X100T | hide-films for card films in the FujiMod `films.hidden` format (specification read from the private upstream repository `hide-films` (private source), private: no code reused) |
+| `src/x100t_dev/still_effects.py` (modified) | Written for X100T | Read-only `pickers` report and a `RELOAD` drive token |
+| `reports/m27_tools/witness_independent.py` (modified) | Written for X100T | `svc`/`bkpt` treated as calls (0 result changes) |
+| FujiMod `catalog/soc/exr2/soc.json` (read) | GPL-2.0, Jake Teton-Landis | Block names for the MMIO census; read in place at the submodule pin `8ecd0309`, not copied |
+| `tests/test_m28_{gates,hide_films}.py` | Written for X100T | M28 tests |
+| `X100T_M28_*.md` (8 reports) | Written for X100T | M28 deliverables |
+| `reports/m29_tools/*.py` | Written for X100T | Regions, retained census, table-copy model, sentinel and write/function watch sessions, preservation trace, unresolved re-sort, tracker, end record |
+| `reports/m29-prov/*` | Written for X100T | Census, table model, watches, trace, hide-films specs, upstream summary, killed attempt-1 logs, crash logs, pre-change mod copy |
+| `mod/x100t_fx_recipes.c` (modified) | Written for X100T | hide-films for built-in films (FujiMod `films.hidden` format; no code reused) |
+| `tests/test_m29_{gates,hide_builtin}.py` | Written for X100T | M29 tests |
+| `X100T_M29_*.md` (5 reports) | Written for X100T | M29 deliverables |
+| `reports/m30_tools/*.py` | Written for X100T | NAND reader model, 46-value deep exploration, scenario session, tracker, end record |
+| `reports/m30-prov/*` | Written for X100T | NAND model and contexts, MMIO value classification and writer contexts, scenarios, values table, page cards, upstream heads, pre-change editor copy |
+| `src/x100t_dev/hide_films_page.py`, `recipe_exif.py` | Written for X100T | HIDE FILMS page model; recipe-EXIF host transform (Exif ImageDescription per the TIFF/Exif standard; no code reused) |
+| `src/x100t_dev/recipe_editor.py` (modified) | Written for X100T | `CardLayout.save` keeps other SETTINGS.JSN sections |
+| `tests/test_m30_{gates,features}.py` | Written for X100T | M30 tests |
+| `X100T_M30_*.md` (4 reports) | Written for X100T | M30 deliverables |
+
+| `reports/m31_tools/*.py` | Written for X100T | M31 ledger, tracker, end record |
+| `tests/test_m31_{gates,features,scenarios}.py` | Written for X100T | M31 tests |
+| `src/x100t_dev/still_effects.py` `--watch-ranges` | Written for X100T; uses FujiMod's native memory-watch API (read only) | M31 |
+| `src/x100t_dev/hide_films_page.py` ID check | Written for X100T | M31 fix |
+| `X100T_M31_*.md` (8 reports) | Written for X100T | M31 deliverables |
+
+| `reports/m32_tools/*.py` | Written for X100T | M32 freeze, scenarios, strict ledger, reader trace, value reproduction, tracker, end record |
+| `tests/test_m32_{gates,features,scenarios}.py` | Written for X100T | M32 tests |
+| `reports/m32-prov/dma_masters.json` | Facts read from FujiMod's EXR II catalog (GPL-2.0, Jake Teton-Landis); no code copied | M32 Gate 3 |
+| `X100T_M32_*.md` (6 reports) | Written for X100T | M32 deliverables |
+
+| `mod/x100t_fx_recipes.c`, `x100t_fx_profiles.c`, `x100t_fx_settings.h` (`fx_film_rows_follow`) | Written for X100T | M33 hide-films picker fix |
+| `src/x100t_dev/card_exchange.py` | Written for X100T; own format, no upstream code | M33 prototype |
+| `reports/m33_tools/*.py`, `tests/test_m33_{features,scenarios}.py` | Written for X100T | M33 |
+| `reports/m33-prov/upstream/` | Facts from read-only `gh api` (the private upstream repository private: facts only; FujiMod GPL-2.0; FujiHack GPL-3.0) | M33 audit |
+
+| `src/x100t_dev/recipe_editor.py`, `recipe_exif.py` (card-film recipes) | Written for X100T; naming rule from the mod source | M34 |
+| `reports/m34_tools/movie_warp.py` | Written for X100T; FujiMod warp.rs rule (GPL-2.0) re-expressed as data checks, attributed | M34 |
+| `reports/m34_tools/*.py`, `tests/test_m34_{gates,features,scenarios}.py` | Written for X100T | M34 |
+
+| `mod/x100t_fx_profiles.c` (`x100t_fx_context` rows follow on close) | Written for X100T | M35 hide-films fix |
+| `reports/m35_tools/*.py`, `tests/test_m35_{gates,scenarios}.py` | Written for X100T | M35 |
+| `reports/m35-prov/upstream/` | Facts from read-only `gh api` on FujiMod #378/#379 (GPL-2.0); nothing copied or built | M35 audit |
+
+| `mod/x100t_fx_recipes.c`, `x100t_fx_profiles.c`, `x100t_fx_settings.h` (`fx_film_rows_follow_slot`) | Written for X100T | M36 edited-slot rows fix |
+| `reports/m36_tools/*.py`, `tests/test_m36_{gates,scenarios}.py` | Written for X100T | M36 |
+| `reports/m36-prov/upstream/` | Facts from read-only `gh api` (FujiMod GPL-2.0); upstream source recorded by hash and cited lines only | M36 audit |
+
+| `src/x100t_dev/still_effects.py` (`SLOTS` read-only drive token) | Written for X100T | M37 picker state |
+| `reports/m37_tools/*.py`, `tests/test_m37_{gates,scenarios}.py` | Written for X100T | M37 |
+
+| `mod/x100t_fx_recipes.c` (`x100t_fx_slot_icon`, `setting_children`) | Written for X100T | M38 slot-list icon fix |
+| `src/x100t_dev/still_effects.py` (slot hooks; `WATCH_ROWS`/`WATCH_END` read-only tokens) | Written for X100T | M38 |
+| `reports/m38_tools/*.py`, `tests/test_m38_{gates,scenarios}.py` | Written for X100T | M38 |
+
+| `src/x100t_dev/recipe_library.py` (`x100t-recipe-library-1`) | Written for X100T; concept from the FujiMod manual, nothing copied | M39 host recipe library |
+| `reports/m39_tools/*.py`, `tests/test_m39_{gates,scenarios,recipe_library}.py` | Written for X100T | M39 |
+| `reports/m39-prov/parity/` | Facts from read-only reading of fujimod.com and github.com/justjake/fujimod; paraphrased | M39 parity inventory |
+
+| `src/x100t_dev/emulator_identity.py`, `launch.py`, `x100t-run.sh`, `shims/sitecustomize.py` hook | Written for X100T | M40 emulator identity |
+| `src/x100t_dev/recipe_browser.py`, `host_grain.py` | Written for X100T; concepts from the FujiMod manual, nothing copied | M40 host features |
+| `reports/m40_tools/*.py`, `tests/test_m40_*.py` | Written for X100T | M40 |
+| `reports/m40-prov/upstream/` | Facts from read-only `gh api` on the private upstream repository and fujimod PRs; descriptions and file lists only, no source | M40 reconciliation |
+| `reports/m41_tools/x100t_fact_package.py`, `integrity_check.py`, `write_end_record.py`, `tests/test_m41_fact_package.py` | Written for X100T; applies upstream's documented layout rule independently, nothing copied | M41 |
+| `reports/m41-prov/upstream/reads.json` | Identities and address facts from read-only `gh api` reads of the private upstream repository `main` and a private upstream change; no file content | M41 contribution |
+| `src/x100t_dev/code_buffer_commit.py` | Written for X100T runs; works around a defect observed in the vendored Unicorn's Windows code-buffer handler (read only, not copied or modified) | M42 crash fix |
+| `reports/m42_tools/*.py`, `tests/test_m42_native_and_film.py` | Written for X100T; the compatibility evaluator model follows the X70 evaluator's decomp as a fact source (read only, no code copied) | M42 |
+| `adapted/taylor/grain/` (unchanged) | Taylor Chapman's grain, built into the emulator mod for the native GRAIN setting with Bryce's permission (M43); not copied into our sources | M43 native grain |
+| `reports/m43_tools/*.py`, `tests/test_m43_grain_and_sizes.py`; `code_buffer_commit.py` gate; `still_effects.py` runtime record | Written for X100T | M43 |
+| `adapted/taylor/color-chrome`, `adapted/taylor/halation`, `adapted/x100t/halation` (unchanged) | Taylor Chapman's Color Chrome/FX Blue and halation (with our X100T adaptation), built into the emulator mod with Bryce's permission (M44); not copied into our sources | M44 native effects |
+| `src/x100t_dev/test_chart.py`, `reports/m44_tools/*`, `tests/test_m44_effects.py`; `FX_PITCH` in `mod/x100t_still_effects.c`; `--chart` in `still_effects.py` | Written for X100T | M44 |
+| `src/x100t_dev/chart_route.py`, `test_chart.film_scene`, `--film-scene` and `WATCH:` drive tokens, `two_boot` clock option, `reports/m45_tools/*`, `tests/test_m45_reliability.py`; clock seed in `mod/x100t_still_effects.c` | Written for X100T | M45 |
+| `adapted/x100t/halation/tests/oracle.py` (imported, unchanged) | Taylor Chapman's halation oracle, authorized (M44), used to classify flooding | M45 |
+| `src/x100t_dev/fx_menu.py` (FILM EFFECTS pages, sixth tab, tab icons), `src/x100t_dev/fx_value_extents.json`, menu installs in `src/x100t_dev/still_effects.py`, `FilmMenu.change` guard, page/tab/title/OK/screen code in `mod/x100t_fx_settings.c` and `mod/x100t_still_entry.S`, `reports/m46_tools/*`, `tests/test_m46_menu_architecture.py` | Written for X100T | M46 |
+| Tab-6 icons | Derived at plan time from stock X100T 1.11 bitmaps (tab-5 icons and digit `0x7a6`); no bitmap bytes are stored in our sources | M46 |
+| `mod/x100t_clarity.c`, `mod/x100t_clarity.h` (CLARITY, original), halation SIZE/ULTRA extension in `mod/x100t_still_effects.c`, storage keys 6-7 in `mod/x100t_fx_settings.*`, recipe keys in `mod/x100t_fx_recipes.c`, menu rows in `src/x100t_dev/fx_menu.py`, `reports/m47_tools/*`, `tests/test_m47_effects.py` | Written for X100T | M47 |
+| `adapted/taylor/halation`, `adapted/x100t/halation` (unchanged) | Taylor Chapman's halation and our adaptation, authorized (M44); SIZE and ULTRA are our configuration extensions, not edits to them | M47 |

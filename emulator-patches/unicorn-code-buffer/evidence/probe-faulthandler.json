@@ -1,0 +1,119 @@
+{
+ "identity": {
+  "path": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+  "size": 130189824,
+  "sha256": "bd5b709ef091c25e1a86d72772dcb035fea2cc5081d2085bb9c8dbe6d550ada8"
+ },
+ "native": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+ "faulthandler": null,
+ "instructions_per_run": 2000000,
+ "runs": [
+  {
+   "instructions": 2000000
+  },
+  {
+   "instructions": 2000000
+  }
+ ],
+ "total": 4,
+ "stages": [
+  {
+   "stage": "import x100t_dev",
+   "count_before": 0
+  },
+  {
+   "stage": "import fujimod native",
+   "count_before": 0
+  },
+  {
+   "stage": "board construction",
+   "count_before": 0
+  },
+  {
+   "stage": "run",
+   "count_before": 2
+  },
+  {
+   "stage": "teardown",
+   "count_before": 2
+  },
+  {
+   "stage": "second construction",
+   "count_before": 2
+  },
+  {
+   "stage": "second run",
+   "count_before": 4
+  },
+  {
+   "stage": "second teardown",
+   "count_before": 4
+  },
+  {
+   "stage": "end",
+   "count_before": 4
+  }
+ ],
+ "faults": [
+  {
+   "stage": "board construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x2d626570000",
+   "region": {
+    "allocation_base": "0x0",
+    "allocation_protect": "0x0",
+    "state": "free",
+    "protect": "0x1",
+    "type": "0x0"
+   }
+  },
+  {
+   "stage": "board construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x2d62e570000",
+   "region": {
+    "allocation_base": "0x0",
+    "allocation_protect": "0x0",
+    "state": "free",
+    "protect": "0x1",
+    "type": "0x0"
+   }
+  },
+  {
+   "stage": "second construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x2d62a910000",
+   "region": {
+    "allocation_base": "0x0",
+    "allocation_protect": "0x0",
+    "state": "free",
+    "protect": "0x1",
+    "type": "0x0"
+   }
+  },
+  {
+   "stage": "second construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x2d632930000",
+   "region": {
+    "allocation_base": "0x0",
+    "allocation_protect": "0x0",
+    "state": "free",
+    "protect": "0x1",
+    "type": "0x0"
+   }
+  }
+ ]
+}

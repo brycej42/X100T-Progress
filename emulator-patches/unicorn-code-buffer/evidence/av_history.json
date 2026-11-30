@@ -1,0 +1,516 @@
+[
+ {
+  "log": "reports/m32-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1824 passed in 310.05s (0:05:10)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m32-prov/final/pytest.log",
+  "count": 79,
+  "result": "1867 passed in 289.03s (0:04:49)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m33-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1867 passed in 340.04s (0:05:40)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m33-prov/final/pytest.log",
+  "count": 78,
+  "result": "1910 passed in 295.24s (0:04:55)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m34-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1910 passed in 297.99s (0:04:57)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m34-prov/final/pytest.log",
+  "count": 78,
+  "result": "1952 passed in 295.79s (0:04:55)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m35-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1952 passed in 303.48s (0:05:03)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m35-prov/final/pytest.log",
+  "count": 79,
+  "result": "1971 passed in 298.95s (0:04:58)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m36-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1971 passed in 300.75s (0:05:00)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m36-prov/final/pytest.log",
+  "count": 78,
+  "result": "1995 passed in 295.11s (0:04:55)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m37-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "1995 passed in 340.98s (0:05:40)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m37-prov/final/pytest.log",
+  "count": 79,
+  "result": "2039 passed in 309.90s (0:05:09)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m38-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "2039 passed in 313.68s (0:05:13)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m38-prov/final/pytest.log",
+  "count": 79,
+  "result": "2073 passed in 306.20s (0:05:06)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m38-prov/red/pytest.log",
+  "count": 0,
+  "result": null,
+  "innermost": {},
+  "tests": {},
+  "distinct_threads": 0
+ },
+ {
+  "log": "reports/m39-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "2073 passed in 320.15s (0:05:20)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m39-prov/final/pytest.log",
+  "count": 78,
+  "result": "2137 passed in 307.93s (0:05:07)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m40-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "2137 passed in 311.24s (0:05:11)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m40-prov/final/pytest.log",
+  "count": 79,
+  "result": "2203 passed in 368.06s (0:06:08)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m41-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "2203 passed in 366.50s (0:06:06)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m41-prov/final/pytest.log",
+  "count": 78,
+  "result": "2217 passed in 461.40s (0:07:41)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m42-prov/baseline/pytest.log",
+  "count": 79,
+  "result": "2217 passed in 470.38s (0:07:50)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 41,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 11,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ },
+ {
+  "log": "reports/m42-prov/final/pytest.log",
+  "count": 78,
+  "result": "2238 passed in 465.13s (0:07:45)",
+  "innermost": {
+   "exr2.py:779 finish": 20,
+   "exr2.py:853 run": 40,
+   "harness_board.py:108 _assemble": 18
+  },
+  "tests": {
+   "test_capture.py::test_fresh_stock_capture_writes_a_new_file": 19,
+   "test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card": 10,
+   "test_clang_abi_harness.py::call": 12,
+   "test_clang_abi_harness.py::test_tone_forwards_fifth_argument_and_keeps_stack_aligned": 2,
+   "test_clang_abi_harness.py::test_callee_saved_registers_survive_every_entry": 2,
+   "test_clang_abi_harness.py::test_gain_b_recipe_branch_through_the_stock_serializer": 2,
+   "test_leads_and_emulator.py::test_fresh_strict_boot_refuses_the_unmodeled_bus1_mode_at_the_recorded_point": 7,
+   "test_leads_and_emulator.py::test_admitting_mode9_moves_the_refusal_to_the_unknown_chip_and_keeps_it": 7,
+   "test_real_rec.py::test_fresh_cold_restart_from_retained_media_reaches_real_rec": 10,
+   "test_real_rec.py::test_restart_without_the_packet_returns_to_setup": 7
+  },
+  "distinct_threads": 1
+ }
+]

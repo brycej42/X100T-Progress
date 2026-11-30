@@ -1,0 +1,45 @@
+SPDX-License-Identifier: GPL-2.0-only
+Base: FujiMod 8ecd0309ec162d01b399c48637f2fa80e9eee4e1 (2026-11-02)
+Subject: Face results: latency override for sweeps
+
+Reads X100T_FACE_RESULT_TICKS, falling back to the declared 400,000 ticks (33 ms), so the face-result latency could be
+swept while studying shot timing (docs/reports/X100T_BRACKET_REPORT.md). With the variable unset, behavior is that of
+the base. It is a research knob, not a hardware fact.
+
+--- a/crates/emulator-exr2-isp-face/src/face_results.rs
++++ b/crates/emulator-exr2-isp-face/src/face_results.rs
+@@ -18,6 +18,10 @@
+ pub const LATENCY: u64 = 400_000;
+ const HISTORY: usize = 64;
+ 
++fn latency() -> u64 {
++    std::env::var("X100T_FACE_RESULT_TICKS").ok().and_then(|value| value.parse().ok()).unwrap_or(LATENCY)
++}
++
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+ struct Request {
+     tick: u64,
+@@ -80,7 +84,7 @@
+         let endpoint = self.routes.latch(47)?;
+         let due = cx
+             .now()
+-            .checked_add(LATENCY)
++            .checked_add(latency())
+             .ok_or("face result deadline overflow")?;
+         let requested = self
+             .state
+@@ -114,12 +118,12 @@
+                     && r.endpoint.core < 2
+                     && r.endpoint.line == 47
+                     && r.completed
+-                        .is_none_or(|tick| tick >= r.tick.saturating_add(LATENCY))
++                        .is_none_or(|tick| tick >= r.tick.saturating_add(latency()))
+             })
+             && state.due.is_none_or(|due| {
+                 !state.available
+                     && state.recent.back().is_some_and(|r| {
+-                        r.tick.checked_add(LATENCY) == Some(due) && r.completed.is_none()
++                        r.tick.checked_add(latency()) == Some(due) && r.completed.is_none()
+                     })
+             })
+     }

@@ -1,0 +1,40 @@
+{
+ "features": {
+  "HALATION (STRENGTH, COLOR)": {
+   "status": "EMULATOR VERIFIED",
+   "parameters": "STRENGTH OFF/WEAK/MEDIUM/STRONG/ULTRA; COLOR WARM/NEUTRAL/RED; SIZE REALISTIC/MEDIUM/LARGE (all documented controls, FujiMod manual film-effects page, read 2026-11-29)",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > HALATION EFFECT page > STRENGTH, COLOR, SIZE (M47)",
+   "implementation": "Taylor Chapman's halation with our X100T adaptation (adapted/taylor/halation, adapted/x100t/halation), built in unmodified; ULTRA and SIZE are our original extensions of its configuration in mod/x100t_still_effects.c (X100T_M47_ADVANCED_EFFECTS.md), not FujiMod's definitions",
+   "image_output": "M47 chart: REALISTIC and OFF pixel-identical to M45; glow radius (<5 luma, dark ground) 245/333/426 px for REALISTIC/MEDIUM/LARGE; ULTRA +25% ring luma over STRONG with no new clipping (reports/m47-prov/halation.json); LARGE at all nine IMAGE SIZEs; RAW CFA data unchanged",
+   "persistence": "settings file (new key 6; earlier files read REALISTIC); C1-C7 recall; cold boot; recipes halation_size and Ultra (M47)",
+   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified"
+  },
+  "HALATION SIZE (REALISTIC, MEDIUM, LARGE)": {
+   "status": "EMULATOR VERIFIED",
+   "implementation": "original extension (M47): halo and red-halo box radii x1, x7/5, x9/5 within the engine's 1-16 cell bound; REALISTIC is the engine's own configuration",
+   "limitations": "not FujiMod's definition (the manual states only 'how far the glow spreads'); hardware not verified"
+  },
+  "HALATION ULTRA strength": {
+   "status": "EMULATOR VERIFIED",
+   "implementation": "original extension (M47): STRONG's gain x 25/16, continuing the engine's ~1.6x per-step progression (WARM 400, NEUTRAL 200, RED 475 of the engine's 1024 bound)",
+   "limitations": "not FujiMod's definition (the manual lists ULTRA without defining it); hardware not verified"
+  },
+  "Halation size in recipes and EXIF": {
+   "status": "EMULATOR PARTIAL",
+   "limitations": "recipes: halation_size and Ultra are parsed by the mod and written by the host editor, and recall in the emulator (M47); EXIF: depends on RECIPE IN EXIF, still host only"
+  },
+  "GRAIN TEXTURE": {
+   "status": "BLOCKED",
+   "limitations": "the FujiMod manual (grain-effect-and-clarity page, read 2026-11-29) names TEXTURE but lists no options; Taylor's grain engine exposes only strength and size; no option names are invented"
+  },
+  "CLARITY": {
+   "status": "EMULATOR VERIFIED",
+   "parameters": "+5..-5 and 0 (FujiMod manual); 0 skips it",
+   "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > CLARITY (M47)",
+   "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only",
+   "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged",
+   "persistence": "settings file (new key 7; earlier files read 0); C1-C7; cold boot; recipe integer clarity -5..+5 (M47)",
+   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 1.04 billion instructions per shot (the costliest effect); 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
+  }
+ }
+}

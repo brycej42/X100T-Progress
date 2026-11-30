@@ -1,0 +1,22 @@
+{
+ "features": {
+  "GRAIN EFFECT": {
+   "status": "EMULATOR PARTIAL",
+   "persistence": "power-off and C1-C7 recall (M43); M45: with no fixed seed the pass seeds from stock's clock (0xd6ce34), so the first shot after each power-on differs on a camera; fixed-seed validation unchanged",
+   "limitations": "stock-interface defects (M44) remain until M46 (tab overflow, value position, nested values); TEXTURE not implemented; not Fujifilm's algorithm; hardware not verified"
+  },
+  "HALATION (STRENGTH, COLOR)": {
+   "status": "EMULATOR PARTIAL",
+   "limitations": "ULTRA and SIZE: no definition in the authorized engine (fixed radii and four gains); kept BLOCKED, with an original SIZE extension (radii) possible once M46 provides the menu; large white areas flood adjacent dark regions by engine design (X100T_M45_PHOTOGRAPHIC_RELIABILITY.md); memory: a 503,168-byte lease from stock's resource group 0x22, tables in the unverified candidate region; stock-interface defects remain until M46"
+  },
+  "COLOR CHROME / FX BLUE": {
+   "status": "EMULATOR PARTIAL",
+   "limitations": "all documented controls work and the bounded chart route reproduces M44's output exactly; held at PARTIAL only by the stock-interface defects (M46); law fitted to the X100VI; hardware not verified"
+  },
+  "FILM SIMULATION (refined and added films)": {
+   "status": "EMULATOR PARTIAL",
+   "image_output": "M45: camera-side reference scene (test_chart.film_scene) with PROVIA, Velvia, ASTIA, ETERNA, CLASSIC Neg., ACROS and card film 200, each confirmed at the shot; differences against PROVIA in reports/m45-prov/results.json",
+   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated"
+  }
+ }
+}

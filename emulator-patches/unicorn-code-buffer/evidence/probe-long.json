@@ -1,0 +1,275 @@
+{
+ "identity": {
+  "path": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+  "size": 130189824,
+  "sha256": "bd5b709ef091c25e1a86d72772dcb035fea2cc5081d2085bb9c8dbe6d550ada8"
+ },
+ "native": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+ "faulthandler": null,
+ "instructions_per_run": 60000000,
+ "runs": [
+  {
+   "instructions": 60000000
+  },
+  {
+   "instructions": 60000000
+  }
+ ],
+ "total": 8,
+ "stages": [
+  {
+   "stage": "import x100t_dev",
+   "count_before": 0
+  },
+  {
+   "stage": "import fujimod native",
+   "count_before": 0
+  },
+  {
+   "stage": "board construction",
+   "count_before": 0
+  },
+  {
+   "stage": "run",
+   "count_before": 2
+  },
+  {
+   "stage": "teardown",
+   "count_before": 4
+  },
+  {
+   "stage": "second construction",
+   "count_before": 4
+  },
+  {
+   "stage": "second run",
+   "count_before": 6
+  },
+  {
+   "stage": "second teardown",
+   "count_before": 8
+  },
+  {
+   "stage": "end",
+   "count_before": 8
+  }
+ ],
+ "faults": [
+  {
+   "stage": "board construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x10b48910000",
+   "at_fault": {
+    "base": "0x10b48910000",
+    "size": "0x8000000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b48910000",
+    "size": "0x400000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov byte ptr [rax], 0x55"
+  },
+  {
+   "stage": "board construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x10b50930000",
+   "at_fault": {
+    "base": "0x10b50930000",
+    "size": "0x8000000",
+    "allocation_base": "0x10b50930000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b50930000",
+    "size": "0x400000",
+    "allocation_base": "0x10b50930000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov byte ptr [rax], 0x55"
+  },
+  {
+   "stage": "run",
+   "pc": "0x7fff82038f55",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f78f55",
+   "access": "write",
+   "address": "0x10b48d10000",
+   "at_fault": {
+    "base": "0x10b48d10000",
+    "size": "0x7c00000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b48d10000",
+    "size": "0x801000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov dword ptr [rax], r9d"
+  },
+  {
+   "stage": "run",
+   "pc": "0x7fff8201672d",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f5672d",
+   "access": "write",
+   "address": "0x10b49110018",
+   "at_fault": {
+    "base": "0x10b49110000",
+    "size": "0x7800000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b49110000",
+    "size": "0x401000",
+    "allocation_base": "0x10b48910000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov qword ptr [rdi + 0x18], r14"
+  },
+  {
+   "stage": "second construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x10b4bbc0000",
+   "at_fault": {
+    "base": "0x10b4bbc0000",
+    "size": "0x8000000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b4bbc0000",
+    "size": "0x400000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov byte ptr [rax], 0x55"
+  },
+  {
+   "stage": "second construction",
+   "pc": "0x7fff82030c62",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f70c62",
+   "access": "write",
+   "address": "0x10b53be0000",
+   "at_fault": {
+    "base": "0x10b53be0000",
+    "size": "0x8000000",
+    "allocation_base": "0x10b53be0000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b53be0000",
+    "size": "0x400000",
+    "allocation_base": "0x10b53be0000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov byte ptr [rax], 0x55"
+  },
+  {
+   "stage": "second run",
+   "pc": "0x7fff82038f55",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f78f55",
+   "access": "write",
+   "address": "0x10b4bfc0000",
+   "at_fault": {
+    "base": "0x10b4bfc0000",
+    "size": "0x7c00000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b4bfc0000",
+    "size": "0x801000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov dword ptr [rax], r9d"
+  },
+  {
+   "stage": "second run",
+   "pc": "0x7fff8201672d",
+   "module": "<DEV>\\fork\\fujimod\\bindings\\python\\python\\fujimod\\_native.pyd",
+   "module_offset": "0x2f5672d",
+   "access": "write",
+   "address": "0x10b4c3c0018",
+   "at_fault": {
+    "base": "0x10b4c3c0000",
+    "size": "0x7800000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "reserve",
+    "protect": "0x0",
+    "type": "private"
+   },
+   "after_handling": {
+    "base": "0x10b4c3c0000",
+    "size": "0x401000",
+    "allocation_base": "0x10b4bbc0000",
+    "allocation_protect": "0x40",
+    "state": "commit",
+    "protect": "0x40",
+    "type": "private"
+   },
+   "code": "mov qword ptr [rdi + 0x18], r14"
+  }
+ ]
+}

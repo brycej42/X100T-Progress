@@ -1,0 +1,117 @@
+# Held-back source files
+
+Four of our files are not published, because each one states that it follows, or reads at run time, source we have no
+right to redistribute. They stay out until those rights are established. This page records what can be published
+independently: the interface each file provides, what it depends on, and what it showed. The published code that
+calls them is unchanged, so those imports fail without the files.
+
+| File | Lines | Why it is held back |
+|---|---|---|
+| `src/x100t_dev/film_assets.py` | 347 | Reads Jake Teton-Landis's FujiMod film generator and UI-asset extractor at run time, and its labels, captions and picker order |
+| `src/x100t_dev/film_sources.py` | 59 | Builds film source rows "the way" Jake's film generator does, with his slugs |
+| `mod/x100t_chrome_pass.c` | 73 | Its shape follows Taylor Chapman's still-pass library; it calls Taylor's Color Chrome engine |
+| `mod/x100t_film_processing.c` | 235 | Its film logic follows Jake's film-simulation source |
+
+## `src/x100t_dev/film_assets.py`
+
+**It provides** the film list for the picker, the Q menu and the card films:
+- `Film`: a frozen record of `value`, `slug`, `label`, `lines` (description), `picker` and `q` (vector icon blobs), and
+  the source label and lines. `visible` is false for card films and for editor-only profiles (`neutral`), unless
+  `X100T_SHOW_EDITOR_ONLY=1`.
+- `load(first_value=14)`: the added films as `Film` records, starting at native film value 14.
+- `picker_order(films)`, `with_cards(films)` and `manifest(films)`.
+- `numbered_icon(blob, number)` and `segment_icon(...)`: numbered card-film icons drawn into a GVFF vector blob.
+- Constants: `CARD_COUNT` (16, or `X100T_FILM_CARDS`), `CARD_FIRST` (24), `PICKER` (36 × 36) and `Q` (80 × 48)
+  icon sizes, `ACROS_FIRST` (20), and `ICON_STYLE` (`blocks` or `segments`, from `X100T_ICON_STYLE`).
+
+**It depends on:**
+- the private film generator, UI-asset extractor and calibrated film table;
+- the X100VI 1.31 update file, for its catalog text and icons (Fujifilm's artwork, extracted at run time into ignored
+  local output, never published);
+- `stock_image.ROOT`.
+
+**Findings published elsewhere:**
+- The X100VI catalog lies at offset `0xbfb0` of its decoded stream, with `0x114a` entries and resource base `0x681000`.
+- ACROS uses picker icons `0xb88`, `0xb8b`, `0xb8e` and `0xb91`, Q icons `0xaab`–`0xaae`, and descriptions `0x32c`–`0x32f`.
+- The GVFF parser's header fields and the uniform-size rule are in `docs/reports/X100T_M12_Q_MENU_ICON_RESEARCH.md`.
+- The card icon designs are in `X100T_M11_ICON_ARCHITECTURE.md` and `X100T_M12_ICON_VISUAL_QUALIFICATION.md`.
+
+**Published callers:** `film_menu.py`, `film_menu_paths.py`, `film_processing_mod.py`, `film_ui_run.py`,
+`power_cycle.py`, `still_effects.py` and `dial_probe.py`, plus 5 test modules.
+
+## `src/x100t_dev/film_sources.py`
+
+**It provides** `stock_rows(image, cfg, spans)`, `added_rows()`, `all_rows()` and `source_text(rows)`. These are the
+copy sources for a card film's `base`: X100T's 11 stock films, then the adapter's 6 added films. `source_text` emits
+a C table, `x100t_film_sources[]` and `x100t_film_source_names[]`, with the fields `matrix`, `chroma`, `bounds`,
+`corrections`, `gains`, `segments`, `gain_source` and `points`.
+
+**It depends on:**
+- `film_recipes.py` (published), which locates X100T's film tables from code;
+- the stock configuration defaults read from the emulated camera;
+- `film_processing_mod.recipes_source()`.
+
+Nothing is transferred from the X70.
+
+**Findings published elsewhere:**
+- Stock picker values: PROVIA 0, ASTIA 1, Velvia 3, SEPIA 5, MONOCHROME 7, its R, Ye and G filters 8–10, PRO Neg.
+  Std 11, PRO Neg. Hi 12 and CLASSIC CHROME 13.
+- Each row's gain source is the film's own value plus one, with PROVIA as 0.
+- Table locations: `docs/reports/X100T_STOCK_FILM_SOURCES.md` and `X100T_FILM_REGISTER_COMPARISON.md`.
+
+**Published callers:** `still_effects.py`, plus 4 test modules (`test_card_discovery.py`, `test_m25_recipe_editor.py`,
+`test_parser_host.py` and `test_recipe_groups.py`).
+
+## `mod/x100t_chrome_pass.c`
+
+This was the M43–M44 Color Chrome study at the stock begin slot, superseded by `mod/x100t_still_effects.c`, which is
+published.
+
+**It provides:**
+- `void x100t_begin_body(unsigned char *state)`. It acts once per capture, when the request words at `+0x0c` and
+  `+0xc0` are 1. It reads the plane descriptor at request `+0xa0 + 0x3c` (base, pitch, width and height words 4–7) and
+  runs the engine's setting, prepare and row calls. Their results go to `x100t_pass_state[0..4]`.
+- The ARM EABI division helpers and `memcpy`/`memset` that the engine needs.
+
+**It depends on** Taylor Chapman's Color Chrome engine and its headers (`x70_color_chrome.h`,
+`x70_color_chrome_setting.h`), and on `mod/x100t_chrome_entry.S` (published).
+
+**Findings:** in `docs/reports/X100T_M44_NATIVE_EFFECTS.md` and `X100T_COLOR_PIPELINE_RECONSTRUCTION.md`.
+
+## `mod/x100t_film_processing.c`
+
+**It provides** the processing-only film adapter, for emulated RAM only. It is built at `0x4d0000`, with a limit of
+`0x600000`, and attached by branch hooks that `hook_verify.py` checks. Its entry points:
+
+| Function | Role |
+|---|---|
+| `film_translate(int *out, unsigned int native)` | translates an added native value to a stock option group |
+| `film_translate_filter(int *out, unsigned int native)` | the same for the kind 8/9/10 (monochrome filter) path |
+| `film_matrix_lookup`, `film_chroma_lookup` | supply the recipe's matrix and chroma for a configuration index |
+| `film_export_value(void *dev, unsigned short *out)` | the export value |
+| `film_luma_bands(void *dev, unsigned char *out)` | the paired coefficients and luma bands |
+| `film_metadata(const void *capture)` | the film mode tag written to the file |
+
+**Its interface is published** in `mod/x100t_film_processing.h`:
+- `struct film_recipe` (116 bytes, `gain_source` at 59);
+- `struct film_adapter_state`;
+- `FILM_FIRST` (14), `FILM_COUNT` (10), `FILM_CARDS` (16), card ids 200–215, and `FILM_ADAPTER_MAGIC`.
+
+It also places `film_card_recipes[FILM_CARDS]` and `film_card_valid` in its `.state` section.
+
+**It depends on** these stock routines, by link name:
+- `scan_translate_option_group` and `scan_translate_kind_8_9_10`;
+- `scan_compute_configuration_words` and `scan_compute_four_key_values`;
+- `scan_compute_export_value`, `scan_compute_paired_coefficients` and `scan_compute_blended_curve`;
+- the film mode tag routine.
+
+It also needs the private film thunks and the generated recipe table, which `film_processing_mod.py` builds.
+
+**Findings:** in `docs/reports/X100T_FILM_PROCESSING_REPORT.md`, `X100T_FILM_SIMULATION_PORT.md` and
+`X100T_FILM_REGISTER_COMPARISON.md`. Added and card films are processed by the stock pipeline from recipe tables. The
+stock picker range is unchanged.
+
+## What would release them
+
+Each file needs either the source authors' permission to publish code derived from their work, or an independent
+rewrite from the interfaces and findings above. The rewrite must not use the held-back text.

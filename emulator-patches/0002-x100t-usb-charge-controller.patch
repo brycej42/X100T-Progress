@@ -1,0 +1,69 @@
+SPDX-License-Identifier: GPL-2.0-only
+Base: FujiMod 8ecd0309ec162d01b399c48637f2fa80e9eee4e1 (2026-11-02)
+Subject: Secondary I2C bus: X100T USB charge controller at address 10
+
+The X100T polls a USB charge controller at I2C address 10 on the secondary bus during power-off. The base emulator
+admits only its configured register address, so the run stopped at bus 1 address 0x0A. The patch admits address 10
+when the board contract declares banked read registers (keys 0x80 + r), and maps that device's register numbers into
+the bank. Other addresses are unchanged. Diagnosis: docs/reports/X100T_M38_POWER_OFF.md, X100T_M39_POWER_OFF.md.
+
+--- a/crates/emulator-exr2-i2c/src/secondary.rs
++++ b/crates/emulator-exr2-i2c/src/secondary.rs
+@@ -8,6 +8,14 @@
+ use fujimod_emulator_devices::record::Result;
+ use fujimod_emulator_devices::{Action, WordMap};
+ 
++/// Local X100T fork: USB charge controller at address 10, banked at register keys 0x80 + r.
++pub const CHARGE_ADDRESS: u32 = 10;
++pub const CHARGE_BANK: u32 = 0x80;
++pub static CHARGE_SELECTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++fn charge_selected() -> bool {
++    CHARGE_SELECTED.load(std::sync::atomic::Ordering::Relaxed)
++}
++
+ #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+ pub struct Contract {
+     pub fixed_modes: bool,
+@@ -311,14 +319,18 @@
+         let p = &self.parts;
+         let contract = &self.secondary;
+         let mode = self.regs.get_or_zero(0x10);
++        let charge_write = value == CHARGE_ADDRESS << 1
++            && contract.read_registers.iter().any(|r| *r >= CHARGE_BANK);
+         if self.phase == Phase::AwaitingAddress
+             && self.regs.get_or_zero(8) == 0xa
+             && p.admitted(contract.register_address)
+-            && contract
+-                .register_address
+-                .is_some_and(|a| value == u32::from(a) << 1)
++            && (charge_write
++                || contract
++                    .register_address
++                    .is_some_and(|a| value == u32::from(a) << 1))
+             && contract.register_modes.contains(&mode)
+         {
++            CHARGE_SELECTED.store(charge_write, std::sync::atomic::Ordering::Relaxed);
+             self.secondary_begin(
+                 (Op::AddressWrite, 0xc, Phase::WritingData, Finish::None),
+                 connected,
+@@ -372,9 +384,10 @@
+             }
+         } else if self.phase == Phase::AwaitingReadAddress
+             && p.admitted(contract.register_address)
+-            && contract
++            && (contract
+                 .register_address
+-                .is_some_and(|a| value == (u32::from(a) << 1 | 1))
++                .is_some_and(|a| !charge_selected() && value == (u32::from(a) << 1 | 1))
++                || charge_selected() && value == (CHARGE_ADDRESS << 1 | 1))
+         {
+             self.secondary_begin(
+                 (Op::AddressRead, 4, Phase::ReadingData, Finish::None),
+@@ -387,6 +400,7 @@
+             if !p.admitted(p.target) {
+                 return super::fail("Secondary bus data has no admitted target");
+             }
++            let value = if charge_selected() && p.payload.is_empty() { value | CHARGE_BANK } else { value };
+             if p.target == contract.pwic_address {
+                 if p.payload.is_empty() {
+                     if p.pwic_registers.get(value).is_none() {

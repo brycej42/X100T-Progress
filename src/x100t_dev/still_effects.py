@@ -1,0 +1,936 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Taylor's grain and Color Chrome as emulated ARM at the stock JPEG seam, CPU0 only. Emulated RAM only.
+
+Stock calls the passes and stock encodes the result. The host only sets test values and reads results.
+These are study settings: nothing here is a menu, a saved setting or a release path. The code sits in
+scratch space above the film adapter's data, checked empty at install. That is not a claim of safety.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+
+import numpy as np
+from fujimod._native.emulator import CardMedium
+from tools.emulator.prepare.card import CardFiles
+from tools.emulator.prepare.exr2 import MmioWindow
+
+from . import chart_route, film_assets, film_menu, fx_menu, test_chart, two_boot
+from . import emulator_identity
+from .film_bracket_run import FACE_RESULT_TICKS
+from .film_bracket_failure import filled_card
+from .film_capture import patch_means, patch_scene
+from .film_processing_mod import BUILD, LLVM
+from .film_processing_run import CARD, NAND
+from .first_start import TICKS_PER_SECOND, hold, modes
+from .plane_probe import HEIGHT, PLANE, WIDTH, run_to_warp
+from . import dial_probe, power_cycle
+from .power_cycle import boot_install, film_list, run_to_halt, save_media, start_board, with_charge_bank
+from .card_format import cursor
+from .rec_sweep import leave_menu, navigate_to_film_row
+from .shutter_probe import PRESSED, RELEASED, S1, S2, contact, saved
+from fujimod._native.emulator import NativeError
+from tools.emulator.prepare.card import CardFiles
+from .stock_image import ROOT
+
+PITCH = 9888
+SLOT, BEGIN = 0x1cbb5dc, 0x1cb57a4
+START_SITES = (0x1cadb54, 0x1cadba4, 0x1cadbd0, 0x1cafbf0, 0x1cb523c)
+SUBMIT_SITE = 0x1cb58a8
+CODE, STATE = 0x5a0000, 0x5f0000
+DEV = ROOT / '.tools/x100t-dev'
+TAYLOR = DEV / 'adapted/taylor'
+WORK = DEV / 'reports/grain-arm/build' / str(os.getpid())
+if os.environ.get('X100T_FX_WORK'):
+    WORK = WORK.parent / os.environ['X100T_FX_WORK']
+TILE_ICONS = 64   # FX_TILE_ICONS in mod/x100t_fx_recipes.c
+RECIPE_BYTES = 38   # sizeof(struct fx_recipe) since M47 (seven effect values); the array is at STATE + 0x2400
+TABLES_BYTES = 4 + 1024 + 1024 + 512 + 512 + 260 + 32768 + 64
+FIELDS = ('armed', 'runs', 'effect', 'blue', 'strength', 'size', 'seed', 'order', 'entered', 'exited', 'chrome_pairs', 'grain_ok', 'cache',
+          'plane', 'geometry', 'raise', 'starts', 'begins', 'submits', 'raised_from', 'raised_to', 'prepare', 'skipped', 'last_seed', 'repeats', 'log_count', 'core', 'halo', 'halo_color', 'halo_lit',
+          'lease_mode', 'lease_status', 'lease_address', 'lease_bytes', 'lease_code', 'lease_acquires', 'lease_releases', 'lease_skips', 'lease_check', 'lease_used',
+          'hold_address', 'hold_bytes', 'seed_mode', 'halo_used_color', 'continuous_skips', 'native', 'pitch', 'clock')
+STRENGTHS = dict(off=0, weak=1, strong=3)
+SIZES = dict(small=1, large=2)
+PRIMARY = 0x179aea4
+REGISTERS, REGISTERS_WORD = 0x97dff4, 0xe92d09f0
+SETTING_READ, SETTING_WRITE, SETTING_APPLY = 0x8a35b8, 0x8a9bb8, 0x10810bc
+COMMIT_SITE = 0x107ec68
+# Stock's menu event call (hooked by M44's two-level rows, which M46's pages replace); checked by the stock-site tests.
+EVENT_SITE, MENU_EVENT = 0x107ec84, 0xf5a894
+TRANSLATE, TRANSLATE_WORD = 0x108e2b0, 0xe92d48f0
+PROFILE_COPY, PROFILE_COPY_WORD = 0x8b46ec, 0xe92d48f0
+SETTING_FILM = 0x1a02598
+FIRST_ADDED_FILM = 14
+READBACK = ('film', 'film_set', 'color', 'sharpness', 'highlight', 'shadow', 'nr', 'dr', 'wb', 'kelvin', 'red_auto', 'blue_auto', 'red_daylight', 'blue_daylight', 'red_kelvin', 'blue_kelvin')
+# Stock routines effects follow: symbol prefix, address, entry word.
+PROFILE_OBSERVERS = (('kind', 'KIND', 0x107f5c0, 0xe92d4800), ('restore', 'RESTORE', 0x107e634, 0xe92d4800),
+                     ('mode', 'APPLY_MODE', 0x107f4a4, 0xe92d4818), ('context', 'CONTEXT', 0x107e670, 0xe92d4878))
+ROW_SITE, ROW_DRAW = 0x19ebfe0, 0x19aa858
+MENU_RECORD_LOOKUP = 0xf5a6a4   # stock: record word `word` of the row whose key is `value` under (menu, setting); row 0 if absent (M38)
+# The custom-setting slot list (EDIT/SAVE and SELECT): C1-C7 call MENU_RECORD_LOOKUP(0x25, 0x193, slot film, 1) for
+# the icon, then draw it at SLOT_ICON_DRAW (r1 row, r2 icon) unless it is 0 (M38).
+SLOT_ICON_SITES = tuple(0x19fc9dc + 0x60 * slot for slot in range(7))
+SLOT_ICON_DRAW = 0x19fcc44
+PROFILE_BASE = 0xc97ae4      # stock profile storage (literal of the profile reader 0x8a35b8, handler 0x8a5cf0)
+VALUE_SITE, VALUE_DRAW = 0x19ec264, 0x19ab6e8
+# Tab column (M46), drawer 0x19ecdc0-0x19ed018: the SHOOTING count is the immediate 5 at two sites (r3, r0), and each
+# SHOOTING and SETUP tab icon is one call of TAB_ICON_DRAW (column, row, icon). With a sixth tab the count becomes 6;
+# both calls go through the mod, which supplies the sixth tab's icon and windows nine tabs into the eight slots.
+TAB_COUNT_SITES = {0x19ecde8: (0x13a03005, 0x13a03006), 0x19ecdfc: (0x13a00005, 0x13a00006)}
+TAB_ICON_DRAW = 0x19aaab0
+TAB_DRAW_SITES = {0x19ecf50: 'x100t_tab_shooting_entry', 0x19ed008: 'x100t_tab_setup_entry'}
+# Page titles (M46): stock's title switch on the menu group (0x19eddf0, `ldrls pc` table TITLE_CASES from group 0xa);
+# our groups' cases go to x100t_page_title_entry, which returns to TITLE_DONE as every stock case does. The title
+# drawer's grid draw (TITLE_GRID_SITE, a call of TAB_ICON_DRAW) goes through the row-icon drawer.
+TITLE_CASES, TITLE_FIRST_GROUP, TITLE_DONE = 0x19eddf8, 0xa, 0x19f18c0
+TITLE_GRID_SITE = 0x19e2af4
+# The page drawer's value lookup (a call of MENU_RECORD_LOOKUP): rows that open our pages show no value.
+PAGE_VALUE_SITE = 0x19ead6c
+# The generic OK handler's popup choice: `mov r0, #0x11` at OK_POPUP_SITE; its open sequence starts at OK_OPEN.
+OK_POPUP_SITE, OK_POPUP_WORD, OK_OPEN = 0xfdd3c8, 0xe3a00011, 0xfdd360
+# Page screens: stock's UI requests each page's screen in a switch on the menu group (0x106fd8c, `ldrls pc` table
+# SCREEN_CASES, groups 0-0xb5). Group 0x2e's case requests page screen 0x41c; our other page groups take that case.
+SCREEN_CASES, SCREEN_PAGE_GROUP = 0x106fd94, 0x2e
+# That screen's draw callback passes its group as `mov r0, #0x2e` (SCREEN_GROUP_SITE); the mod supplies the current page.
+SCREEN_GROUP_SITE, SCREEN_GROUP_WORD = 0x19d7f14, 0xe3a0002e
+ITEM_SITES, ITEM_DRAW = (0x19eac58, 0x19eae0c, 0x19eb17c), 0x19ab788
+SETTING_WORDS = {SETTING_READ: 0xe92d4818, SETTING_WRITE: 0xe92d49f8, SETTING_APPLY: 0xe92d4df0}
+# Located by unique code match against X70 (reports/lease-match.json); data from X100T code literals.
+RECORD_STATE = 0x180f700
+STORAGE_NAME, STORAGE_DRIVE = 0x99ab08, 0x99d228
+STOCK = dict(menu_title_done=TITLE_DONE, STOCK_OK_OPEN=OK_OPEN, record_object_group=0x11607b0, record_canonical_object_group=0x116089c, record_append_group_object_record=0x11614b4, record_resolve_object_code=0x1161880,
+             dispatch_wait_reserved_timed=0x9c6148, dispatch_signal_reserved_wait=0x9c61e0, dispatch_enter_nested_critical=0x9c4bb8, dispatch_leave_nested_critical=0x9c4c90,
+             storage_send_request_packet=0x99e1cc, storage_check_media_ready=0x99b910, dispatch_current_task=0x9c5298, storage_open_file_async=0x99a188, storage_read_async_wrapper=0x99a23c, storage_write_file_async=0x99a29c, storage_entry_async=0x99a2fc, storage_submit_handle=0x99a478,
+             storage_submit_name=STORAGE_NAME, storage_current_drive_wrapper=STORAGE_DRIVE,
+             record_object_group_state=RECORD_STATE, record_group_reservations=RECORD_STATE + 4, record_group_reference_counts=RECORD_STATE + 0x98e, record_group_object_records=RECORD_STATE + 0x22fc)
+DEFAULT_SEED = 0x1234abcd
+
+
+OBSERVER_LINKS = ''.join(f'STOCK_{name}_WORD = {word:#x};' + chr(10) + f'STOCK_{name}_BACK = {at + 4:#x};' + chr(10) for _, name, at, word in PROFILE_OBSERVERS)
+
+
+def build():
+    adapter_symbols = {name: int(value, 0) for name, value in json.loads((BUILD / 'manifest.json').read_text())['symbols'].items()}
+    WORK.mkdir(parents=True, exist_ok=True)
+    run = lambda *argv: subprocess.run([str(a) for a in argv], check=True, capture_output=True, text=True)
+    defines = [f'-D{name}' for name in os.environ.get('X100T_FX_DEFINES', '').split()] + [f'-DFILM_CARDS={film_assets.CARD_COUNT}']
+    chrome, grain, halo = TAYLOR / 'color-chrome', TAYLOR / 'grain', DEV / 'adapted/x100t/halation'
+    lease = DEV / 'adapted/jake/record-memory'
+    flags = ['--target=armv7r-none-eabi', '-mcpu=cortex-r4', '-marm', '-mfloat-abi=soft', '-O2', '-fno-strict-aliasing', '-ffreestanding', '-fno-builtin',
+             '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast', '-I', chrome / 'include', '-I', grain / 'include', '-I', grain, '-I', halo / 'include', '-I', lease / 'include', '-I', DEV / 'adapted/x100t/shim', '-I', DEV / 'mod', '-I', ROOT / 'decomp/mods/lib/settings/generated']
+    from . import film_sources
+    generated = WORK / 'film-sources.gen.c'
+    generated.write_text(film_sources.source_text(film_sources.all_rows()))
+    objects = []
+    for source in (chrome / 'color_chrome.c', chrome / 'setting.c', chrome / 'row.S', grain / 'grain.c', grain / 'grain_row.S',
+                   halo / 'halation.c', halo / 'setting.c', halo / 'extract_row.S', lease / 'record_memory.c', generated, DEV / 'mod/x100t_fx_memory.c', DEV / 'mod/x100t_fx_directory.c', DEV / 'mod/x100t_fx_profiles.c', DEV / 'mod/x100t_fx_recipes.c', DEV / 'mod/x100t_fx_settings.c', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_still_entry.S'):
+        target = WORK / f'{source.parent.name}-{source.name}.o'
+        run(LLVM / 'clang.exe', *flags, *defines, '-c', source, '-o', target)
+        objects.append(target)
+    (WORK / 'fx.ld').write_text(f'SECTIONS {{ . = {CODE:#x}; .text : {{ *(.text.entry) *(.text*) *(.rodata*) }} .data : {{ *(.data*) }} .bss : {{ *(.bss*) *(COMMON) }} }}\n'
+                                f'x100t_fx = {STATE:#x};\nx100t_fx_file = {STATE + 0xc00:#x};\nx100t_fx_readback = {STATE + 0xea0:#x};\nx100t_fx_recipes = {STATE + 0x2400:#x};\nx100t_fx_recipe_result = {STATE + 0x2000:#x};\nx100t_fx_diagnostics = {STATE + 0x2020:#x};\nx100t_fx_auto_readback = {STATE + 0x2040:#x};\nx100t_fx_directory = {STATE + 0x2200:#x};\nx100t_fx_recipe_status = {STATE + 0xe80:#x};\nx100t_fx_tile_icons = {STATE + 0x2300:#x};\nx100t_fx_tile_pending = {STATE + 0xac0:#x};\nx100t_fx_card_plan = {STATE + 0x1000:#x};\nx100t_film_card_recipes = {adapter_symbols['film_card_recipes']:#x};\nx100t_film_card_valid = {adapter_symbols['film_card_valid']:#x};\nSTOCK_SETTING_FILM = {SETTING_FILM:#x};\nx100t_fx_profile_counts = {STATE + 0xa20:#x};\n{OBSERVER_LINKS}STOCK_COPY_WORD = {PROFILE_COPY_WORD:#x};\nSTOCK_COPY_BACK = {PROFILE_COPY + 4:#x};\nSTOCK_TRANSLATE_WORD = {TRANSLATE_WORD:#x};\nSTOCK_TRANSLATE_BACK = {TRANSLATE + 4:#x};\nx100t_fx_row_icons = {STATE + 0x980:#x};\nx100t_fx_tab_column = {STATE + 0xae0:#x};\nx100t_fx_pages = {STATE + 0xb00:#x};\nx100t_fx_clarity_state = {STATE + 0xb40:#x};\nx100t_fx_menu_state = {STATE + 0xa00:#x};\nx100t_fx_reports = {STATE + 0x600:#x};\nx100t_fx_words = {STATE + 0x400:#x};\nx100t_fx_values = {STATE + 0x500:#x};\nx100t_fx_store = {STATE + 0x540:#x};\nSTOCK_READ_WORD = {SETTING_WORDS[SETTING_READ]:#x};\nSTOCK_READ_BACK = {SETTING_READ + 4:#x};\nSTOCK_WRITE_WORD = {SETTING_WORDS[SETTING_WRITE]:#x};\nSTOCK_WRITE_BACK = {SETTING_WRITE + 4:#x};\nSTOCK_APPLY_WORD = {SETTING_WORDS[SETTING_APPLY]:#x};\nSTOCK_APPLY_BACK = {SETTING_APPLY + 4:#x};\nSTOCK_REGISTERS_BACK = {REGISTERS + 4:#x};\nSTOCK_REGISTERS_WORD = {REGISTERS_WORD:#x};\n' + ''.join(f'{name} = {address:#x};\n' for name, address in STOCK.items()))
+    run(DEV / 'arm-bin/arm-ld.exe', '-T', WORK / 'fx.ld', *objects, '-o', WORK / 'fx.elf')
+    run(LLVM / 'llvm-objcopy.exe', '-O', 'binary', '--set-section-flags', '.bss=alloc,load,contents', WORK / 'fx.elf', WORK / 'fx.bin')
+    names = subprocess.run([str(LLVM / 'llvm-nm.exe'), str(WORK / 'fx.elf')], check=True, capture_output=True, text=True).stdout
+    table = {line.split()[2]: int(line.split()[0], 16) for line in names.splitlines() if len(line.split()) == 3}
+    return (WORK / 'fx.bin').read_bytes(), table
+
+
+def u32(board, address):
+    return int.from_bytes(bytes(board.inspect_memory(address, 4)), 'little')
+
+
+def bl(site, target):
+    return struct.pack('<I', 0xeb000000 | (((target - (site + 8)) >> 2) & 0xffffff))
+
+
+def tile_sites(board):
+    """Each status chain's film compare and its first block's resource load, recognized from stock's words."""
+    arena = bytes(board.inspect_memory(0x1980000, 0x340000))
+    sites = []
+    for offset in range(0, len(arena) - 64, 4):
+        if arena[offset:offset + 4] != b'\x93\x01\x00\xe3':   # movw r0, #0x193
+            continue
+        words = struct.unpack_from('<11I', arena, offset)
+        at = 0x1980000 + offset
+        if words[1] != struct.unpack('<I', bl(at + 4, SETTING_FILM))[0] or words[2] != 0xe3510000 or words[3] != 0x03500003:
+            continue
+        load = next((at + index * 4 for index in range(5, 11) if words[index] == 0xe34f3f00), None)
+        if load is not None:
+            sites.append((at + 4, load))
+    return sites
+
+
+def install(board, settings):
+    code, symbols = build()
+    if CODE + len(code) > STATE:
+        raise ValueError('Effects exceed their scratch area')
+    if u32(board, SLOT) != BEGIN:
+        raise ValueError('Begin slot differs from stock')
+    if any(bytes(board.inspect_memory(CODE, STATE + 0x200 - CODE))):
+        raise ValueError('Scratch area is not empty')
+    board.write_memory(CODE, code)
+    words = [0] * 128
+    for name, value in settings.items():
+        if name not in ('words', 'corrupt', 'tile_sites'):
+            words[FIELDS.index(name)] = int(value)
+    board.write_memory(STATE, struct.pack('<128I', *words))
+    for site in START_SITES:
+        board.write_memory(site, bl(site, symbols['x100t_fx_start']))
+    board.write_memory(SUBMIT_SITE, bl(SUBMIT_SITE, symbols['x100t_fx_submit']))
+    board.write_memory(SLOT, struct.pack('<I', symbols['x100t_begin_entry']))
+    if settings.get('native'):
+        board.write_memory(STATE + 0x540, struct.pack('<16I', 1, 0, 0, 0xffffffff, 0xffffffff, 0, 0, 2 if settings.get('corrupt') else 1, *[0] * 8))
+        if u32(board, COMMIT_SITE) >> 24 != 0xeb:
+            raise ValueError('Commit site differs from stock')
+        board.write_memory(COMMIT_SITE, bl(COMMIT_SITE, symbols['x100t_commit_entry']))
+        if u32(board, TRANSLATE) != TRANSLATE_WORD:
+            raise ValueError('Setting translation differs from stock')
+        board.write_memory(TRANSLATE, struct.pack('<I', 0xea000000 | (((symbols['x100t_translate_entry'] - (TRANSLATE + 8)) >> 2) & 0xffffff)))
+        board.write_memory(STATE + 0x980, fx_menu.TABLE['icons'])
+        if u32(board, PROFILE_COPY) != PROFILE_COPY_WORD:
+            raise ValueError('Profile copy differs from stock')
+        board.write_memory(PROFILE_COPY, struct.pack('<I', 0xea000000 | (((symbols['x100t_copy_entry'] - (PROFILE_COPY + 8)) >> 2) & 0xffffff)))
+        board.write_memory(STATE + 0xa20, bytes(28))
+        board.write_memory(STATE + 0xc00, bytes(512))
+        board.write_memory(STATE + 0xe80, bytes(0x108))
+        board.write_memory(STATE + 0x2000, bytes(0x40))
+        board.write_memory(STATE + 0x2400, bytes(7 * RECIPE_BYTES))
+        icons = [film_menu.ICON_KEYS.get(value, 0) if FIRST_ADDED_FILM <= value < film_assets.CARD_FIRST else 0 for value in range(TILE_ICONS)]
+        board.write_memory(STATE + 0x2300, struct.pack(f'<{TILE_ICONS}I', *icons))
+        board.write_memory(STATE + 0x2200, bytes(0x100))
+        board.write_memory(STATE + 0xac0, bytes(4))
+        board.write_memory(STATE + 0x1000, film_menu.CARD_PLAN['menu'].card_plan())
+        tiles = tile_sites(board)
+        if not tiles:
+            raise ValueError('No status film chain found')
+        settings['tile_sites'] = len(tiles)
+        for compare, load in tiles:
+            board.write_memory(compare, bl(compare, symbols['x100t_tile_film']))
+            board.write_memory(load, bl(load, symbols['x100t_tile_resource']))
+        for name, _, at, word in PROFILE_OBSERVERS:
+            if u32(board, at) != word:
+                raise ValueError(f'{name} routine differs from stock')
+            board.write_memory(at, struct.pack('<I', 0xea000000 | (((symbols[f'x100t_{name}_entry'] - (at + 8)) >> 2) & 0xffffff)))
+        if u32(board, ROW_SITE) != struct.unpack('<I', bl(ROW_SITE, ROW_DRAW))[0]:
+            raise ValueError('Menu row draw site differs from stock')
+        board.write_memory(ROW_SITE, bl(ROW_SITE, symbols['x100t_fx_row_grid']))
+        for site in ITEM_SITES:
+            if u32(board, site) != struct.unpack('<I', bl(site, ITEM_DRAW))[0]:
+                raise ValueError('Menu item draw site differs from stock')
+            board.write_memory(site, bl(site, symbols['x100t_fx_tree_item']))
+        if u32(board, VALUE_SITE) != struct.unpack('<I', bl(VALUE_SITE, VALUE_DRAW))[0]:
+            raise ValueError('Menu value draw site differs from stock')
+        board.write_memory(VALUE_SITE, bl(VALUE_SITE, symbols['x100t_fx_row_value']))
+        column = fx_menu.TABLE.get('tab_column')
+        board.write_memory(STATE + 0xae0, column or bytes(32))
+        board.write_memory(STATE + 0xb00, fx_menu.TABLE.get('pages') or bytes(32))
+        board.write_memory(STATE + 0xb40, bytes(16))
+        if column:
+            for site, (word, sixth) in TAB_COUNT_SITES.items():
+                if u32(board, site) != word:
+                    raise ValueError('Tab count site differs from stock')
+                board.write_memory(site, struct.pack('<I', sixth))
+            for site, name in TAB_DRAW_SITES.items():
+                if u32(board, site) != struct.unpack('<I', bl(site, TAB_ICON_DRAW))[0]:
+                    raise ValueError('Tab icon draw site differs from stock')
+                board.write_memory(site, bl(site, symbols[name]))
+        pages = fx_menu.TABLE.get('pages')
+        if pages:
+            groups = struct.unpack('<8I', pages)[:4]
+            for group in [g for g in groups if g]:
+                case = TITLE_CASES + 4 * (group - TITLE_FIRST_GROUP)
+                stock_case = u32(board, case)
+                if not 0x19ee000 <= stock_case < TITLE_DONE:
+                    raise ValueError('Title case for group %#x differs from stock' % group)
+                board.write_memory(case, struct.pack('<I', symbols['x100t_page_title_entry']))
+            if u32(board, TITLE_GRID_SITE) != struct.unpack('<I', bl(TITLE_GRID_SITE, TAB_ICON_DRAW))[0]:
+                raise ValueError('Title grid draw site differs from stock')
+            board.write_memory(TITLE_GRID_SITE, bl(TITLE_GRID_SITE, symbols['x100t_fx_title_grid']))
+            if u32(board, PAGE_VALUE_SITE) != struct.unpack('<I', bl(PAGE_VALUE_SITE, MENU_RECORD_LOOKUP))[0]:
+                raise ValueError('Page value lookup site differs from stock')
+            board.write_memory(PAGE_VALUE_SITE, bl(PAGE_VALUE_SITE, symbols['x100t_fx_page_value']))
+            if u32(board, OK_POPUP_SITE) != OK_POPUP_WORD or u32(board, OK_OPEN) != 0xe3a00010:
+                raise ValueError('Generic OK handler differs from stock')
+            board.write_memory(OK_POPUP_SITE, bl(OK_POPUP_SITE, symbols['x100t_ok_entry']))
+            page_case = u32(board, SCREEN_CASES + 4 * SCREEN_PAGE_GROUP)
+            for group in [g for g in groups if g and g != SCREEN_PAGE_GROUP]:
+                if not 0x106f000 <= u32(board, SCREEN_CASES + 4 * group) < 0x1072000:
+                    raise ValueError('Screen case for group %#x differs from stock' % group)
+                board.write_memory(SCREEN_CASES + 4 * group, struct.pack('<I', page_case))
+            if u32(board, SCREEN_GROUP_SITE) != SCREEN_GROUP_WORD:
+                raise ValueError('Page screen group site differs from stock')
+            board.write_memory(SCREEN_GROUP_SITE, bl(SCREEN_GROUP_SITE, symbols['x100t_fx_page_screen_group']))
+        for site in SLOT_ICON_SITES:        # M38: the slot lists' icon lookups (x100t_fx_slot_icon)
+            if u32(board, site) != struct.unpack('<I', bl(site, MENU_RECORD_LOOKUP))[0]:
+                raise ValueError('Slot list icon lookup site differs from stock')
+            board.write_memory(site, bl(site, symbols['x100t_fx_slot_icon']))
+        board.write_memory(STATE + 0xa00, bytes(20))
+        for site, name in ((SETTING_READ, 'x100t_read_entry'), (SETTING_WRITE, 'x100t_write_entry'), (SETTING_APPLY, 'x100t_apply_entry')):
+            if u32(board, site) != SETTING_WORDS[site]:
+                raise ValueError('Setting routine differs from stock')
+            board.write_memory(site, struct.pack('<I', 0xea000000 | (((symbols[name] - (site + 8)) >> 2) & 0xffffff)))
+    pairs = settings.get('words') or []
+    if pairs:
+        if u32(board, REGISTERS) != REGISTERS_WORD:
+            raise ValueError('Register copier differs from stock')
+        board.write_memory(STATE + 0x400, struct.pack(f'<{1 + 2 * len(pairs)}I', len(pairs), *[value for pair in pairs for value in pair]))
+        board.write_memory(REGISTERS, struct.pack('<I', 0xea000000 | (((symbols['x100t_registers_entry'] - (REGISTERS + 8)) >> 2) & 0xffffff)))
+    return len(code), symbols
+
+
+def pickers(board):
+    """Read only: the film value keys each located film picker offers, from its node's children table."""
+    out = {}
+    for node, name in film_menu.FILM_NODES.items():
+        table = u32(board, node + film_menu.NODE_CHILDREN)
+        keys = []
+        for index in range(80):
+            key = u32(board, table + index * 8)
+            if key == film_menu.END:
+                break
+            keys.append(key)
+        out[name] = keys
+    return out
+
+
+def store(board):
+    words = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0x540, 32)))
+    values = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0x500, 32)))
+    reports = struct.unpack('<129I', bytes(board.inspect_memory(STATE + 0x600, 516)))
+    log = [[hex(v) for v in reports[1 + i * 8:9 + i * 8]] for i in range(min(reports[0], 16))]
+    menu = struct.unpack('<5I', bytes(board.inspect_memory(STATE + 0xa00, 20)))
+    extra = struct.unpack('<7I', bytes(board.inspect_memory(STATE + 0x560, 28)))
+    counts = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0xa20, 32)))
+    file = bytes(board.inspect_memory(STATE + 0xc00, 512))
+    sets = [dict(present=struct.unpack_from('<I', file, 32 + i * 36)[0], values=list(file[36 + i * 36:43 + i * 36])) for i in range(8)]
+    recipes = [list(bytes(board.inspect_memory(STATE + 0x2400 + i * RECIPE_BYTES, RECIPE_BYTES))) for i in range(7)]
+    readback = struct.unpack('<16I', bytes(board.inspect_memory(STATE + 0xea0, 64)))
+    directory = discovery(board)
+    recipe_status = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0xe80, 32)))
+    result = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0x2000, 32)))
+    diagnostics = struct.unpack('<8I', bytes(board.inspect_memory(STATE + 0x2020, 32)))
+    live = dict(iso=u32(board, 0xca2788), dr=u32(board, 0xca2790), auto_base=u32(board, 0xca2d68), auto_shutter=u32(board, 0xca27b0), record_mode=u32(board, 0xca2704))
+    presets = struct.unpack('<9I', bytes(board.inspect_memory(STATE + 0x2040, 36)))
+    iso = dict(presets=dict(base=list(presets[0:3]), maximum=list(presets[3:6]), shutter=list(presets[6:9])), result=dict(zip(('recalls', 'requested', 'accepted', 'partial', 'complete', 'rolled_back', 'auto_requested', 'auto_accepted'), result)), profile=diagnostics[0], dr_rows=list(diagnostics[1:5]), live=live)
+    clarity = struct.unpack('<4I', bytes(board.inspect_memory(STATE + 0xb40, 16)))
+    return dict(clarity=dict(amount=clarity[0] - (1 << 32) if clarity[0] >> 31 else clarity[0], result=clarity[1] - (1 << 32) if clarity[1] >> 31 else clarity[1], bytes=clarity[2]), iso=iso, directory=directory, readback=dict(zip(READBACK, readback)), recipes=recipes, recipe_status=list(recipe_status), generation=extra[0], source=extra[1], target=extra[2], verify_fails=extra[3], gate=dict(waits=extra[4], reason=extra[5], task=extra[6]), counts=list(counts), sets=sets, reports=log, menu=list(menu), load_pending=words[0], save_pending=words[1], state=words[2], load_status=words[3], save_status=words[4], loads=words[5], saves=words[6], values=list(values[:7]))
+
+
+DIRECTORY_FIELDS = ('status', 'seen', 'candidates', 'duplicates', 'ignored', 'beyond', 'claimed', 'duplicated')
+
+
+def discovery(board):
+    """The card film listing's report: counts, then each slot's claimed file name."""
+    head = struct.unpack('<i7I', bytes(board.inspect_memory(STATE + 0x2200, 32)))
+    names = bytes(board.inspect_memory(STATE + 0x2220, film_assets.CARD_COUNT * 13))
+    report = dict(zip(DIRECTORY_FIELDS, head))
+    report['names'] = [names[i * 13:(i + 1) * 13].split(bytes(1))[0].decode('ascii', 'replace') for i in range(film_assets.CARD_COUNT)]
+    return report
+
+
+def state(board):
+    row = dict(zip(FIELDS, struct.unpack(f'<{len(FIELDS)}I', bytes(board.inspect_memory(STATE, 4 * len(FIELDS))))))
+    log = struct.unpack('<64I', bytes(board.inspect_memory(STATE + 192, 256)))
+    row['log'] = [dict(encoded=log[i], plane=hex(log[i + 1]), width=log[i + 2] & 0xffff, height=log[i + 2] >> 16, repeat=log[i + 3] & 1, tick=log[i + 3] >> 1)
+                  for i in range(0, 4 * min(row['log_count'], 16), 4)]
+    return row
+
+
+class Meter:
+    """Runs in small slices and records instructions and virtual ticks around each pass."""
+
+    def __init__(self, board, slice_size=500_000):
+        self.board, self.slice, self.rows, self.open = board, slice_size, [], None
+
+    def poll(self):
+        board = self.board
+        entered, exited = u32(board, STATE + 4 * FIELDS.index('entered')), u32(board, STATE + 4 * FIELDS.index('exited'))
+        if entered > len(self.rows) + (self.open is not None) and self.open is None:
+            self.open = dict(start_instructions=self.last[0], start_ticks=self.last[1], first_seen=board.instructions)
+        if self.open is not None and exited > len(self.rows):
+            self.open.update(end_instructions=board.instructions, end_ticks=board.virtual_ticks)
+            self.rows.append(self.open)
+            self.open = None
+        self.last = board.instructions, board.virtual_ticks
+
+    def run(self, seconds):
+        board = self.board
+        deadline = board.virtual_ticks + int(seconds * TICKS_PER_SECOND)
+        self.last = board.instructions, board.virtual_ticks
+        while board.virtual_ticks < deadline:
+            board.run(self.slice)
+            self.poll()
+
+
+def plane_digest(board):
+    return hashlib.sha256(bytes(board.inspect_memory(PLANE, PITCH * HEIGHT))).hexdigest()
+
+
+def textured(board, deviation):
+    """Stand-in for a detailed scene: white luma noise written before the seam, by the host."""
+    rows = np.frombuffer(bytes(board.inspect_memory(PLANE, PITCH * HEIGHT)), np.uint8).reshape(HEIGHT, PITCH).copy()
+    rng = np.random.default_rng(7)
+    luma = rows[:, :WIDTH * 2].reshape(HEIGHT, WIDTH // 2, 4)
+    for sample in (0, 1):
+        noise = rng.normal(0, deviation, (HEIGHT, WIDTH // 2))
+        luma[:, :, sample] = np.clip(luma[:, :, sample] + noise, 0, 255).astype(np.uint8)
+    board.write_memory(PLANE, rows.tobytes())
+
+
+def encode_record(board):
+    """The primary request after its encode: attempts, per-attempt history and result."""
+    words = struct.unpack('<8I', bytes(board.inspect_memory(PRIMARY, 32)))
+    history = struct.unpack('<32i', bytes(board.inspect_memory(PRIMARY + 0x20, 128)))
+    channel = struct.unpack('<8I', bytes(board.inspect_memory(PRIMARY + 0xa0, 32)))
+    attempts = struct.unpack('<i', struct.pack('<I', words[1]))[0]
+    return dict(attempts=attempts, index=words[2], history=[list(history[i:i + 2]) for i in range(0, 2 * (words[2] + 1), 2)],
+                capacity=channel[4], bound=channel[5], produced=channel[6], error=channel[7])
+
+
+def flat(entries):
+    for entry in entries:
+        yield entry
+        yield from flat(entry.get('children', []))
+
+
+def lamps(board, output):
+    """Clipped round lamps on the darkened plane, so highlights have a dark surround. Saved for the oracle."""
+    rows = np.frombuffer(bytes(board.inspect_memory(PLANE, PITCH * HEIGHT)), np.uint8).reshape(HEIGHT, PITCH).copy()
+    packed = rows[:, :WIDTH * 2].reshape(HEIGHT, WIDTH // 2, 4)
+    packed[:, :, :2] = packed[:, :, :2] // 3
+    yy, xx = np.mgrid[0:HEIGHT, 0:WIDTH // 2]
+    for cy, cx, radius in ((800, 700, 40), (1600, 1200, 90), (2500, 1900, 25), (1000, 2000, 60)):
+        inside = (yy - cy) ** 2 + (2 * xx - 2 * cx) ** 2 < radius ** 2
+        packed[inside, 0] = packed[inside, 1] = 255
+        packed[inside, 2] = packed[inside, 3] = 128
+    board.write_memory(PLANE, rows.tobytes())
+    (output / 'before.bin').write_bytes(rows.tobytes())
+
+
+def shot(rec, meter, after=14, texture=0, lamp_output=None, chart_output=None):
+    contact(rec, S1, PRESSED)
+    meter.run(2.5)
+    contact(rec, S2, PRESSED)
+    if chart_output is not None:
+        # M45: the chart into the plane stock's primary request names, active bytes only, with the bytes around it
+        # observed unchanged (chart_route.py); refuses rather than guessing an address.
+        entered = lambda: u32(rec.board, STATE + 4 * FIELDS.index('entered'))    # the pass's own primary counter
+        evidence = chart_route.inject(rec.board, run_to_warp(rec.board, 3), entered)
+        with open(chart_output / 'chart-route.jsonl', 'a') as log:
+            log.write(json.dumps(evidence) + '\n')
+    elif texture:
+        run_to_warp(rec.board, 3)
+        textured(rec.board, texture)
+    elif lamp_output:
+        run_to_warp(rec.board, 3)
+        if isinstance(lamp_output, Path) and lamp_output.is_file():
+            rec.board.write_memory(PLANE, lamp_output.read_bytes())
+        else:
+            lamps(rec.board, lamp_output)
+    else:
+        meter.run(0.3)
+    contact(rec, S2, RELEASED)
+    contact(rec, S1, RELEASED)
+    meter.run(after)
+
+
+def recipe_card(files):
+    """A freshly formatted card with the given files, as a person would prepare one on a computer."""
+    from fujimod.emulator.media import format_card
+    from .film_bracket_failure import CARD_SECTORS, CLUSTER_SECTORS
+    entries = [(path, text.encode()) for path, text in files.items()]
+    return format_card(entries, sectors=CARD_SECTORS, sectors_per_cluster=CLUSTER_SECTORS, max_dirty_sectors=400_000).to_bytes()
+
+
+def swap_film_matrix(board, value):
+    """Test: exchange the red and blue rows of one film's matrix in the live table, as an editor would change it."""
+    table = int(json.loads((BUILD / 'manifest.json').read_text())['symbols']['film_recipes'], 0)
+    at = table + (value - FIRST_ADDED_FILM) * 116
+    rows = bytes(board.inspect_memory(at, 18))
+    board.write_memory(at, rows[12:18] + rows[6:12] + rows[0:6])
+
+
+def to_row(rec, row):
+    """Move stock's cursor to a row, reading the cursor rather than counting presses."""
+    for _ in range(24):
+        now = cursor(rec)
+        if now == row:
+            return
+        rec.tap('DOWN' if now < row else 'UP', 0.5)
+    raise RuntimeError(f'Row {row} not reached')
+
+
+def card_capacity(manifest):
+    """Card films the adapter build holds: its table runs up to the valid word."""
+    symbols = {name: int(value, 0) for name, value in manifest['symbols'].items()}
+    return (symbols['film_card_valid'] - symbols['film_card_recipes']) // 116
+
+
+def reload(board):
+    """Test: ask for the whole load again, as at install, and report what it found."""
+    before = store(board)['loads']
+    board.write_memory(STATE + 0x540, struct.pack('<I', 1))
+    for _ in range(400):
+        board.run(500_000)
+        if store(board)['loads'] > before:
+            break
+    words = store(board)
+    return dict(loads=words['loads'], directory=words['directory'], card_valid=card_valid(board), recipe_status=words['recipe_status'],
+                state=words['state'], card=CardFiles.for_board(board).state(), instructions=board.instructions)
+
+
+def card_valid(board):
+    manifest = json.loads((BUILD / 'manifest.json').read_text())
+    return u32(board, int(manifest['symbols']['film_card_valid'], 0))
+
+
+def pick_film(rec, value):
+    """Choose a film in the native picker, which opens on the current film."""
+    order = film_assets.picker_order(film_assets.load())
+    # Loaded card films follow, in slot order.
+    order += [film_assets.CARD_FIRST + index for index in range(film_assets.CARD_COUNT) if card_valid(rec.board) >> index & 1]
+    now = modes(rec.board)['fsim']
+    rec.open_menu()
+    rec.tap('LEFT')
+    to_row(rec, 0)
+    rec.tap('RIGHT')
+    navigate_to_film_row(rec)
+    rec.tap('EXE_M')
+    for _ in range((order.index(value) - order.index(now)) % len(order)):
+        rec.tap('DOWN', 0.5)
+    rec.tap('EXE_M')
+    leave_menu(rec)
+    hold(rec.board, 2)
+    if modes(rec.board)['fsim'] != value:
+        raise RuntimeError(f'Film {value} not reached')
+
+
+def cut_save(rec, instructions):
+    """Press OK and stop the machine that many instructions into the settings write, as a power cut would."""
+    board = rec.board
+    rec.keys.set_key('EXE_M', True)
+    for step in range(40_000):
+        board.run(5_000)
+        if store(board)['state'] == 2:
+            break
+    else:
+        raise ValueError('Settings write never started')
+    board.run(instructions)
+    words = store(board)
+    return dict(steps=step, state=words['state'], saves=words['saves'], card=CardFiles.for_board(board).state())
+
+
+def card_for(args):
+    """The card image a run starts with, from its arguments."""
+    source = args.media
+    card_bytes = (source / 'card.bin').read_bytes() if source else CARD.read_bytes()
+    if args.recipe_card:
+        card_bytes = recipe_card(json.loads(args.recipe_card.read_text()))
+    if args.card_from:
+        card_bytes = (args.card_from / 'card.bin').read_bytes()
+    if args.big_card:
+        card_bytes = filled_card(1024 * 1024 * 1024, 400_000)[0]
+    if args.full_card:
+        card_bytes = filled_card(0, 400_000)[0]
+    return card_bytes
+
+
+def settings_for(args):
+    """Install settings from a run's arguments."""
+    settings = dict(effect=args.effect, blue=args.blue, strength=STRENGTHS[args.strength], size=SIZES[args.size], seed=args.seed, order=args.order,
+                    cache=args.cache)
+    settings['raise'] = args.raise_percent
+    settings['halo'], settings['halo_color'] = args.halo, args.halo_color
+    settings['lease_mode'], settings['seed_mode'] = args.lease_mode, args.seed_mode
+    if args.words:
+        settings['words'] = [[int(a, 16), int(v, 16)] for a, v in json.loads(args.words.read_text())]
+    settings['native'] = args.native
+    settings['corrupt'] = args.corrupt
+    return settings
+
+
+def drive(rec, card, report, script):
+    """Run a still_effects key script; tokens are described in custom_run."""
+    board = rec.board
+    for index, key in enumerate(script.split()):
+        if key == 'OPEN':
+            rec.open_menu()
+        elif key == 'FILMROW':
+            navigate_to_film_row(rec)
+        elif key == 'SHOW':
+            rec.capture(f'drive-{index:02d}')
+        elif key.startswith('WAIT'):
+            hold(board, float(key[4:]))
+        elif key == 'STATE':
+            report.setdefault('states', []).append(dict(index=index, menu_active=board.inspect_memory(rec.menu_active, 1)[0], **modes(board)))
+        elif key == 'SLOTS':
+            # Read only (M37): the film bytes stock's profile reader 0x8a35b8 returns for setting 0x193 (handler 0x8a5cf0):
+            # the live set at 0xc97ae4 + 0xf7, slots C1-C7 at 0xc97ae4 + slot * 0x100 + 0xf5a.
+            report.setdefault('slots', []).append(dict(
+                index=index, live=board.inspect_memory(PROFILE_BASE + 0xf7, 1)[0], fsim=modes(board)['fsim'],
+                menu_active=board.inspect_memory(rec.menu_active, 1)[0],
+                slots=[board.inspect_memory(PROFILE_BASE + slot * 0x100 + 0xf5a, 1)[0] for slot in range(7)]))
+        elif key.startswith('CALLS:'):
+            # Read only (M46): record calls reaching the given entry points (CALLS:addr[,addr...]) until CALLS_STOP, with
+            # r0-r3 and the return address, summarized. Nothing feeds back into emulation.
+            from fujimod.emulator import registers as REG
+            points = [int(v, 16) for v in key[6:].split(',')]
+            call_log = dict(begin=index, points=[hex(p) for p in points], calls={})
+            call_regs = [REG.R0, REG.R1, REG.R2, REG.R3, REG.LR]
+
+            def observe(cpu, core, pc, log=call_log):
+                r0, r1, r2, r3, lr = (cpu.reg_read(x) for x in call_regs)
+                k = '%#x lr=%#x r0=%#x r1=%#x r2=%#x r3=%#x' % (pc, lr & ~1, r0, r1, r2, r3)
+                log['calls'][k] = log['calls'].get(k, 0) + 1
+            board.instruction_observer = observe
+            for core in range(len(board.cpus)):
+                board._native.instruction_points(core, points)
+            report.setdefault('call_logs', []).append(call_log)
+        elif key == 'CALLS_STOP':
+            for core in range(len(board.cpus)):
+                board._native.instruction_points(core, [])
+            board.instruction_observer = None
+            report['call_logs'][-1]['end'] = index
+        elif key.startswith('WATCH:'):
+            # Read only (M45): record CPU accesses to the given spans (WATCH:start:end[,start:end...]) until WATCH_STOP,
+            # summarized by PC and kind. Nothing feeds back into emulation.
+            spans = [tuple(int(v, 16) for v in pair.split(':')) for pair in key[6:].split(',')]
+            board._native.memory_watch_begin(spans, limit=2_000_000)
+            report.setdefault('watches', []).append(dict(begin=index, spans=[[hex(a), hex(b)] for a, b in spans]))
+        elif key == 'WATCH_STOP':
+            watch_state = board._native.memory_watch_state()
+            board._native.memory_watch_end()
+            by_pc = {}
+            for r in watch_state['records']:
+                k = '%s %s' % (hex(r['pc']) if r['pc'] is not None else None, r['source'])
+                entry = by_pc.setdefault(k, dict(count=0, addresses=set()))
+                entry['count'] += 1
+                entry['addresses'].add(hex(r['physical']))
+            report['watches'][-1].update(end=index, violation=watch_state['violation'], records=len(watch_state['records']),
+                                          by_pc={k: dict(count=v['count'], addresses=sorted(v['addresses'])[:16]) for k, v in by_pc.items()})
+        elif key == 'WATCH_ROWS':
+            # Read only (M38): watch CPU reads of the mod's picker tables (children and records, from the card plan at
+            # STATE + 0x1000) until WATCH_END. The records are summarized; nothing feeds back into emulation.
+            plan = struct.unpack('<33I', bytes(board.inspect_memory(STATE + 0x1000, 33 * 4)))
+            tables = [plan[1 + 4 * t:5 + 4 * t] for t in range(plan[0])]
+            spans = []
+            for children, records, count, _ in tables:
+                rows = count + 1 + film_assets.CARD_COUNT
+                spans += [(children, children + rows * 8), (records, records + rows * film_menu.RECORD_WORDS * 4)]
+            board._native.memory_watch_begin(spans, limit=4_000_000)
+            row_watch = dict(index=index, tables=[[hex(v) for v in t[:3]] for t in tables], spans=spans, lookups={},
+                             slot_icons={}, icon_draws={})
+            from fujimod.emulator import registers as REG
+            lookup_regs = [REG.R0, REG.R1, REG.R2, REG.R3, REG.LR]
+            returns = {site + 4: slot for slot, site in enumerate(SLOT_ICON_SITES)}
+
+            def lookup(cpu, core, pc, w=row_watch):
+                r0, r1, r2, r3, lr = (cpu.reg_read(x) for x in lookup_regs)
+                if pc == MENU_RECORD_LOOKUP and r1 == 0x193:             # the film simulation setting
+                    k = 'lr=%#x menu=%#x value=%d word=%d' % (lr & ~1, r0, r2, r3)
+                    w['lookups'][k] = w['lookups'].get(k, 0) + 1
+                elif pc in returns:         # the icon the slot list's lookup returned (0: stock draws none)
+                    k = 'C%d icon=%#x' % (returns[pc] + 1, r0)
+                    w['slot_icons'][k] = w['slot_icons'].get(k, 0) + 1
+                elif pc == SLOT_ICON_DRAW:  # stock's draw call: row r1, icon r2
+                    k = 'row%d icon=%#x' % (r1 if r1 < 0x80 else r1 - 0x100000000, r2)
+                    w['icon_draws'][k] = w['icon_draws'].get(k, 0) + 1
+            board.instruction_observer = lookup
+            for core in range(len(board.cpus)):
+                board._native.instruction_points(core, [MENU_RECORD_LOOKUP, SLOT_ICON_DRAW, *returns])
+        elif key == 'WATCH_END':
+            watch_state = board._native.memory_watch_state()
+            board._native.memory_watch_end()
+            for core in range(len(board.cpus)):
+                board._native.instruction_points(core, [])
+            board.instruction_observer = None
+            reads = {}
+            for r in watch_state['records']:
+                if not r['source'].endswith('read'):
+                    continue
+                spans = row_watch['spans']
+                for t, (children, records) in enumerate(zip(spans[0::2], spans[1::2])):
+                    a = r['physical']
+                    if children[0] <= a < children[1]:
+                        where = ('children', t, (a - children[0]) // 8, (a - children[0]) % 8)
+                    elif records[0] <= a < records[1]:
+                        where = ('records', t, (a - records[0]) // (film_menu.RECORD_WORDS * 4), (a - records[0]) % (film_menu.RECORD_WORDS * 4))
+                    else:
+                        continue
+                    pc = hex(r['pc']) if r['pc'] is not None else None
+                    entry = reads.setdefault(pc, dict(count=0, where={}))
+                    entry['count'] += 1
+                    label = '%s t%d row%d +%d' % where
+                    entry['where'][label] = entry['where'].get(label, 0) + 1
+            report.setdefault('row_watch', []).append(dict(begin=row_watch['index'], end=index, tables=row_watch['tables'],
+                                                           violation=watch_state['violation'],
+                                                           records=len(watch_state['records']), reads=reads,
+                                                           lookups=row_watch['lookups'], slot_icons=row_watch['slot_icons'],
+                                                           icon_draws=row_watch['icon_draws']))
+        elif key == 'CPU':
+            samples = []
+            for _ in range(40):
+                board.run(137_000)
+                samples.append(json.loads(json.dumps(board.state(), default=str)))
+            report.setdefault('cpu', []).append(samples)
+        elif key.startswith('DIAL'):
+            rec.keys.rotate('command_dial', int(key[4:]))
+            hold(board, 1)
+        elif key.startswith('SWAPRB'):
+            swap_film_matrix(board, int(key[6:]))
+        elif key.startswith('ROW'):
+            to_row(rec, int(key[3:]))
+        elif key.startswith('FILM') and key != 'FILMROW':
+            pick_film(rec, int(key[4:]))
+        elif key == 'EXIT':
+            leave_menu(rec)
+            hold(board, 1)
+        elif key == 'RELOAD':
+            # Test: the whole card load again (as --reload), then the pickers it published.
+            report.setdefault('reloads', []).append(reload(board))
+            report.setdefault('reload_pickers', []).append(pickers(board))
+        elif key == 'PLAYBACK':
+            rec.tap('K_PLAY', 4)
+        elif key == 'EJECT':
+            card.set_inserted(False)
+            try:
+                hold(board, 2.0)
+            except NativeError as error:
+                report['eject'] = str(error)
+                return
+        elif key.startswith('CUT'):
+            report['cut'] = cut_save(rec, int(key[3:]))
+        elif key == 'HALF':
+            contact(rec, S1, PRESSED)
+            hold(board, 0.6)
+            contact(rec, S1, RELEASED)
+            hold(board, 1.0)
+        else:
+            rec.tap(key, 0.8)
+
+
+def make_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--strength', default='off', choices=tuple(STRENGTHS))
+    parser.add_argument('--size', default='small', choices=tuple(SIZES))
+    parser.add_argument('--effect', type=int, default=0)
+    parser.add_argument('--blue', type=int, default=0)
+    parser.add_argument('--order', type=int, default=0, help='0 color then grain, 1 grain then color')
+    parser.add_argument('--seed', type=lambda v: int(v, 0), default=DEFAULT_SEED)
+    parser.add_argument('--raise-percent', type=int, default=0)
+    parser.add_argument('--shots', type=int, default=1)
+    parser.add_argument('--cache', type=int, default=2, choices=(0, 1, 2), help='0 uncached alias, 1 set/way, 2 stock entry')
+    parser.add_argument('--control', action='store_true', help='no patches at all')
+    parser.add_argument('--drive', default='', help='keys before shooting')
+    parser.add_argument('--film', type=int, help='native value, with the film adapter')
+    parser.add_argument('--media', type=Path)
+    parser.add_argument('--save-plane', action='store_true')
+    parser.add_argument('--after', type=float, default=14)
+    parser.add_argument('--big-card', action='store_true')
+    parser.add_argument('--full-card', action='store_true', help='a valid card with no free clusters')
+    parser.add_argument('--no-card', action='store_true')
+    parser.add_argument('--recipe-card', type=Path, help='JSON of card paths to text: a new card holding those files')
+    parser.add_argument('--dial', action='store_true', help='the provisional command dial of dial_probe')
+    parser.add_argument('--locked-card', action='store_true')
+    parser.add_argument('--card-from', type=Path, help='this media card, with the camera memory of --media')
+    parser.add_argument('--corrupt', action='store_true', help='test: damage the loaded record')
+    parser.add_argument('--save-media', action='store_true')
+    parser.add_argument('--native', action='store_true', help='native rows and card settings, with the film menu')
+    parser.add_argument('--no-load', action='store_true')
+    parser.add_argument('--words', type=Path, help='JSON pairs of stock register address and value')
+    parser.add_argument('--peek', type=Path, help='JSON pairs of address and length read after the run (read only)')
+    parser.add_argument('--watch-ranges', type=Path, help='JSON [[start, end], ...]: RAM write watch from the first instruction (read only)')
+    parser.add_argument('--watch-bank', action='store_true', help='record still-engine register writes through the shot')
+    parser.add_argument('--watch-writes', action='store_true', help='every register written through the shot, with its distinct values')
+    parser.add_argument('--halt', action='store_true', help='then idle to stock auto power-off')
+    parser.add_argument('--lease-mode', type=int, default=0, help='1 no slot, 2 stale handle, 3 concurrent lease')
+    parser.add_argument('--seed-mode', type=int, default=0, help='1 seed from the stock tick, 2 from stock clock (also with --seed 0)')
+    parser.add_argument('--host-plane', type=Path, help='plane file written by the host before the seam')
+    parser.add_argument('--halo', type=int, default=0, help='0 off, 1 weak, 2 medium, 3 strong')
+    parser.add_argument('--halo-color', type=int, default=0, help='0 warm, 1 neutral, 2 red')
+    parser.add_argument('--lamps', action='store_true', help='host draws clipped lamps on dark ground before the seam')
+    parser.add_argument('--chart', action='store_true', help='M44: host writes the reference chart (test_chart.py) before the seam')
+    parser.add_argument('--film-scene', type=float, help='M45: the camera-side reference scene (test_chart.film_scene) at this brightness scale')
+    parser.add_argument('--watch-pass', action='store_true', help='record device register traffic around the pass')
+    parser.add_argument('--between', default='', help='keys after the first shot')
+    parser.add_argument('--face-empty', action='store_true', help="Jake's declared face result, needed for bracket frames")
+    parser.add_argument('--texture', type=float, default=0, help='white luma noise sd written before the seam')
+    parser.add_argument('--reload', type=int, default=0, help='test: run the whole settings and card film load again this many times')
+    parser.add_argument('--card-fault', type=Path, help='test: JSON list of card data faults injected just before the first load')
+    return parser
+
+
+def main():
+    args = make_parser().parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    two_boot.face_result_profile = 'empty' if args.face_empty else None
+    os.environ.setdefault('X100T_FACE_RESULT_TICKS', FACE_RESULT_TICKS)
+    source = args.media
+    card_bytes = card_for(args)
+    if args.dial:
+        power_cycle.second_boot = dial_probe.second_boot
+    rec = start_board((source / 'nand.bin').read_bytes() if source else NAND.read_bytes(), (source / 'packet.txt').read_text() if source else two_boot.JAKE_RECORDED_PACKET,
+                      args.output, card_bytes, scale=1.0,
+                      scene=test_chart.film_scene(scale=args.film_scene) if args.film_scene else None)
+    board = rec.board
+    if args.watch_ranges:
+        # Read-only RAM write watch from the first instruction; reported at the end, never fed back into emulation.
+        watch_ranges = [tuple(int(v, 0) for v in pair) for pair in json.loads(args.watch_ranges.read_text())]
+        board._native.memory_watch_begin(watch_ranges, limit=2_000_000)
+    if args.dial:
+        rec.keys.document['facts']['controls']['value']['controls']['command_dial'] = dial_probe.control(1)
+    card = CardFiles.for_board(board)
+    if args.no_card:
+        card.set_inserted(False)
+    if args.locked_card:
+        board._native.card_contacts(card.name, True, True)
+    report = dict(failure=None, arguments={key: str(value) for key, value in vars(args).items()}, shots=[])
+    report['emulator'] = emulator_identity.identity()        # M40: the verified emulator this run used
+    settings = settings_for(args)
+    if args.native:
+        film_menu.EXTRA_ROWS = fx_menu.plan
+    if args.film is not None or args.native:
+        boot_install(rec, json.loads((BUILD / 'manifest.json').read_text()), BUILD, film_list(10 + film_assets.CARD_COUNT), report)
+    board.run(150_000_000)
+    if args.native:
+        capacity = card_capacity(json.loads((BUILD / 'manifest.json').read_text()))
+        if capacity != film_assets.CARD_COUNT:
+            raise ValueError(f'Adapter build holds {capacity} card films, the plan {film_assets.CARD_COUNT}')
+    if args.native and not args.control:
+        if args.card_fault:
+            for fault in json.loads(args.card_fault.read_text()):
+                board._native.card_data_fault(card.name, json.dumps(fault))
+        report['code_bytes'], symbols = install(board, settings)
+        report['halo_tables'] = symbols['x100t_halo_tables']
+        board.run(40_000_000)
+        report['loaded'] = store(board)
+        report['loaded']['card_valid'] = card_valid(board)
+        if args.card_fault:
+            report['card_after_load'] = card.state()
+        for _ in range(args.reload):
+            report.setdefault('reloads', []).append(reload(board))
+        report['hook_words'] = {site: u32(board, site) for site in (COMMIT_SITE, TRANSLATE, ROW_SITE, VALUE_SITE, *ITEM_SITES, *SLOT_ICON_SITES, *TAB_COUNT_SITES, *TAB_DRAW_SITES, TITLE_GRID_SITE, PAGE_VALUE_SITE, OK_POPUP_SITE, SCREEN_GROUP_SITE, PROFILE_COPY, *[row[2] for row in PROFILE_OBSERVERS], SETTING_READ, SETTING_WRITE, SETTING_APPLY)}
+    if args.film is not None:
+        from .film_menu_run import choose
+        choose(rec, film_assets.picker_order(film_assets.load()).index(args.film), 'DOWN', args.output, 'select')
+        report['film'] = modes(board)
+    keys = lambda script: drive(rec, card, report, script)
+
+    keys(args.drive)
+    between = args.between.split('|')
+    meter = Meter(board)
+    report['continuous_word'] = u32(board, 0xca2704 + 0x0c)
+    report['ui_settings'] = bytes(board.inspect_memory(0xca2704, 0x800)).hex()
+    if not args.control and not args.native:
+        report['code_bytes'], symbols = install(board, settings)
+        report['halo_tables'] = symbols['x100t_halo_tables']
+    if args.watch_pass:
+        board.begin_mmio_watch((MmioWindow(0xfff00000, 0xffffffff),), limit=8_000_000)
+    if args.watch_bank:
+        board.begin_mmio_watch((MmioWindow(0xfff40000, 0xfff48000),), limit=2_000_000)
+    if args.watch_writes:
+        try:
+            board.begin_mmio_watch((MmioWindow(0xfff00000, 0xffffffff),), limit=8_000_000)
+        except NativeError:
+            # The boot's own watch has served its purpose by now.
+            report['earlier_watch_rows'] = len(board.end_mmio_watch())
+            board.begin_mmio_watch((MmioWindow(0xfff00000, 0xffffffff),), limit=8_000_000)
+    try:
+        for index in range(args.shots):
+            shot(rec, meter, args.after, args.texture, args.host_plane or (args.output if args.lamps else None),
+                 args.output if args.chart else None)
+            row = dict(index=index, plane=plane_digest(board), modes=modes(board), encode=encode_record(board))
+            if not args.control:
+                row['state'] = state(board)
+            report['shots'].append(row)
+            print(json.dumps({key: value for key, value in row.items() if key != 'state'})[:200], flush=True)
+            if index < len(between):
+                keys(between[index])
+        if args.watch_writes:
+            seen = {}
+            for row in board.end_mmio_watch():
+                if row.operation.value == 'write':
+                    seen.setdefault(row.address, {}).setdefault(row.value, 0)
+                    seen[row.address][row.value] += 1
+            (args.output / 'writes.json').write_text(json.dumps({hex(key): {hex(value): count for value, count in sorted(values.items())[:64]} for key, values in sorted(seen.items())}))
+        if args.watch_bank:
+            bank = {}
+            for row in board.end_mmio_watch():
+                if row.operation.value == 'write':
+                    values = bank.setdefault(hex(row.address), [])
+                    if not values or values[-1] != hex(row.value):
+                        values.append(hex(row.value))
+            (args.output / 'bank.json').write_text(json.dumps({key: value[:12] for key, value in bank.items()}))
+        if args.watch_pass:
+            rows = board.end_mmio_watch()
+            first, last = meter.rows[0]['start_ticks'], meter.rows[0]['end_ticks']
+            blocks, stills = {}, []
+            for row in rows:
+                if first <= row.tick <= last and row.operation.value == 'write':
+                    block = hex(row.address & 0xfffff000)
+                    blocks[block] = blocks.get(block, 0) + 1
+                if row.operation.value == 'write' and row.address in (0xfff65010, 0xfff62100):
+                    stills.append([hex(row.address), hex(row.value), row.tick])
+            report['during_pass'] = dict(window=[first, last], rows=len(rows), write_blocks=blocks, source_writes=stills)
+        if args.save_plane:
+            (args.output / 'plane.bin').write_bytes(bytes(board.inspect_memory(PLANE, PITCH * HEIGHT)))
+        photos = [] if args.no_card or 'cut' in report else saved(board, args.output)
+        report['photos'] = photos
+        medium = CardFiles.for_board(board).medium()
+        for photo in photos:
+            raf = photo['path'][:-4] + '.RAF'
+            if photo['path'].endswith('.JPG') and any(entry['name'] == Path(raf).name for entry in flat(json.loads(medium.tree()))):
+                data = bytes(medium.read(raf[2:], max_bytes=64 * 1024 * 1024))
+                (args.output / Path(raf).name).write_bytes(data)
+                report.setdefault('rafs', []).append(dict(path=raf, bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))
+        report['patches'] = [patch_means(args.output / Path(photo['path']).name)[:8] for photo in photos if photo['path'].upper().endswith('.JPG')]
+    except Exception as error:
+        report['failure'] = f'{type(error).__name__}: {str(error)[:400]}'
+    report['passes'] = meter.rows
+    report['group_after'] = bytes(board.inspect_memory(RECORD_STATE + 4 + 0x22 * 26, 26)).hex()
+    report['records_after'] = int.from_bytes(bytes(board.inspect_memory(RECORD_STATE + 0x22fc, 2)), 'little')
+    if args.halt and report['failure'] is None:
+        report['halt'] = run_to_halt(rec)
+    if args.save_media:
+        save_media(rec, args.output, report)
+    if args.native and not args.control:
+        report['hooks'] = {hex(site): u32(board, site) == word for site, word in report['hook_words'].items()}
+    report['card'] = card.state()
+    if report['card']['present'] and not report['card']['busy']:
+        report['card_tree'] = card.tree()
+    if not args.control:
+        report['state'] = state(board)
+        report['store'] = store(board)
+    if args.halo and not args.control:
+        (args.output / 'halo-tables.bin').write_bytes(bytes(board.inspect_memory(report['halo_tables'], TABLES_BYTES)))
+    if args.native and not args.control:
+        report['pickers'] = pickers(board)
+    if args.watch_ranges:
+        watch_state = board._native.memory_watch_state()       # not `state`: that name is the module function used above
+        writes = {}
+        for r in watch_state['records']:
+            if not r['source'].endswith('read'):
+                key = '%s %s pc=%s' % (r['source'], hex(r['physical'] & ~0xFFF), hex(r['pc']) if r['pc'] is not None else None)
+                writes[key] = writes.get(key, 0) + r['size']
+        report['watch'] = dict(ranges=[[hex(a), hex(b)] for a, b in watch_ranges], violation=watch_state['violation'],
+                               records=len(watch_state['records']), writes=writes)
+    if args.peek:
+        # Read-only inspection after the run has ended; nothing here feeds back into emulation.
+        report['peek'] = {hex(address): bytes(board.inspect_memory(address, length)).hex()
+                          for address, length in ((int(a, 0), int(n, 0)) for a, n in json.loads(args.peek.read_text()))}
+    report.pop('hook_words', None)
+    from . import code_buffer_commit
+    report['runtime'] = code_buffer_commit.runtime()        # M43: emulator plus the local correction, as run
+    (args.output / 'run.json').write_text(json.dumps(report, indent=1))
+    print({key: report.get(key) for key in ('failure', 'code_bytes', 'passes')})
+    print([(photo['bytes'], photo['sha256'][:16]) for photo in report.get('photos', [])])
+
+
+if __name__ == '__main__':
+    main()
