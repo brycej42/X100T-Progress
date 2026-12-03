@@ -37,6 +37,14 @@ static struct find_next next;
 static unsigned char details[DETAILS_BYTES] __attribute__((aligned(32)));
 static scan_done done;
 static int scanning;
+/* M49: the same walk lists FUJIMOD\RECIPES for the native library (fx_directory_scan_library). The listing in progress
+ * classifies each entry with its own routine and counts with its own counters. */
+static void (*classify)(const char *name, int length);
+static volatile unsigned int *seen_count, *ignored_count;
+#define LIBRARY_MAX 32
+extern volatile unsigned int x100t_fx_library[16];
+enum { LIBRARY_SEEN = 9, LIBRARY_IGNORED, LIBRARY_LISTING, LIBRARY_BEYOND = 4 };
+static struct { unsigned int count; char names[LIBRARY_MAX][NAME_CHARS]; } recipe_listing;
 
 static int send(unsigned int code, void *payload, unsigned int size)
 {
@@ -146,6 +154,96 @@ void fx_directory_entry(const char *name, int length)
         x100t_fx_directory.names[slot][i] = i < length ? name[i] : 0;
 }
 
+/* M49: a recipe file is NAME.JSN, an 8.3 name of letters, digits, '_' and '-' (as the card exchange's file names, within
+ * 8.3). The first LIBRARY_MAX in name order are kept, whatever order the card lists them in; the rest are counted. */
+static int upper(int c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
+
+static int name_before(const char *a, const char *b)
+{
+    int i;
+    for (i = 0; i < NAME_CHARS && (a[i] || b[i]); ++i)
+        if (upper(a[i]) != upper(b[i]))
+            return upper(a[i]) < upper(b[i]);
+    return 0;
+}
+
+int fx_recipe_file_name(const char *name, int length)
+{
+    int i, dot = -1;
+    if (length < 5 || length > NAME_CHARS - 1)
+        return 0;
+    for (i = 0; i < length; ++i) {
+        char c = name[i];
+        if (c == '.') {
+            if (dot >= 0)
+                return 0;
+            dot = i;
+        } else if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+            return 0;
+        }
+    }
+    return dot >= 1 && dot <= 8 && dot == length - 4 && extension(name + dot + 1, "JSN");
+}
+
+/* M50: saved recipes are named RECnnnnn.JSN. The highest number in the whole folder, listed or not, so a new name is
+ * never one the card already holds (the save also probes before it writes). */
+static unsigned int highest_saved;
+unsigned int fx_library_highest_saved(void) { return highest_saved; }
+
+static void note_saved_number(const char *name, int length)
+{
+    unsigned int i, number = 0;
+    if (length != 12 || upper(name[0]) != 'R' || upper(name[1]) != 'E' || upper(name[2]) != 'C' || name[8] != '.')
+        return;
+    for (i = 3; i < 8; ++i) {
+        if (name[i] < '0' || name[i] > '9')
+            return;
+        number = number * 10 + (unsigned int)(name[i] - '0');
+    }
+    if (extension(name + 9, "JSN") && number > highest_saved)
+        highest_saved = number;
+}
+
+static void recipe_list_entry(const char *name, int length)
+{
+    unsigned int at, i;
+    note_saved_number(name, length);
+    if (!fx_recipe_file_name(name, length)) {
+        ++x100t_fx_library[LIBRARY_IGNORED];
+        return;
+    }
+    for (at = 0; at < recipe_listing.count && !name_before(name, recipe_listing.names[at]); ++at)
+        ;
+    if (at >= LIBRARY_MAX) {
+        ++x100t_fx_library[LIBRARY_BEYOND];
+        return;
+    }
+    if (recipe_listing.count == LIBRARY_MAX)
+        ++x100t_fx_library[LIBRARY_BEYOND];        /* the last one leaves */
+    else
+        ++recipe_listing.count;
+    for (i = recipe_listing.count - 1; i > at; --i)
+        for (length = 0; length < NAME_CHARS; ++length)
+            recipe_listing.names[i][length] = recipe_listing.names[i - 1][length];
+    for (i = 0; i < NAME_CHARS; ++i)
+        recipe_listing.names[at][i] = name[i] && i < NAME_CHARS - 1 ? name[i] : 0;
+    for (i = 0; i < NAME_CHARS && name[i]; ++i)
+        ;
+    for (; i < NAME_CHARS; ++i)
+        recipe_listing.names[at][i] = 0;
+}
+
+static void film_entry(const char *name, int length)
+{
+    if (length > NAME_CHARS - 1)
+        ++x100t_fx_directory.ignored;
+    else
+        fx_directory_entry(name, length);
+}
+
+unsigned int fx_library_listed(void) { return recipe_listing.count; }
+const char *fx_library_file(unsigned int index) { return index < recipe_listing.count ? recipe_listing.names[index] : 0; }
+
 static void entry(int status)
 {
     char name[NAME_CHARS];
@@ -154,13 +252,13 @@ static void entry(int status)
         finish(status);
         return;
     }
-    ++x100t_fx_directory.seen;
+    ++*seen_count;
     length = entry_name(name);
     if (length > NAME_CHARS - 1)
-        ++x100t_fx_directory.ignored;
+        ++*ignored_count;
     else
-        fx_directory_entry(name, length);
-    if (x100t_fx_directory.seen >= MAX_SCANNED) {
+        classify(name, length);
+    if (*seen_count >= MAX_SCANNED) {
         /* Stock has one cursor: a bounded walk still ends through its own terminal status. */
         finish(-1);
         return;
@@ -182,19 +280,13 @@ void fx_directory_reset(void)
         bytes[i] = 0;
 }
 
-/* Lists FUJIMOD\FILMS once and calls back with the listing's end status. Every outcome calls back exactly once. */
-void fx_directory_scan(void (*callback)(int status))
+/* Lists one folder once and calls back with the listing's end status. Every outcome calls back exactly once. */
+static void scan(const char *folder, void (*callback)(int status))
 {
-    static const char folder[] = "C:\\FUJIMOD\\FILMS", pattern[] = "*.*";
+    static const char pattern[] = "*.*";
     unsigned int i;
     int status;
-    if (scanning) {
-        callback(-2);
-        return;
-    }
     done = callback;
-    fx_directory_reset();
-    x100t_fx_directory.status = 1;
     status = storage_check_media_ready(0);
     if (status) {
         finish(status);
@@ -204,7 +296,7 @@ void fx_directory_scan(void (*callback)(int status))
         first.path[i] = 0;
     for (i = 0; i < sizeof first.pattern; ++i)
         first.pattern[i] = 0;
-    for (i = 0; folder[i]; ++i)
+    for (i = 0; folder[i] && i < sizeof first.path - 1; ++i)
         first.path[i] = folder[i];
     first.path[0] = (char)storage_current_drive_wrapper();
     for (i = 0; pattern[i]; ++i)
@@ -216,4 +308,41 @@ void fx_directory_scan(void (*callback)(int status))
     status = send(FIND_FIRST, &first, sizeof first);
     if (status)
         finish(status);
+}
+
+void fx_directory_scan(void (*callback)(int status))
+{
+    if (scanning) {
+        callback(-2);
+        return;
+    }
+    fx_directory_reset();
+    x100t_fx_directory.status = 1;
+    classify = film_entry;
+    seen_count = &x100t_fx_directory.seen;
+    ignored_count = &x100t_fx_directory.ignored;
+    scan("C:\\FUJIMOD\\FILMS", callback);
+}
+
+/* M49: FUJIMOD\RECIPES, for the native recipe_listing. The listing's end status is in x100t_fx_library[LIBRARY_LISTING]. */
+static scan_done listing_done;
+static void listing_finished(int status)
+{
+    x100t_fx_library[LIBRARY_LISTING] = (unsigned int)status;
+    listing_done(status);
+}
+
+void fx_directory_scan_library(void (*callback)(int status))
+{
+    if (scanning) {
+        callback(-2);
+        return;
+    }
+    recipe_listing.count = 0;
+    highest_saved = 0;
+    classify = recipe_list_entry;
+    seen_count = &x100t_fx_library[LIBRARY_SEEN];
+    ignored_count = &x100t_fx_library[LIBRARY_IGNORED];
+    listing_done = callback;
+    scan("C:\\FUJIMOD\\RECIPES", listing_finished);
 }

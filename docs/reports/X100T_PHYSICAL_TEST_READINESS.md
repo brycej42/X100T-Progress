@@ -197,3 +197,57 @@ Not ready. No camera, USB, SD or NAND action. The menu architecture changes stoc
 Not ready. No camera, USB, SD or NAND action. New effects and their memory use are emulator-only; clarity's emulated cost (about 1.04 billion instructions per shot) says nothing about camera time.
 
 **NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-11-30, milestone 48
+
+Not ready. No camera, USB, SD or NAND action. Clarity's emulated cost (about 0.54 billion instructions) says nothing about camera time. The reset's menu hooks are emulator-verified only.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-11-30, milestone 49
+
+Not ready. No camera, USB, SD or NAND action. The native recipe library and the Exif observations are emulator-only. No physical card was read or written.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 50
+
+Not ready. No camera, USB, SD or NAND action. Recipe saving and favorites write only to disposable emulator card images. Their power-cut results say nothing about physical SD cards.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 51
+
+Not ready. No camera, USB, SD or NAND action. The layout checks are linker and emulator facts; no region is verified on hardware.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 52
+
+Not ready. No camera, USB, SD or NAND action. Film results are emulator evidence with X-E2 sensor data and say nothing about an X100T's color.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 53
+
+Not ready. No camera, USB, SD or NAND action. Duplicate and delete ran only on disposable emulator card images and say nothing about physical SD cards.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 54
+
+Not ready. No camera, USB, SD or NAND action. LIGHT LEAKS was verified only under emulation and on the host.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 55
+
+Not ready. No camera, USB, SD or NAND action. LIGHT LEAKS was verified only under emulation.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 56
+
+Not ready. No camera, USB, SD or NAND action. FILM BORDERS was verified only under emulation and on the host.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**

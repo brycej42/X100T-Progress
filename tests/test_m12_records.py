@@ -167,9 +167,15 @@ def test_sixteen_card_films_are_the_default():
 
 
 def test_default_adapter_is_the_qualified_sixteen_film_build():
+    # M52 correction: the default build now carries four films relative to PROVIA (film_transfer.py). The qualified
+    # sixteen-film build is still reproduced byte for byte by build(relative=False), recorded beside it; the default
+    # differs from it only in those four films' recipe rows (tests/test_m52_films.py).
+    qualified = json.loads(recorded('reports/film-processing/build-m51-reproduction/manifest.json').read_text())
+    assert qualified['size'] == 5420
+    assert qualified['region_sha256'] == 'f53c8791b66e978528adcc6af143a110e80f22c6b8adbf5f09e10839326f0914'
     manifest = json.loads(recorded('reports/film-processing/build/manifest.json').read_text())
     assert manifest['size'] == 5420
-    assert manifest['region_sha256'] == 'f53c8791b66e978528adcc6af143a110e80f22c6b8adbf5f09e10839326f0914'
+    assert manifest['region_sha256'] == 'bb9dffbcfe9858ceedb6880074ad267a89c8a2456c4bdf72ff99d43215b562a0'
 
 
 def default_compare():

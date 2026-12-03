@@ -477,3 +477,81 @@ No safe region.
 - New mod state at `STATE + 0xb40` (clarity report). Tables (including clarity's 256-byte midtone table) stay in the unverified candidate region.
 
 No safe region.
+
+## Update 2026-11-30, milestone 48
+
+- **Clarity:** same working set (377,088 bytes inside the 503,168-byte peak lease), no new allocation.
+- **FILM EFFECTS RESET:**
+  - new mod state at `STATE + 0xb60` (128 bytes: counters, text pairs, the saved menu state);
+  - three verified word writes: the grid-draw call at `0x19aaabc`, and the shooting menu's confirmation handler slots `0x138c164` and `0x138c1d4`.
+- No buffer was grown for recipe EXIF.
+
+No safe region.
+
+## Update 2026-11-30, milestone 49
+
+- **Native recipe library:**
+  - 1,216 bytes of parsed recipes and 420 bytes of names in the mod image (291,652 -> 298,052 bytes, still checked against STATE);
+  - a 64-byte report at `STATE + 0x2600` and an 88-word plan at `STATE + 0x2640`;
+  - menu data (node, 33 children, 33 records), 65 texts and one icon.
+- Card reads reuse the 4,096-byte text buffer. Every index is bounded by 32.
+- No new image-processing memory; the 503,168-byte lease is unchanged.
+- **Capture JPEG observed contiguous** at `0x1f049ac0` (JPEG only) and `0x1edef7c0` (RAW+JPEG); its allocation is not identified.
+- Upstream reports X100T mod BSS spilled into DRAM stock leaves untouched (`<private rev>`). That is upstream's claim and was not verified here.
+
+No safe region.
+
+## Update 2026-12-01, milestone 50
+
+- **Mod image:** 298,052 -> 322,436 bytes (a 4,096-byte shared text buffer, file names, code). About 5 KB remain below STATE: no room for large additions.
+- **Actions table:** 128 words at `STATE + 0x27c0`.
+- **Card writes:** new recipe files and the SETTINGS.JSN rewrite, only from the settings tick with the store idle, verified by read-back.
+- **No new image-processing memory.**
+- Upstream reports a BSS spill range `0x2488000` + `0xe0000`, recorded untouched by stock through a cold boot and the menu; capture, playback, movie, HDMI and Wi-Fi are not observed there. Not verified here.
+
+No safe region.
+
+## Update 2026-12-01, milestone 51
+
+- **Mod image:** 299,428 bytes, headroom 28,252 below STATE. The size comes from `-Os` on the menu, card and recipe sources; the photographic code is unchanged.
+- **Enforced:** adapter, menu data, image and the 26 STATE blocks are checked at build and install (`src/x100t_dev/memory_layout.py`).
+- **Allocation classes:** physically verified (none), candidate (`0x4d0000–0x600000`), stock lease (503,168 bytes, unchanged), experiment (`0x2488000`, emulator only).
+- **Upstream's spill range** `0x2488000` + `0xe0000`: 0 accesses in our watches (every menu path, save, favorites, playback, RAW+JPEG, scene, power-off). Movie, burst, Wi-Fi, HDMI and real DMA timing are not observed. UNKNOWN for hardware.
+
+No safe region.
+
+## Update 2026-12-01, milestone 52
+
+- **Unchanged:** film adapter 5,420 bytes, mod image 299,428 (headroom 28,252), scratch lease 503,168. Four recipe rows changed in place; the spill experiment stays off.
+
+No safe region.
+
+## Update 2026-12-01, milestone 53
+
+- **Mod image:** 302,884 bytes (+3,456), headroom 24,796.
+- **STATE:** to `+0x2c00`, adding `x100t_fx_manage` (512 bytes).
+- **Card deletes:** only the chosen recipe file, only when no favorite references it, and only after confirmation; verified gone before the library changes. Disposable emulator cards only.
+
+No safe region.
+
+## Update 2026-12-02, milestone 54
+
+- **Mod image:** 313,060 bytes (+10,176: LIGHT LEAKS code and 6,912 bytes of static tables), headroom 14,620.
+- **Unchanged:** no lease, no plane copy, scratch 503,168, STATE.
+
+No safe region.
+
+## Update 2026-12-02, milestone 55
+
+- **Mod image:** 313,604 bytes (+544), headroom 14,076.
+- **STATE:** live values (`+0x500`) and C1-C7 recipes (`+0x2400`) grown in place; high-water unchanged.
+- **Unchanged:** scratch 503,168; spill off.
+
+No safe region.
+
+## Update 2026-12-02, milestone 56
+
+- **Mod image:** 320,424 bytes (+6,820), headroom 7,256.
+- **Unchanged:** no plane copy, no lease, STATE high-water, scratch 503,168, spill off.
+
+No safe region.

@@ -1,0 +1,313 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""M57 host tier: settings format 3 (X100T_M57_SETTINGS_V2.md, X100T_M57_SETTINGS_MIGRATION.md). The real load and save
+state machine of mod/x100t_fx_settings.c, compiled for the host with sanitizers and driven against an in-memory card
+(tests/host/settings_host.c): migration from formats 1 and 2, damaged, truncated, missing and future files, failed and
+interrupted writes. Also the setting ID table the C code and the entry assembly share, against fx_menu. No emulator
+run, no camera."""
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+import pytest
+
+DEV = Path(__file__).resolve().parents[1]
+if str(DEV / 'src') not in sys.path:
+    sys.path.insert(0, str(DEV / 'src'))
+from x100t_dev import fx_menu, recipe_editor  # noqa: E402
+
+BIN = DEV / 'llvm-mingw-20261020-ucrt-x86_64/bin'
+WORK = DEV / 'reports/settings-host'
+LIMITS = (3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2)
+KEYS = ('op', 'status', 'format', 'read_only', 'source', 'generation', 'target', 'loads', 'saves')
+MISSING, DAMAGED, RANGE, VERIFY_FAILED, FUTURE, READ_ONLY = -7, -1, -2, -3, -4, -5
+
+
+@pytest.fixture(scope='module')
+def harness():
+    WORK.mkdir(parents=True, exist_ok=True)
+    source = (DEV / 'mod/x100t_fx_settings.c').read_text()
+    (WORK / 'settings_core.c').write_text(source[:source.index('/* M46: OK on one of our pages')])
+    exe = WORK / 'settings_host.exe'
+    done = subprocess.run([str(BIN / 'x86_64-w64-mingw32-clang.exe'), '-std=gnu11', '-g', '-O1', '-fsanitize=address,undefined',
+                           '-fno-sanitize-recover=undefined', '-Wall', '-Werror', '-Wno-unused-function',
+                           f'-I{DEV / "mod"}', f'-I{WORK}', str(DEV / 'tests/host/settings_host.c'), '-o', str(exe)],
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-3000:]
+    for runtime in list(BIN.glob('libclang_rt.asan*.dll')) + list(BIN.glob('libunwind.dll')):
+        shutil.copy2(runtime, WORK)
+    return exe
+
+
+def drive(exe, card, *ops):
+    done = subprocess.run([str(exe), str(card), *map(str, ops)], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr[-2000:]
+    out = []
+    for line in done.stdout.split('\n'):
+        if line:
+            words = line.split()
+            row = dict(zip(KEYS, [words[0]] + [int(w) for w in words[1:9]]))
+            row['values'] = [int(w) for w in words[9:]]
+            out.append(row)
+    return out
+
+
+# ---------------- records, built here from the documented layouts ----------------
+def v1(values, generation=None):
+    words = [0x31535846, 1, *values]
+    total = 0x9e3779b9
+    for w in words:
+        total = ((total ^ w) * 16777619) & 0xffffffff
+    return struct.pack('<11I', *words, total)
+
+
+def v2(sets, generation, sixteen=None):
+    """Format 2: sets maps a set index to (values, recipe name)."""
+    body = struct.pack('<8I', 0x32535846, 2, generation, 512, 8, 36, 0, 0)
+    for i in range(8):
+        values, name = sets.get(i, ((), b''))
+        row = list(values) + [0] * (16 - len(values))
+        if sixteen and i in sixteen:
+            row[sixteen[i][0]] = sixteen[i][1]
+        body += struct.pack('<I16B16s', 1 if i in sets else 0, *row, name)
+    body += bytes(188)
+    return body + struct.pack('<I', zlib.crc32(body))
+
+
+def v3(sets, generation, version=3, count=17):
+    body = struct.pack('<8I', 0x54535846, version, generation, 512, 8, 52, count, 0)
+    for i in range(8):
+        values, name = sets.get(i, ((), b''))
+        body += struct.pack('<I32B16s', 1 if i in sets else 0, *(list(values) + [0] * (32 - len(values))), name)
+    body += bytes(60)
+    return body + struct.pack('<I', zlib.crc32(body))
+
+
+M56_VALUES = (2, 1, 4, 2, 1, 1, 2, 7, 2, 2, 1, 1, 3)     # every M56 value set, none at its default
+SLOTS = {i: (tuple((v + i) % LIMITS[k] for k, v in enumerate(M56_VALUES)), b'SLOT%d' % (i + 1)) for i in range(7)}
+
+
+def card(tmp_path, **files):
+    d = tmp_path / 'card'
+    d.mkdir(parents=True)
+    for name, data in files.items():
+        (d / name.replace('_', '.')).write_bytes(data)
+    return d
+
+
+def sets_of(data):
+    """(present, values[32], name) per set of a format 3 record."""
+    return [struct.unpack_from('<I32B16s', data, 32 + 52 * i) for i in range(8)]
+
+
+def valid3(data):
+    return len(data) == 512 and data[:4] == b'FXST' and struct.unpack_from('<I', data, 508)[0] == zlib.crc32(data[:508])
+
+
+# ---------------- empty and new cards ----------------
+def test_empty_card_loads_defaults_and_first_save_writes_fxsets_bin(harness, tmp_path):
+    d = card(tmp_path)
+    load, save = drive(harness, d, 'load', 'set', 13, 1, 'set', 15, 3, 'save')
+    assert (load['status'], load['format'], load['source']) == (MISSING, 0, 2) and load['values'] == [0] * 17
+    assert save['status'] == 0 and save['generation'] == 1
+    data = (d / 'FXSETS.BIN').read_bytes()
+    assert valid3(data) and struct.unpack_from('<8I', data) == (0x54535846, 3, 1, 512, 8, 52, 17, 0)
+    assert sets_of(data)[7][1:18] == (0,) * 13 + (1, 0, 3, 0)
+    assert not (d / 'FXSETS.ALT').exists() and not (d / 'EFFECTS.BIN').exists()
+    again, = drive(harness, d, 'load')
+    assert (again['status'], again['format'], again['generation']) == (0, 3, 1) and again['values'][13:] == [1, 0, 3, 0]
+
+
+def test_saves_alternate_and_count_generations(harness, tmp_path):
+    d = card(tmp_path)
+    rows = drive(harness, d, 'load', 'set', 0, 1, 'save', 'set', 0, 2, 'save', 'set', 0, 1, 'save')
+    assert [r['generation'] for r in rows[1:]] == [1, 2, 3] and [r['target'] for r in rows[1:]] == [1, 0, 1]
+    assert struct.unpack_from('<I', (d / 'FXSETS.BIN').read_bytes(), 8)[0] == 3
+    assert struct.unpack_from('<I', (d / 'FXSETS.ALT').read_bytes(), 8)[0] == 2
+    load, = drive(harness, d, 'load')
+    assert (load['source'], load['generation'], load['values'][0]) == (0, 3, 1)
+
+
+# ---------------- migration ----------------
+def test_format_2_migrates_every_value_slot_and_name(harness, tmp_path):
+    old = v2({**SLOTS, 7: (M56_VALUES, b'')}, 41)
+    older = v2({7: ((1,) * 13, b'')}, 40)
+    d = card(tmp_path, EFFECTS_BIN=older, EFFECTS_ALT=old)
+    load, save = drive(harness, d, 'load', 'set', 14, 2, 'save')
+    assert (load['status'], load['format'], load['source'], load['generation']) == (0, 2, 1, 41)
+    assert load['values'] == list(M56_VALUES) + [0, 0, 0, 0]          # DATE STAMP takes its defaults
+    assert load['target'] == 0 and save['status'] == 0 and save['generation'] == 42
+    data = (d / 'FXSETS.BIN').read_bytes()
+    assert valid3(data)
+    for i in range(7):
+        present, *values, name = sets_of(data)[i]
+        assert present == 1 and tuple(values[:13]) == SLOTS[i][0] and values[13:] == [0] * 19 and name.rstrip(b'\0') == SLOTS[i][1]
+    assert sets_of(data)[7][1:18] == M56_VALUES + (0, 2, 0, 0)
+    # The earlier files are never written again: an M56 build still reads them as they were.
+    assert (d / 'EFFECTS.BIN').read_bytes() == older and (d / 'EFFECTS.ALT').read_bytes() == old
+    load, = drive(harness, d, 'load')
+    assert (load['format'], load['generation'], load['values'][14]) == (3, 42, 2)
+
+
+def test_format_2_value_past_film_borders_refuses_that_record(harness, tmp_path):
+    bad = v2({7: (M56_VALUES, b'')}, 9, sixteen={7: (13, 1)})
+    good = v2({7: ((1,) * 13, b'')}, 8)
+    load, = drive(harness, card(tmp_path, EFFECTS_BIN=bad, EFFECTS_ALT=good), 'load')
+    assert (load['status'], load['source'], load['generation']) == (0, 1, 8) and load['values'][:13] == [1] * 13
+
+
+def test_format_1_migrates_as_the_current_set(harness, tmp_path):
+    d = card(tmp_path, EFFECTS_BIN=v1((2, 1, 3, 2, 1, 1, 0, 0)))     # format 1 values were at most 3 (M44)
+    load, save = drive(harness, d, 'load', 'save')
+    assert (load['status'], load['format'], load['generation']) == (0, 1, 0)
+    assert load['values'] == [2, 1, 3, 2, 1, 1] + [0] * 11
+    bad, = drive(harness, card(tmp_path / 'b', EFFECTS_BIN=v1((0, 0, 4, 0, 0, 0, 0, 0))), 'load')
+    assert (bad['status'], bad['format']) == (RANGE, 0)
+    assert save['status'] == 0 and valid3((d / 'FXSETS.BIN').read_bytes())
+
+
+def test_fxsets_present_means_earlier_files_are_not_read(harness, tmp_path):
+    d = card(tmp_path, FXSETS_BIN=b'\0' * 100, EFFECTS_BIN=v2({7: (M56_VALUES, b'')}, 5))
+    load, = drive(harness, d, 'load')
+    assert (load['status'], load['format'], load['source']) == (DAMAGED, 0, 2) and load['values'] == [0] * 17
+
+
+# ---------------- damaged and future files ----------------
+@pytest.mark.parametrize('damage,expect', [
+    (lambda b: b[:300], DAMAGED),                               # truncated
+    (lambda b: b'', DAMAGED),                                   # empty
+    (lambda b: b'XXXX' + b[4:], DAMAGED),                       # magic
+    (lambda b: b[:100] + bytes([b[100] ^ 1]) + b[101:], DAMAGED),   # CRC
+    (lambda b: b[:24] + struct.pack('<I', 33) + b[28:508] + struct.pack('<I', zlib.crc32(b[:24] + struct.pack('<I', 33) + b[28:508])), DAMAGED),
+    (lambda b: b[:24] + struct.pack('<I', 0) + b[28:508] + struct.pack('<I', zlib.crc32(b[:24] + struct.pack('<I', 0) + b[28:508])), DAMAGED),
+])
+def test_damaged_file_falls_back_to_the_other(harness, tmp_path, damage, expect):
+    good = v3({7: ((1,) * 17, b'')}, 6)
+    newer = v3({7: ((2, 1) + (0,) * 15, b'')}, 7)
+    load, = drive(harness, card(tmp_path, FXSETS_BIN=damage(newer), FXSETS_ALT=good), 'load')
+    assert (load['status'], load['source'], load['generation']) == (0, 1, 6) and load['values'] == [1] * 17
+    only, = drive(harness, _single(tmp_path, damage(newer)), 'load')
+    assert (only['status'], only['source']) == (expect, 2) and only['values'] == [0] * 17
+
+
+def test_longer_file_is_read_as_its_first_record(harness, tmp_path):
+    """The loader asks for 512 bytes: a longer file's first 512 are one whole, checked record."""
+    load, = drive(harness, _single(tmp_path, v3({7: ((2, 1) + (0,) * 15, b'')}, 7) + b'\0' * 16), 'load')
+    assert (load['status'], load['generation'], load['values'][:2]) == (0, 7, [2, 1])
+
+
+def _single(tmp_path, data):
+    d = tmp_path / 'single'
+    d.mkdir(parents=True)
+    (d / 'FXSETS.BIN').write_bytes(data)
+    return d
+
+
+@pytest.mark.parametrize('index', range(17))
+def test_value_out_of_range_refuses_the_record(harness, tmp_path, index):
+    values = [0] * 17
+    values[index] = LIMITS[index]
+    load, = drive(harness, card(tmp_path, FXSETS_BIN=v3({7: (values, b'')}, 3)), 'load')
+    assert (load['status'], load['source']) == (RANGE, 2)
+
+
+def test_values_a_later_build_added_survive_a_save(harness, tmp_path):
+    values = [1] * 17 + [0, 0, 9, 0, 0, 200]           # values 17-22: unknown here, kept as they are
+    d = card(tmp_path, FXSETS_BIN=v3({0: (values, b'C1'), 7: (values, b'')}, 4, count=23))
+    load, save = drive(harness, d, 'load', 'set', 0, 2, 'save')
+    assert load['status'] == 0 and save['status'] == 0
+    data = (d / 'FXSETS.ALT').read_bytes()
+    assert struct.unpack_from('<I', data, 24)[0] == 23
+    assert list(sets_of(data)[7][1:24]) == [2] + [1] * 16 + [0, 0, 9, 0, 0, 200]
+    assert list(sets_of(data)[0][1:24]) == values
+
+
+def test_future_version_is_refused_and_never_overwritten(harness, tmp_path):
+    future = v3({7: ((1,) * 17, b'')}, 50, version=4)
+    current = v3({7: ((2, 1) + (0,) * 15, b'')}, 49)
+    d = card(tmp_path, FXSETS_BIN=future, FXSETS_ALT=current)
+    load, save = drive(harness, d, 'load', 'set', 0, 0, 'save')
+    assert (load['status'], load['format'], load['read_only'], load['source']) == (0, 3, 1, 1)
+    assert save['status'] == READ_ONLY
+    assert (d / 'FXSETS.BIN').read_bytes() == future and (d / 'FXSETS.ALT').read_bytes() == current
+    alone = _single(tmp_path, future)
+    load, save = drive(harness, alone, 'load', 'save')
+    assert (load['status'], load['format'], load['read_only']) == (FUTURE, 0, 1) and save['status'] == READ_ONLY
+    assert (alone / 'FXSETS.BIN').read_bytes() == future and not (alone / 'FXSETS.ALT').exists()
+
+
+# ---------------- failed and interrupted writes ----------------
+def two_generations(tmp_path):
+    return card(tmp_path, FXSETS_BIN=v3({7: ((1,) * 17, b'')}, 10), FXSETS_ALT=v3({7: ((2, 1, 2) + (0,) * 14, b'')}, 9))
+
+
+def test_short_write_fails_and_keeps_the_previous_settings(harness, tmp_path):
+    d = two_generations(tmp_path)
+    load, save = drive(harness, d, 'load', 'set', 0, 0, 'fail-write', 200, 'save')
+    assert load['target'] == 1 and save['status'] == VERIFY_FAILED and save['generation'] == 10
+    load, = drive(harness, d, 'load')
+    assert (load['generation'], load['values']) == (10, [1] * 17)
+
+
+def test_failed_read_back_fails_the_save(harness, tmp_path):
+    d = two_generations(tmp_path)
+    _, save = drive(harness, d, 'load', 'set', 0, 0, 'fail-verify', 'save')
+    assert save['status'] == VERIFY_FAILED
+
+
+def test_failed_open_fails_the_save_and_writes_nothing(harness, tmp_path):
+    d = two_generations(tmp_path)
+    before = {p.name: p.read_bytes() for p in d.iterdir()}
+    _, save = drive(harness, d, 'load', 'fail-open', 'FXSETS.ALT', 'save')
+    assert save['status'] == MISSING and {p.name: p.read_bytes() for p in d.iterdir()} == before
+
+
+@pytest.mark.parametrize('kept', [0, 4, 100, 508, 511])
+def test_power_cut_during_a_save_leaves_the_previous_settings(harness, tmp_path, kept):
+    d = two_generations(tmp_path)
+    rows = drive(harness, d, 'load', 'set', 16, 1, 'cut', kept, 'save')
+    assert rows[-1]['op'] == 'cut'
+    load, = drive(harness, d, 'load')
+    assert (load['status'], load['source'], load['generation'], load['values']) == (0, 0, 10, [1] * 17)
+    _, save = drive(harness, d, 'load', 'set', 16, 1, 'save')      # the next save replaces the damaged file
+    assert save['status'] == 0 and save['generation'] == 11
+
+
+def test_migrated_card_power_cut_keeps_the_earlier_record(harness, tmp_path):
+    old = v2({**SLOTS, 7: (M56_VALUES, b'')}, 41)
+    d = card(tmp_path, EFFECTS_BIN=old)
+    drive(harness, d, 'load', 'cut', 300, 'save')
+    load, = drive(harness, d, 'load')       # FXSETS.BIN exists but is damaged: format 3 rules, no fallback
+    assert (load['status'], load['format']) == (DAMAGED, 0) and (d / 'EFFECTS.BIN').read_bytes() == old
+
+
+# ---------------- one setting table ----------------
+def test_setting_ids_agree_between_c_assembly_and_menu():
+    source = (DEV / 'mod/x100t_fx_settings.c').read_text()
+    table = source[source.index('x100t_fx_setting_slots[FX_SETTING_SPAN] = {'):]
+    table = table[table.index('{') + 1:table.index('};')]
+    entries = [e.strip() for line in table.split('\n') for e in line.split('/*')[0].split(',') if e.strip()]
+    assert len(entries) == 32
+    names = ['FX_GRAIN_ROUGHNESS', 'FX_GRAIN_SIZE', 'FX_HALATION_STRENGTH', 'FX_HALATION_COLOR', 'FX_CHROME_EFFECT', 'FX_CHROME_BLUE',
+             'FX_HALATION_SIZE', 'FX_CLARITY', 'FX_LEAKS', 'FX_LEAKS_COLOR', 'FX_LEAKS_EXPIRED', 'FX_BORDERS', 'FX_BORDERS_STYLE',
+             'FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER']
+    value_of = {e: (int(e) if e.isdigit() else names.index(e)) for e in entries if e.isdigit() or e in names}
+    for k, setting in enumerate(fx_menu.SETTING_IDS):
+        assert value_of[entries[setting - 0x3e0]] == k, hex(setting)
+    assert {0x3e0 + i for i, e in enumerate(entries) if e == 'P'} == set(range(0x3f0, 0x3f8)) >= set(fx_menu.PAGE_SETTINGS)
+    assert [e for e in entries[8:12]] == ['A'] * 4 and entries[29:] == ['S'] * 3
+    assert 'x100t_fx_setting_slots' in (DEV / 'mod/x100t_still_entry.S').read_text()
+    header = (DEV / 'mod/x100t_fx_settings.h').read_text()
+    assert '#define FX_LIMITS {%s}' % ', '.join(map(str, LIMITS)) in header
+
+
+def test_menu_choices_and_recipe_keys_match_the_limits():
+    labels = {o: values for _, rows in fx_menu.CREATIVE[2] for o, _, values in rows}
+    for index in (11, 12, 13, 14, 15, 16):
+        assert len(labels[index]) == LIMITS[index]
+    assert recipe_editor.EFFECTS['date_stamp'] == ('off', 'on')
+    assert len(recipe_editor.EFFECTS['date_stamp_style']) == LIMITS[14]
+    assert len(recipe_editor.EFFECTS['date_stamp_format']) == LIMITS[15]
+    assert len(recipe_editor.EFFECTS['date_stamp_corner']) == LIMITS[16]

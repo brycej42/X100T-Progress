@@ -376,3 +376,122 @@ GO/NO-GO: NO-GO.
 - Reports: `X100T_M47_*.md` (3).
 
 **NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-11-30, milestone 48: clarity performance and FILM EFFECTS RESET
+
+- **Clarity:** the same arithmetic, restructured. The pass fell from 1,038 M to about 540 M emulated instructions (−48 %); every effect together fell from 1,660 M to 1,163 M. Every JPEG and RAF is byte-identical to M47.
+- **FILM EFFECTS RESET:** a RESET row on the FILM EFFECTS page opens stock's confirmation (FILM EFFECTS RESET / RESET FILM EFFECTS OK?). OK returns the eight effects to OFF/defaults; CANCEL and BACK change nothing. The reset persists across restart; C1–C7 and stock SHOOTING MENU RESET are unchanged.
+- **Blocked:**
+  - native recipe EXIF (APP1 has 67 bytes of headroom; the buffer capacity is unverified);
+  - extended NR (the emulator models no NR pixels).
+- **Not implemented:** extended tone (no reference beyond ±2).
+- **Inventory:** BLOCKED 14 -> 15 (NR), NOT IMPLEMENTED 33 -> 32.
+- Reports: `X100T_M48_*.md` (4).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-11-30, milestone 49: native recipe library
+
+- **RECIPES** on SHOOTING MENU 6: stock's choice list of the card's `FUJIMOD/RECIPES` files (up to 32, by file name), with each name and its favorite slot. OK applies a recipe all or nothing; BACK changes nothing.
+- **Applied shots** are pixel-identical to the same settings chosen by hand: stock, added, card and hidden films; every effect; RAW+JPEG (JPEG and CFA). They persist through restart.
+- **Bad files** (malformed, truncated, wrong version, missing card film, unapplied keys) are left out and counted. Stock startup and menus are unaffected.
+- **Not native:** create, edit, name, delete, favorite assignment, import, export. These stay host tools (the card is the exchange).
+- **Recipe EXIF:** the camera builds the whole JPEG contiguously in DRAM, with APP2 straight after APP1; the buffer's capacity is unidentified, so it stays blocked.
+- **Inventory:** Recipe browsing HOST ONLY -> EMULATOR PARTIAL.
+- Reports: `X100T_M49_*.md` (4).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 50: native recipe management
+
+- **SAVE CURRENT SETTINGS** on SHOOTING MENU 6:
+  - the live settings saved as RECnnnnn.JSN through stock's confirmation;
+  - never replaces a file; read back and verified before it is listed;
+  - defined outcomes for cancel, no card, full card, 32 recipes and power cuts.
+- **FAVORITE RECIPES:** C1-C7 assign, replace and remove the last applied recipe; only SETTINGS.JSN's `recipes` member is rewritten; recall verified after a cold boot.
+- **Card film 200 is correct.** The chart is written after film processing; on the camera-side scene, base-only card films equal their bases.
+- **Capture EXIF:** header order found; APP1 fixed at 65,468 bytes; the destination's allocation is unknown, so it stays blocked.
+- **Upstream:** reconciled; the same film tables. Our native save and favorites are independent.
+- Reports: `X100T_M50_*.md` (5).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 51: memory architecture and mod capacity
+
+- **Exact budget:** the mod image, by section, object and symbol. M50's +24,448 bytes are explained (mostly the recipe save serializer and buffers).
+- **−23,072 bytes:** the management sources are compiled for size. Image 322,500 → 299,428 bytes; headroom 5,180 → 28,252. Output, RAW, card files and pass cost are unchanged.
+- **Layout checks:** `memory_layout.py` refuses overruns and overlaps at build and at install; every run reports its layout.
+- **Upstream's `0x2488000` range:** untouched in every watched path; an opt-in emulator experiment moves 191 KB of per-pass state there with identical output. **UNKNOWN for hardware; not used by default.**
+- **Architecture:** allocation classes, owners, lifetimes, growth rules; no loader.
+- Reports: `X100T_M51_*.md` (4).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 52: film simulation accuracy
+
+- **Reference method:** film accuracy is measured on the camera-side scene (before film processing), never on the bounded chart.
+- **Inventory:** 11 stock films, 9 added in the native picker, Neutral editor-only, 16 card slots; provenance and accuracy class for each.
+- **Defect fixed:** the four X100VI ports (ETERNA, Bleach Bypass, Nostalgic Neg., REALA ACE) carried X100VI's toe and sensor correction and rendered lifted blacks. They are now carried relative to PROVIA.
+- **Method evidence:** the same transfer reproduces X100T's own versions of the five films both bodies share, at mean ΔE76 2.3 against 7.6 for the old method (model), and 3.1–3.4 against 7.8–9.0 in the emulator.
+- **Unchanged:** stock films pixel-identical; memory and pass cost unchanged; still approximations; no X100T calibration exists.
+- Reports: `X100T_M52_*.md` (4).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-01, milestone 53: recipe management and persistence
+
+- **Restart discrepancy resolved:** the harness saved media before stock's power-off, the only point where stock persists the film. `--save-media` now powers off first; films persist.
+- **DUPLICATE RECIPE and DELETE RECIPE** on SHOOTING 6, through stock's choice lists and confirmation:
+  - duplicate: a byte-identical new `RECnnnnn.JSN`, verified;
+  - delete: stock's delete request, verified; refused while a favorite references the recipe.
+- **Naming:** stock's character sets found, but its entry screen was not reached; default names kept. Editing is not implemented. Recipe EXIF stays blocked.
+- Reports: `X100T_M53_*.md` (5).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 54: creative effects and menu reliability
+
+- **SET-UP navigation:** M53's issue was our key sequence. The tab cursor reads 9-11 for SET-UP 1-3; all tabs reach. SET-UP 3 has EDIT FILE NAME (stock text entry), noted for later.
+- **LIGHT LEAKS** (with EXPIRED, as FujiMod defines it): an original engine after halation, verified in the emulator through a test control.
+  - OFF is identical; the RAF is unchanged.
+  - Leaks sit in the saved window at every aspect; monochrome films get luminance only.
+  - Not yet a native setting.
+- **FILM BORDERS and DATE STAMP:** defined from FujiMod's documentation, not started.
+- Reports: `X100T_M54_*.md` (4).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 55: native LIGHT LEAKS
+
+- **LIGHT LEAKS is a camera feature:** SHOOTING MENU 6 > FILM EFFECTS > LIGHT LEAKS (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON).
+  - It is saved, recalled with C1-C7, written to and read from recipes with FujiMod's keys, and reset by FILM EFFECTS RESET.
+  - It survives a restart, and native output equals the validated engine.
+- **Settings architecture:** extended once (values 8-10) with every old file and recipe reading the defaults.
+- **FILM BORDERS and DATE STAMP:** deferred.
+- **Inventory:** LIGHT LEAKS is EMULATOR VERIFIED (9 / 7 / 3 / 15 / 31).
+- Reports: `X100T_M55_*.md` (5).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-02, milestone 56: native FILM BORDERS
+
+- **FILM BORDERS is a camera feature:** SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS, STYLE: 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120).
+  - It draws in place in the saved window at every size; FujiMod's proportions; RAF unchanged.
+  - Recipes, C1-C7, reset and restart all work.
+- **DATE STAMP:** blocked by settings capacity (16 values per set).
+- **Inventory:** FILM BORDERS is EMULATOR VERIFIED (10 / 7 / 3 / 15 / 30).
+- Reports: `X100T_M56_*.md` (5).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-03, milestone 57: settings format 3 and native DATE STAMP
+
+- **Settings:** format 3 holds 32 values per set; M56 files, C1-C7, favorites and hidden films migrate with nothing lost. Damaged, truncated, missing and future files and power cuts are tested.
+- **Memory:** 37,968 bytes of image headroom, by moving the halation tables into mod state (no algorithm changes; spill off).
+- **DATE STAMP is a camera feature:** SHOOTING MENU 6 > CREATIVE EFFECTS > DATE STAMP (STAMP, STYLE, FORMAT, CORNER), drawn after borders from the camera's clock.
+  - Recipes, C1-C7, reset and restart all work; RAW CFA unchanged.
+- **NEGATIVE:** not implemented; requirements documented.
+- **Inventory:** DATE STAMP is EMULATOR VERIFIED (11 / 7 / 3 / 15 / 29).
+- Reports: `X100T_M57_*.md` (5).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**

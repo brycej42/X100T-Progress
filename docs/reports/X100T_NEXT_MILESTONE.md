@@ -1,6 +1,90 @@
 # Next milestones
 
-**Next milestone (48), ranked from M47 evidence (see `X100T_M47_HANDOFF.md`):**
+**Next milestone (58), ranked from M57 evidence (see `X100T_M57_HANDOFF.md`):**
+
+1. FILM BORDERS NEGATIVE: setting 0x3fd, value 17, an original inversion before borders and stamp; measure its cost first.
+2. A cheaper ORANGE LED glow, with output unchanged.
+3. A stock "clock not set" signal, if one exists, for DATE STAMP.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (57): ranked from M56 evidence (see `X100T_M56_HANDOFF.md`):
+
+1. Settings-file version 2: more values per set, migration of version-1 files and C1-C7 sets.
+2. DATE STAMP on the CREATIVE EFFECTS page (seven-segment digits, stock's clock, after borders).
+3. FILM BORDERS' NEGATIVE row, and a saved frame counter.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (56): ranked from M55 evidence (see `X100T_M55_HANDOFF.md`):
+
+1. FILM BORDERS: a menu place (FILM EFFECTS is full), drawing in place in the saved window, native settings, recipe keys, reset.
+2. DATE STAMP after borders, from stock glyphs and stock's clock.
+3. Stock text entry (SET-UP 3 EDIT FILE NAME) for recipe naming.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (55): ranked from M54 evidence (see `X100T_M54_HANDOFF.md`):
+
+1. Native LIGHT LEAKS: a FILM EFFECTS page (LEAKS, COLOR, EXPIRED), three persisted values, recipe keys light_leaks*, C1-C7, FILM EFFECTS RESET.
+2. FILM BORDERS in the saved window (request +0xa0/+0xa4).
+3. Stock text entry (SET-UP 3 EDIT FILE NAME) for recipe naming.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (54): ranked from M53 evidence (see `X100T_M53_HANDOFF.md`):
+
+1. Reach SET-UP in emulation and locate stock text entry (buffer, limits, return) for recipe naming.
+2. EDIT RECIPE over a bounded working copy, saved as a new verified file, then the old one deleted.
+3. Recipe EXIF: the JPEG destination's allocator.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (53): ranked from M52 evidence (see `X100T_M52_HANDOFF.md`):
+
+1. A native recipe view and edit page (stored fields only, live settings untouched); 28 KB of image headroom.
+2. Film measurements at other ISO and DR settings, and RAW conversion with added films.
+3. The shot-then-save restart path that reads the film back as ASTIA.
+4. The capture JPEG destination's allocator (recipe EXIF).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (52): ranked from M51 evidence (see `X100T_M51_HANDOFF.md`):
+
+1. A native recipe view and edit page (stored fields only, live settings untouched); the image now has 28 KB of headroom.
+2. Stock text entry for recipe names.
+3. Measure what stock leaves free in lease group 0x22 before moving per-pass tables there.
+4. The capture JPEG destination's allocator and capacity (recipe EXIF).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (51): ranked from M50 evidence (see `X100T_M50_HANDOFF.md`):
+
+1. Memory headroom first: measure a second code or BSS region with our own evidence (the mod image is about 5 KB below STATE); upstream's spill range is a candidate to test, not adopt.
+2. A native recipe view and edit page (stored fields only, live settings untouched).
+3. Stock text entry for recipe names.
+4. The capture JPEG destination's allocator and capacity (recipe EXIF).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (50): ranked from M49 evidence (see `X100T_M49_HANDOFF.md`):
+
+1. Native recipe management on the camera: SAVE CURRENT SETTINGS as a recipe file and favorite assignment through a stock confirmation, writing through the verified settings-file route; naming stays on the host unless stock's text entry proves usable.
+2. Trace the capture JPEG buffer at `0x1f049ac0` back to its allocation and size: the only path to in-camera recipe EXIF.
+3. Native viewing of a recipe's settings (a read-only page).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (49): ranked from M48 evidence (see `X100T_M48_HANDOFF.md`):
+
+1. Locate the capture-time Exif builder and measure its buffer capacity and write layout: the only path to in-camera recipe EXIF.
+2. Extended NR only after a reference for NR output exists (the emulator models none).
+3. Tone half steps derived per film from stock's adjacent steps, each with a reference.
+4. Grain TEXTURE waits for documented options; smooth skin waits for documentation.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (48): ranked from M47 evidence (see `X100T_M47_HANDOFF.md`):
 
 1. Make clarity cheaper (incremental interpolation across each cell), with output unchanged.
 2. A FILM EFFECTS reset row (OK/CANCEL in stock's style), if Bryce approves the proposal in `X100T_M47_ADVANCED_EFFECTS.md` §6.

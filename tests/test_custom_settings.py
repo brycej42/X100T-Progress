@@ -35,8 +35,10 @@ def test_stock_copy_carries_the_film_setting():
 
 def test_record_is_one_sector_with_room_for_recipes():
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
-    assert 'char recipe[16]' in header and 'unsigned char reserved[188]' in header and 'FX_FILE_VALUES = 16' in header
-    assert 8 * 4 + 8 * (4 + 16 + 16) + 188 + 4 == 512
+    # M57 correction: format 3 holds 32 values per set (X100T_M57_SETTINGS_V2.md); still one 512-byte sector with a reserve.
+    assert 'char recipe[16]' in header and 'unsigned char reserved[60]' in header and 'FX_FILE_VALUES = 32' in header
+    assert '_Static_assert(sizeof(struct fx_settings_file) == 512' in header
+    assert 8 * 4 + 8 * (4 + 32 + 16) + 60 + 4 == 512
 
 
 def test_save_never_uses_rename_or_delete():

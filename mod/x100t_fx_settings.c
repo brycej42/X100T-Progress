@@ -2,19 +2,43 @@
 /* Local X100T study: effect settings on the card, through stock's storage requests, after Jake's lib/cardio.
  * Never touches stock settings or NAND. Without a valid file every effect is Off.
  *
- * Two files alternate, EFFECTS.BIN and EFFECTS.ALT, each one whole record with a generation and CRC. A save
- * overwrites only the older file, then reads it back and compares it. Load takes the newest valid file, so
- * an interrupted save leaves the previous settings in the other file. Stock has no rename request, and
- * nothing here deletes. A version 1 EFFECTS.BIN reads as generation 0. Emulated RAM only. */
+ * M57 format 3 (X100T_M57_SETTINGS_V2.md). Two files alternate, FXSETS.BIN and FXSETS.ALT, each one whole 512-byte record
+ * with a generation and CRC: eight sets (C1-C7, current) of 32 values. A save overwrites only the older file, then reads
+ * it back and compares it. Load takes the newest valid file, so an interrupted save leaves the previous settings in the
+ * other file. Stock has no rename request, and nothing here deletes.
+ *
+ * Earlier builds kept their records in EFFECTS.BIN and EFFECTS.ALT (format 2, 16 values per set; format 1, eight
+ * values, a 44-byte EFFECTS.BIN). When neither FXSETS file exists, the newest valid earlier record is converted in RAM
+ * (values 0-12 and recipe names kept, the rest at their defaults); the first save writes FXSETS. The earlier files are
+ * never written again, so an earlier build still reads them as they were. A FXSETS record of a later format is refused,
+ * and this build then saves nothing, so it cannot overwrite it. Emulated RAM only. */
 #include "x100t_fx_settings.h"
 
-#define MAGIC_V1 0x31535846u   /* FXS1 */
-#define MAGIC 0x32535846u      /* FXS2 */
-#define VERSION 2u
+#define MAGIC_V1 0x31535846u   /* FXS1: format 1, 44 bytes */
+#define MAGIC_V2 0x32535846u   /* FXS2: format 2, 512 bytes, 16 values per set */
+#define MAGIC 0x54535846u      /* FXST: format 3 and later; the version field counts */
+#define VERSION 3u
 #define V1_BYTES 44
 #define V1_VALUES 8
-#define LIMITS {3, 2, 5, 3, 3, 3, 3, 11}   /* M47: halation strength includes ULTRA (4); clarity 0-10 */
+#define V2_VERSION 2u
+#define V2_SET_BYTES 36
+#define V2_VALUES 16
+#define V2_KNOWN 13            /* the values format 2 builds wrote: through FILM BORDERS (M56) */
 #define VERIFY_FAILED (-3)
+#define FUTURE_FORMAT (-4)
+#define READ_ONLY (-5)
+
+const unsigned char fx_limits[FX_EFFECT_COUNT] = FX_LIMITS;
+#define S FX_SLOT_STOCK
+#define A FX_SLOT_ACTION
+#define P FX_SLOT_PAGE
+const unsigned char x100t_fx_setting_slots[FX_SETTING_SPAN] = {
+    0, 1, 2, 3, 4, 5, 6, 7, A, A, A, A, FX_STAMP, FX_STAMP_STYLE, FX_STAMP_FORMAT, FX_STAMP_CORNER,     /* 0x3e0-0x3ef */
+    P, P, P, P, P, P, P, P, FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED, FX_BORDERS, FX_BORDERS_STYLE, S, S, S, /* 0x3f0-0x3ff */
+};
+#undef S
+#undef A
+#undef P
 
 typedef void (*done1)(int status);
 typedef void (*done2)(int status, int value);
@@ -26,19 +50,52 @@ int storage_submit_handle(done1 callback, int handle);
 int storage_submit_name(done1 callback, const char *name, int zero);
 int storage_current_drive_wrapper(void);
 
-enum { IDLE, LOADING, SAVING };
+enum { IDLE, LOADING, SAVING, SAVING_RECIPE };        /* M50: a recipe file save (x100t_fx_recipes.c) */
+int fx_recipe_save_pending(void);
+void fx_recipe_save_run(void (*done)(void));
+void fx_recipe_save_prepare(void);
+void fx_recipe_save_request(void);
+void fx_library_publish_once(void);
+int fx_favorite_pending(void);
+void fx_favorite_run(void (*done)(void));
+void fx_favorite_prepare(int slot);
+void fx_favorite_request(void);
+int fx_manage_pending(void);                    /* M53: DUPLICATE RECIPE, DELETE RECIPE (x100t_fx_recipes.c) */
+void fx_manage_run(void (*done)(void));
+void fx_manage_prepare(int kind, int position);
+void fx_manage_request(int kind);
+static void recipe_saved(void);
 /* Status words for tests, read by the host. */
 extern volatile unsigned int x100t_fx_store[16];
 enum { STORE_LOAD_PENDING, STORE_SAVE_PENDING, STORE_STATE, STORE_LOAD_STATUS, STORE_SAVE_STATUS, STORE_LOADS, STORE_SAVES, STORE_ENABLED,
-       STORE_GENERATION, STORE_SOURCE, STORE_TARGET, STORE_VERIFY_FAILS, STORE_WAITS, STORE_GATE, STORE_TASK };
+       STORE_GENERATION, STORE_SOURCE, STORE_TARGET, STORE_VERIFY_FAILS, STORE_WAITS, STORE_GATE, STORE_TASK,
+       STORE_FORMAT };   /* M57: the format loaded (3, 2, 1; 0 none) | READ_ONLY_FLAG while a later format is on the card */
+#define READ_ONLY_FLAG 0x100u
 enum { GATE_CARD = 1, GATE_NOT_REC = 2 };
 enum { SOURCE_NONE = 2 };
 
-static const char *const names[2] = { "\\EFFECTS.BIN", "\\EFFECTS.ALT" };
+/* Format 3 files first, then the earlier files, read only when neither format 3 file exists. */
+static const char *const names[4] = { "\\FXSETS.BIN", "\\FXSETS.ALT", "\\EFFECTS.BIN", "\\EFFECTS.ALT" };
+enum { NAMES_CURRENT = 2, NAMES_ALL = 4 };
 static struct fx_settings_file candidate[2] __attribute__((aligned(32)));
-static int read_bytes[2], read_result[2];
+static int read_bytes[2], read_result[NAMES_ALL];
 static char path[32];
 static int handle, which, write_failed;
+
+/* Format 2 (M45-M56): 32-byte header, eight 36-byte sets of 16 values, reserved, CRC. */
+struct fx_set_v2 {
+    unsigned int present;
+    unsigned char values[V2_VALUES];
+    char recipe[16];
+};
+struct fx_settings_file_v2 {
+    unsigned int magic, version, generation, bytes, sets_count, set_bytes, reserved_header[2];
+    struct fx_set_v2 sets[FX_SET_COUNT];
+    unsigned char reserved[188];
+    unsigned int checksum;
+};
+_Static_assert(sizeof(struct fx_settings_file_v2) == 512, "format 2 record");
+_Static_assert(sizeof(struct fx_set_v2) == V2_SET_BYTES, "format 2 set");
 
 static unsigned int crc32(const unsigned char *data, unsigned int size)
 {
@@ -51,9 +108,10 @@ static unsigned int crc32(const unsigned char *data, unsigned int size)
     return ~crc;
 }
 
-static unsigned int file_crc(const struct fx_settings_file *file)
+/* Both formats keep the CRC in the record's last word. */
+static unsigned int file_crc(const void *file)
 {
-    return crc32((const unsigned char *)file, sizeof *file - 4);
+    return crc32((const unsigned char *)file, sizeof(struct fx_settings_file) - 4);
 }
 
 static unsigned int v1_sum(const unsigned int *words)
@@ -64,57 +122,100 @@ static unsigned int v1_sum(const unsigned int *words)
     return total;
 }
 
+static void zero(void *to, unsigned int bytes)
+{
+    unsigned char *p = (unsigned char *)to;
+    while (bytes--)
+        *p++ = 0;
+}
+
+static void copy(void *to, const void *from, unsigned int bytes)
+{
+    unsigned char *p = (unsigned char *)to;
+    const unsigned char *q = (const unsigned char *)from;
+    while (bytes--)
+        *p++ = *q++;
+}
+
 static void clear_file(struct fx_settings_file *file)
 {
-    unsigned char *bytes = (unsigned char *)file;
-    unsigned int i;
-    for (i = 0; i < sizeof *file; ++i)
-        bytes[i] = 0;
+    zero(file, sizeof *file);
     file->magic = MAGIC;
     file->version = VERSION;
     file->bytes = sizeof *file;
     file->sets_count = FX_SET_COUNT;
     file->set_bytes = sizeof file->sets[0];
+    file->values_count = FX_EFFECT_COUNT;
 }
 
+/* Every value this build knows is in range; values a later build added (at or past FX_EFFECT_COUNT) are kept as they
+ * are, unread. */
 static int in_range(const unsigned char *values)
 {
-    static const unsigned char limits[FX_EFFECT_COUNT] = LIMITS;
     unsigned int i;
     for (i = 0; i < FX_EFFECT_COUNT; ++i)
-        if (values[i] >= limits[i])
+        if (values[i] >= fx_limits[i])
             return 0;
     return 1;
 }
 
-/* A record is whole, or it is ignored. Version 1 becomes generation 0 of the current set. */
+/* A format 3 record is whole, or it is ignored. -1 damaged, -2 a value out of range, FUTURE_FORMAT a later format. */
 static int accept(struct fx_settings_file *file, int bytes)
 {
     unsigned int i;
-    if (bytes == V1_BYTES && file->magic == MAGIC_V1) {
-        const unsigned int *words = (const unsigned int *)file;
-        unsigned char values[FX_EFFECT_COUNT];
-        if (words[1] != 1 || words[2 + V1_VALUES] != v1_sum(words))
-            return -1;
-        for (i = 0; i < V1_VALUES; ++i)
-            if (words[2 + i] > 3 || (i >= FX_EFFECT_COUNT && words[2 + i]))
-                return -2;
-        for (i = 0; i < FX_EFFECT_COUNT; ++i)
-            values[i] = (unsigned char)words[2 + i];
-        if (!in_range(values))
-            return -2;
-        clear_file(file);
-        file->sets[FX_CURRENT_SET].present = 1;
-        for (i = 0; i < FX_EFFECT_COUNT; ++i)
-            file->sets[FX_CURRENT_SET].values[i] = values[i];
-        return 0;
-    }
+    if (bytes >= 8 && file->magic == MAGIC && file->version > VERSION)
+        return FUTURE_FORMAT;
     if (bytes != (int)sizeof *file || file->magic != MAGIC || file->version != VERSION || file->bytes != sizeof *file ||
-        file->sets_count != FX_SET_COUNT || file->set_bytes != sizeof file->sets[0] || file->checksum != file_crc(file))
+        file->sets_count != FX_SET_COUNT || file->set_bytes != sizeof file->sets[0] || !file->values_count ||
+        file->values_count > FX_FILE_VALUES || file->checksum != file_crc(file))
         return -1;
     for (i = 0; i < FX_SET_COUNT; ++i)
         if (!in_range(file->sets[i].values))
             return -2;
+    return 0;
+}
+
+/* An earlier record (format 1 or 2), checked as the earlier builds checked it, and, with `out`, converted into a format 3
+ * record: generation kept, values 0-12 and recipe names copied, every later value at its default (0). Format 1 becomes
+ * the current set at generation 0. A format 2 value past FILM BORDERS must be 0, so nothing an earlier build did not
+ * write becomes a setting. Returns 0, -1 damaged or -2 out of range; `generation` receives the record's generation. */
+static int accept_earlier(const struct fx_settings_file *file, int bytes, struct fx_settings_file *out, unsigned int *generation)
+{
+    const struct fx_settings_file_v2 *old = (const struct fx_settings_file_v2 *)file;
+    unsigned int i, k;
+    if (bytes == V1_BYTES && file->magic == MAGIC_V1) {
+        const unsigned int *words = (const unsigned int *)file;
+        if (words[1] != 1 || words[2 + V1_VALUES] != v1_sum(words))
+            return -1;
+        for (i = 0; i < V1_VALUES; ++i)
+            if (words[2 + i] > 3 || words[2 + i] >= fx_limits[i])
+                return -2;
+        *generation = 0;
+        if (out) {
+            clear_file(out);
+            out->sets[FX_CURRENT_SET].present = 1;
+            for (i = 0; i < V1_VALUES; ++i)
+                out->sets[FX_CURRENT_SET].values[i] = (unsigned char)words[2 + i];
+        }
+        return 0;
+    }
+    if (bytes != (int)sizeof *old || old->magic != MAGIC_V2 || old->version != V2_VERSION || old->bytes != sizeof *old ||
+        old->sets_count != FX_SET_COUNT || old->set_bytes != V2_SET_BYTES || old->checksum != file_crc(old))
+        return -1;
+    for (i = 0; i < FX_SET_COUNT; ++i)
+        for (k = 0; k < V2_VALUES; ++k)
+            if (k < V2_KNOWN ? old->sets[i].values[k] >= fx_limits[k] : old->sets[i].values[k] != 0)
+                return -2;
+    *generation = old->generation;
+    if (out) {
+        clear_file(out);
+        out->generation = old->generation;
+        for (i = 0; i < FX_SET_COUNT; ++i) {
+            out->sets[i].present = old->sets[i].present;
+            copy(out->sets[i].values, old->sets[i].values, V2_KNOWN);
+            copy(out->sets[i].recipe, old->sets[i].recipe, sizeof old->sets[i].recipe);
+        }
+    }
     return 0;
 }
 
@@ -148,62 +249,88 @@ static void load_complete(void)
     finish(STORE_LOAD_STATUS, load_status);
 }
 
+static unsigned int generation_of[2];
+static int earlier;              /* reading EFFECTS.BIN and EFFECTS.ALT (formats 1 and 2) */
+
 static void finish_load(void)
 {
-    int source = SOURCE_NONE, i;
-    if (!read_result[0] && !read_result[1])
-        source = candidate[1].generation > candidate[0].generation;
-    else if (!read_result[0])
+    int source = SOURCE_NONE, i, base = earlier ? NAMES_CURRENT : 0, future;
+    unsigned int format = 0;
+    if (!read_result[base] && !read_result[base + 1])
+        source = generation_of[1] > generation_of[0];
+    else if (!read_result[base])
         source = 0;
-    else if (!read_result[1])
+    else if (!read_result[base + 1])
         source = 1;
     clear_file(&x100t_fx_file);
     if (source != SOURCE_NONE) {
-        const unsigned char *from = (const unsigned char *)&candidate[source];
-        unsigned char *to = (unsigned char *)&x100t_fx_file;
-        unsigned int k;
-        for (k = 0; k < sizeof x100t_fx_file; ++k)
-            to[k] = from[k];
+        if (earlier) {
+            accept_earlier(&candidate[source], read_bytes[source], &x100t_fx_file, &generation_of[source]);
+            format = candidate[source].magic == MAGIC_V1 ? 1u : 2u;
+        } else {
+            copy(&x100t_fx_file, &candidate[source], sizeof x100t_fx_file);
+            format = VERSION;
+        }
         for (i = 0; i < FX_EFFECT_COUNT; ++i)
             x100t_fx_values[i] = x100t_fx_file.sets[FX_CURRENT_SET].values[i];
     }
+    future = read_result[0] == FUTURE_FORMAT || read_result[1] == FUTURE_FORMAT;
+    x100t_fx_store[STORE_FORMAT] = format | (future ? READ_ONLY_FLAG : 0u);
     x100t_fx_store[STORE_SOURCE] = (unsigned int)source;
     x100t_fx_store[STORE_GENERATION] = x100t_fx_file.generation;
-    x100t_fx_store[STORE_TARGET] = source == 0 ? 1 : 0;
+    /* Saves go to the older format 3 file; after an earlier record (or none), to FXSETS.BIN. */
+    x100t_fx_store[STORE_TARGET] = !earlier && source == 0 ? 1 : 0;
     /* With neither file valid, a damaged one says more than a missing one. */
-    load_status = source != SOURCE_NONE ? 0 : read_result[0] < 0 ? read_result[0] : read_result[1] < 0 ? read_result[1] : read_result[0];
+    load_status = source != SOURCE_NONE ? 0 : read_result[base] < 0 ? read_result[base] : read_result[base + 1] < 0 ? read_result[base + 1] : read_result[base];
     fx_films_load(load_complete);
 }
 
 static void closed_read(int status)
 {
+    struct fx_settings_file *file = &candidate[which & 1];
     (void)status;
     if (x100t_fx_store[STORE_ENABLED] == 2)   /* Test: a damaged file. */
-        candidate[which].magic ^= 1;
-    read_result[which] = accept(&candidate[which], read_bytes[which]);
+        file->magic ^= 1;
+    if (which < NAMES_CURRENT) {
+        read_result[which] = accept(file, read_bytes[which & 1]);
+        generation_of[which & 1] = file->generation;
+    } else {
+        read_result[which] = accept_earlier(file, read_bytes[which & 1], 0, &generation_of[which & 1]);
+    }
     read_next();
 }
 static void did_read(int status, int bytes)
 {
-    read_bytes[which] = status ? 0 : bytes;
+    read_bytes[which & 1] = status ? 0 : bytes;
     if (status)
         storage_submit_handle(closed_read, handle);
     else
         storage_entry_async(closed_read, handle, 0, 0);
 }
+/* A file that cannot be opened is missing: its result is the open's status, which is never one of accept's. */
+static int opened[NAMES_ALL];
 static void opened_read(int status, int value)
 {
+    opened[which] = !status;
     if (status) {
         read_result[which] = status;
         read_next();
         return;
     }
     handle = value;
-    storage_read_async_wrapper(did_read, handle, sizeof candidate[0], &candidate[which]);
+    storage_read_async_wrapper(did_read, handle, sizeof candidate[0], &candidate[which & 1]);
 }
+/* FXSETS.BIN, FXSETS.ALT; then, only when neither exists, EFFECTS.BIN and EFFECTS.ALT. */
 static void read_next(void)
 {
-    if (++which > 1) {
+    ++which;
+    if (which == NAMES_CURRENT && (opened[0] || opened[1])) {
+        finish_load();
+        return;
+    }
+    if (which == NAMES_CURRENT)
+        earlier = 1;
+    if (which >= NAMES_ALL) {
         finish_load();
         return;
     }
@@ -295,12 +422,10 @@ static void made_folder(int status)
 
 static void pack(void)
 {
-    const unsigned char *from = (const unsigned char *)&x100t_fx_file;
-    unsigned char *to = (unsigned char *)&candidate[1];
-    unsigned int i;
-    for (i = 0; i < sizeof candidate[1]; ++i)
-        to[i] = from[i];
+    copy(&candidate[1], &x100t_fx_file, sizeof candidate[1]);
     fx_profiles_committed(candidate[1].sets[FX_CURRENT_SET].values);
+    if (candidate[1].values_count < FX_EFFECT_COUNT)
+        candidate[1].values_count = FX_EFFECT_COUNT;
     candidate[1].sets[FX_CURRENT_SET].present = 1;
     candidate[1].generation = x100t_fx_file.generation + 1;
     candidate[1].checksum = file_crc(&candidate[1]);
@@ -372,8 +497,14 @@ static int load_ready(void)
     return 1;
 }
 
+static void recipe_saved(void)
+{
+    x100t_fx_store[STORE_STATE] = IDLE;
+}
+
 void fx_settings_tick(void)
 {
+    fx_library_publish_once();
     read_back();
     if (!x100t_fx_store[STORE_ENABLED] || x100t_fx_store[STORE_STATE] != IDLE)
         return;
@@ -381,7 +512,12 @@ void fx_settings_tick(void)
         x100t_fx_store[STORE_LOAD_PENDING] = 0;
         x100t_fx_store[STORE_STATE] = LOADING;
         which = -1;
+        earlier = 0;
         read_next();
+    } else if (x100t_fx_store[STORE_SAVE_PENDING] && (x100t_fx_store[STORE_FORMAT] & READ_ONLY_FLAG)) {
+        x100t_fx_store[STORE_SAVE_PENDING] = 0;         /* M57: a later format is on the card; never overwrite it */
+        ++x100t_fx_store[STORE_SAVES];
+        x100t_fx_store[STORE_SAVE_STATUS] = (unsigned int)READ_ONLY;
     } else if (x100t_fx_store[STORE_SAVE_PENDING]) {
         x100t_fx_store[STORE_SAVE_PENDING] = 0;
         x100t_fx_store[STORE_STATE] = SAVING;
@@ -389,6 +525,15 @@ void fx_settings_tick(void)
         pack();
         make_path("");
         storage_submit_name(made_folder, path, 0);
+    } else if (fx_recipe_save_pending()) {
+        x100t_fx_store[STORE_STATE] = SAVING_RECIPE;
+        fx_recipe_save_run(recipe_saved);
+    } else if (fx_favorite_pending()) {
+        x100t_fx_store[STORE_STATE] = SAVING_RECIPE;      /* SETTINGS.JSN rewritten: the same exclusive card use */
+        fx_favorite_run(recipe_saved);
+    } else if (fx_manage_pending()) {
+        x100t_fx_store[STORE_STATE] = SAVING_RECIPE;      /* M53: a recipe copied or deleted: the same exclusive card use */
+        fx_manage_run(recipe_saved);
     }
 }
 
@@ -401,11 +546,11 @@ void fx_settings_tick(void)
  * holds the current node at MANAGER (read as 0xf5c2b0 reads it). */
 #define MANAGER 0xc8c0e0u
 #define GROUP_ROOT(group) (*(const unsigned int *)(0xb5929cu + 4 * (group)))
-extern volatile unsigned int x100t_fx_pages[8];
+extern volatile unsigned int x100t_fx_pages[2 * FX_PAGE_SLOTS];
 int x100t_fx_ok_opens(void)
 {
     unsigned int node = *(volatile unsigned int *)MANAGER, i;
-    for (i = 0; i < 4 && x100t_fx_pages[i]; ++i)
+    for (i = 0; i < FX_PAGE_SLOTS && x100t_fx_pages[i]; ++i)
         if (node && node == GROUP_ROOT(x100t_fx_pages[i]))
             return 1;
     return 0;
@@ -420,7 +565,7 @@ unsigned int x100t_fx_page_screen_group(void)
     const unsigned int *node = *(const unsigned int *const *)MANAGER;
     unsigned int i;
     if (node)
-        for (i = 0; i < 4 && x100t_fx_pages[i]; ++i)
+        for (i = 0; i < FX_PAGE_SLOTS && x100t_fx_pages[i]; ++i)
             if (node[0] == x100t_fx_pages[i])
                 return node[0];
     return PAGE_SCREEN_GROUP;
@@ -436,7 +581,7 @@ unsigned int x100t_fx_page_screen_group(void)
 #define ROW_ICON_Y 9
 #define ROW_TEXT_ADVANCE 48
 #define PIXEL_MODE_METRIC 3
-#define ROW_ICONS 4
+#define ROW_ICONS 16         /* M49: FILM EFFECTS, RECIPES, page titles; M50: SAVE, FAVORITE; M53-M57: DUPLICATE, DELETE, LIGHT LEAKS, CREATIVE EFFECTS, FILM BORDERS, DATE STAMP (STATE + 0x980 holds 16 pairs) */
 extern const unsigned int x100t_fx_row_icons[ROW_ICONS * 2];
 
 void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
@@ -462,9 +607,19 @@ void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
 #define FILM_ICON_SIZE 36
 #define FILM_ICON_Y 6
 
+/* M49: the RECIPES row has no current value. Its list opens on its first recipe, so stock would show that name as the
+ * row's value; the row's value is not drawn at all. Its texts are the IDs in the library plan's last two words. */
+#define LIBRARY_PLAN_WORDS 88
+#define LIBRARY_FIRST_TEXT 86
+#define LIBRARY_LAST_TEXT 87
+extern const unsigned int x100t_fx_library_plan[LIBRARY_PLAN_WORDS];
+
 void x100t_fx_row_value(int column, int columns, int row, int rows, int halign, int valign, unsigned int id, short option,
                         unsigned short scale_x, unsigned short scale_y)
 {
+    if (x100t_fx_library_plan[LIBRARY_FIRST_TEXT] && id >= x100t_fx_library_plan[LIBRARY_FIRST_TEXT] &&
+        id <= x100t_fx_library_plan[LIBRARY_LAST_TEXT])
+        return;
     if (id > LAST_STOCK_BITMAP) {
         ((void (*)(int, int, unsigned int, int, unsigned int, unsigned short, unsigned short))PIXEL_DRAW)(
             VALUE_END - FILM_ICON_SIZE, (row - 1) * GRID_HEIGHT + FILM_ICON_Y, id, 0, PIXEL_MODE_METRIC, 100, 100);
@@ -556,7 +711,7 @@ void x100t_fx_tab_setup(int column, int row, unsigned int id, int count)
 #define GROUP_ROOTS 0xb5929cu
 #define NODE_SETTING 2
 #define NODE_CHILDREN 8
-extern volatile unsigned int x100t_fx_pages[8];       /* page groups, 0-terminated, then their title texts (STATE + 0xb00) */
+/* x100t_fx_pages (STATE + 0xb00): page groups, 0-terminated, then their title texts. */
 /* The key stock's row reader (0xf59ee0) looks up among the page's children: a child with a node there marks the
  * row as an entry to a deeper page, so stock draws its arrow and no value, as for its own nested pages (AF's
  * RELEASE/FOCUS PRIORITY, group 0x2d). Stock answers it through 0xf5a2b0, whose search starts from the current
@@ -567,7 +722,7 @@ unsigned int x100t_fx_page_translate(int mode, int group, int setting)
     (void)group;
     if (mode != 1 && mode != 0x10)
         return PAGE_NO_VALUE;
-    for (i = 0; i < 4 && x100t_fx_pages[i]; ++i) {
+    for (i = 0; i < FX_PAGE_SLOTS && x100t_fx_pages[i]; ++i) {
         const unsigned int *node = *(const unsigned int *const *)(GROUP_ROOTS + 4 * x100t_fx_pages[i]);
         if (node && node[NODE_SETTING] == (unsigned int)setting && node[NODE_CHILDREN])
             return *(const unsigned int *)node[NODE_CHILDREN];
@@ -580,11 +735,12 @@ unsigned int x100t_fx_page_translate(int mode, int group, int setting)
  * drawer skips. Every other row is stock's lookup. */
 #define RECORD_LOOKUP 0xf5a6a4u
 #define PAGE_FIRST_SETTING 0x3f0u
-#define PAGE_SETTING_COUNT 3u
+#define PAGE_SETTING_COUNT FX_PAGE_SLOTS     /* M55: LIGHT LEAKS' page; M56: CREATIVE EFFECTS, FILM BORDERS; M57: DATE STAMP */
 unsigned int x100t_fx_page_value(int group, unsigned int setting, unsigned int key, int word)
 {
-    if (setting - PAGE_FIRST_SETTING < PAGE_SETTING_COUNT)
-        return 0;
+    if (setting - PAGE_FIRST_SETTING < PAGE_SETTING_COUNT || setting == FX_RECIPE_SETTING ||
+        setting == FX_FAVORITE_SETTING || setting == FX_DUPLICATE_SETTING || setting == FX_DELETE_SETTING)
+        return 0;                       /* M49: RECIPES, M50: FAVORITE RECIPES, M53: DUPLICATE, DELETE have no value */
     return ((unsigned int (*)(int, unsigned int, unsigned int, int))RECORD_LOOKUP)(group, setting, key, word);
 }
 
@@ -594,9 +750,9 @@ unsigned int x100t_fx_page_value(int group, unsigned int setting, unsigned int k
 void x100t_fx_page_title(unsigned int group)
 {
     unsigned int i;
-    for (i = 0; i < 4 && x100t_fx_pages[i]; ++i)
+    for (i = 0; i < FX_PAGE_SLOTS && x100t_fx_pages[i]; ++i)
         if (x100t_fx_pages[i] == group)
-            ((void (*)(unsigned int, int))TITLE_DRAW)(x100t_fx_pages[4 + i], 0);
+            ((void (*)(unsigned int, int))TITLE_DRAW)(x100t_fx_pages[FX_PAGE_SLOTS + i], 0);
 }
 
 void x100t_fx_title_grid(int column, int row, unsigned int id)
@@ -632,8 +788,11 @@ int x100t_fx_commit(int first, int second, int event, int code)
     ((int (*)(unsigned int *))REPORT_COLLECT)(report);
     /* Event 0x11 with key 0x1f is OK in a popup; 0x1c is BACK, which leaves the value alone. */
     if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f &&
-        report[3] >= FX_FIRST_SETTING && report[3] < FX_FIRST_SETTING + FX_EFFECT_COUNT)
-        fx_settings_changed(report[3] - FX_FIRST_SETTING, report[4]);
+        fx_setting_index(report[3]) >= 0)
+        fx_settings_changed((unsigned int)fx_setting_index(report[3]), report[4]);
+    /* M49: OK on a RECIPES row applies that recipe (x100t_fx_recipes.c); BACK leaves everything as it was. */
+    if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f && report[3] == FX_RECIPE_SETTING)
+        fx_library_apply(report[4]);
     row = x100t_fx_reports[0];
     if (report[3] >= FX_FIRST_SETTING || (row && x100t_fx_reports[1 + (row - 1) * 8 + 1] >= FX_FIRST_SETTING)) {
         if (row < 16) {
@@ -657,4 +816,193 @@ void fx_settings_changed(unsigned int index, unsigned int value)
         x100t_fx_values[index] = value;
         fx_settings_request_save();
     }
+}
+
+/* M48 FILM EFFECTS RESET (X100T_M48_EXTENDED_SETTINGS.md). The FILM EFFECTS page's RESET row is a clone of stock's
+ * SET-UP RESET row (setting 0x56) whose one choice is FILM EFFECTS RESET. The shooting menu is stock's UI machine 0x4b
+ * (state halfword at UI_STATE + 2 * 0x4b); its confirmation is state 8 with screen 0x435, which stock's generic OK
+ * handler opens for one of its own shooting settings (0xfdd914-0xfdd94c). OK on our choice opens that same
+ * confirmation (x100t_ok_entry). While our RESET row is the menu manager's current node:
+ * - the dialog's texts (stock IDs in x100t_fx_reset[4..], each followed by ours) are drawn as ours;
+ * - OK on the confirmation's OK resets the FILM EFFECTS values instead of stock's action (x100t_fx_confirm_ok).
+ * CANCEL changes nothing. Stock's own RESET row is a different node, so it is untouched. Nothing else is
+ * reset: C1-C7, recipes and card films are other stores. */
+#define RESET_SETTING 0x56u
+#define SCREEN_REQUEST 0x106a05cu
+#define SCREEN_SHOW 0x106a254u
+#define TEXT_GRID_DRAW 0x19aa858u
+#define UI_STATE 0x15eeb9cu
+#define MENU_STATE 0xcac0b8u
+#define SHOOTING_MACHINE 0x4bu
+#define CONFIRM_STATE 8u
+#define CONFIRM_SCREEN 0x435
+#define CONFIRM_CURSOR 0xc004u
+/* dialogs, resets, stock passes, texts replaced; [4..23] (stock text, ours) pairs; [24] the shooting machine's state
+ * when the dialog opened, [25] its state when stock's handler left the dialog; [26..31] texts drawn (log) */
+extern volatile unsigned int x100t_fx_reset[32];
+#define RESET_PAIRS_END 24
+#define RESET_SAVED_STATE 24
+#define RESET_STOCK_STATE 25
+#define RESET_LOG 26
+
+/* M50: the action rows that open the confirmation: FILM EFFECTS RESET, and SAVE CURRENT SETTINGS (its node in
+ * x100t_fx_actions). Each has its own texts; OK on OK runs its own action. Nonzero names the action. */
+enum { ACTION_NONE, ACTION_RESET, ACTION_SAVE, ACTION_FAVORITE, ACTION_DUPLICATE, ACTION_DELETE };
+extern volatile unsigned int x100t_fx_actions[128];
+/* M53: DUPLICATE RECIPE (words 0-63) and DELETE RECIPE (64-127) in x100t_fx_manage (still_effects.manage_plan): each its
+ * node, then its text pairs from word MANAGE_PAIRS. */
+extern volatile unsigned int x100t_fx_manage[128];
+#define MANAGE_STRIDE 64
+#define MANAGE_PAIRS 4
+#define MANAGE_PAIRS_END 24
+#define ACTIONS_SAVE_NODE 0
+#define ACTIONS_SAVE_PAIRS 2
+#define ACTIONS_PAIRS_END 22
+#define ACTIONS_FAVORITE_NODE 41
+#define ACTIONS_FAVORITE_PAIRS 44
+#define ACTIONS_FAVORITE_PAIRS_END 64
+#define CURRENT_CHOICE 0x8a1324u     /* stock's current choice key: the slot, 0-6 */
+
+static int reset_row_current(void)
+{
+    const unsigned int *node = *(const unsigned int *const *)MANAGER;
+    unsigned int i;
+    if (node && x100t_fx_actions[ACTIONS_FAVORITE_NODE] && node == (const unsigned int *)x100t_fx_actions[ACTIONS_FAVORITE_NODE])
+        return ACTION_FAVORITE;         /* setting FX_FAVORITE_SETTING, recognized by its node */
+    for (i = 0; i < 2; ++i)
+        if (node && x100t_fx_manage[i * MANAGE_STRIDE] && node == (const unsigned int *)x100t_fx_manage[i * MANAGE_STRIDE])
+            return ACTION_DUPLICATE + (int)i;
+    if (!node || node[NODE_SETTING] != RESET_SETTING)
+        return ACTION_NONE;
+    if (x100t_fx_actions[ACTIONS_SAVE_NODE] && node == (const unsigned int *)x100t_fx_actions[ACTIONS_SAVE_NODE])
+        return ACTION_SAVE;
+    for (i = 0; i < FX_PAGE_SLOTS && x100t_fx_pages[i]; ++i)
+        if (node[0] == x100t_fx_pages[i])
+            return ACTION_RESET;
+    return ACTION_NONE;
+}
+
+static void save_as_new(void)
+{
+    fx_recipe_save_request();
+}
+
+static void set_favorite(void)
+{
+    fx_favorite_request();
+}
+
+int x100t_fx_ok_reset(void)
+{
+    return reset_row_current();
+}
+
+/* Stock's 0xfdd914-0xfdd94c, in the generic handler's frame: the confirmation state, the cursor on CANCEL (0), the
+ * confirmation screen. */
+int x100t_fx_reset_dialog(void)
+{
+    volatile unsigned short *state = (volatile unsigned short *)(UI_STATE + 2 * SHOOTING_MACHINE);
+    if (reset_row_current() == ACTION_SAVE)
+        fx_recipe_save_prepare();       /* the note names the file the save will create */
+    else if (reset_row_current() == ACTION_FAVORITE)
+        fx_favorite_prepare(((int (*)(void))CURRENT_CHOICE)());
+    else if (reset_row_current() >= ACTION_DUPLICATE)
+        fx_manage_prepare(reset_row_current() - ACTION_DUPLICATE, ((int (*)(void))CURRENT_CHOICE)());
+    x100t_fx_reset[RESET_SAVED_STATE] = *state;     /* our page's choice-list state */
+    *state = CONFIRM_STATE;
+    *(volatile unsigned int *)(MENU_STATE + CONFIRM_CURSOR) = 0;
+    ((int (*)(int))SCREEN_REQUEST)(CONFIRM_SCREEN);
+    ((int (*)(int))SCREEN_SHOW)(9);
+    ++x100t_fx_reset[0];
+    return 2;
+}
+
+/* Leaving the confirmation. Stock's OK handler (0xfddc18) and BACK handler (0xfdf5f4), slots CONFIRM_OK_SLOT and
+ * CONFIRM_BACK_SLOT in still_effects.py, both do nothing while busy (0x909820(0x56), 0x1068eac(0)); otherwise BACK, and
+ * OK on CANCEL (cursor 0), return to the choice list (state 6, screen 0x137), and OK on OK sends stock's own action for
+ * its setting. Stock's state 6 is the choice list of a row on a SHOOTING tab; ours is on a page, so on our RESET row
+ * the machine goes back to the state it had when the dialog opened (run m48-reset-cancel: in state 6 the page's BACK
+ * did not return to the SHOOTING list). */
+#define CONFIRM_OK_HANDLER 0xfddc18u
+#define CONFIRM_BACK_HANDLER 0xfdf5f4u
+#define CONFIRM_BUSY 0x909820u
+#define CONFIRM_READY 0x1068eacu
+static int leave_confirmation(unsigned int handler, int machine, int event)
+{
+    volatile unsigned short *state = (volatile unsigned short *)(UI_STATE + 2 * SHOOTING_MACHINE);
+    int result = ((int (*)(int, int))handler)(machine, event);
+    x100t_fx_reset[RESET_STOCK_STATE] = *state;
+    if (*state != CONFIRM_STATE)                    /* stock left the dialog (it was not busy) */
+        *state = (unsigned short)x100t_fx_reset[RESET_SAVED_STATE];
+    return result;
+}
+
+/* On our RESET row, OK on OK resets the effects, then leaves exactly as CANCEL does: the cursor is set to CANCEL before
+ * stock's handler runs. */
+int x100t_fx_confirm_ok(int machine, int event)
+{
+    volatile unsigned int *cursor = (volatile unsigned int *)(MENU_STATE + CONFIRM_CURSOR);
+    unsigned int i;
+    if (!reset_row_current()) {
+        ++x100t_fx_reset[2];
+        return ((int (*)(int, int))CONFIRM_OK_HANDLER)(machine, event);
+    }
+    if (*cursor && !((int (*)(int))CONFIRM_BUSY)(0x56) && ((int (*)(int))CONFIRM_READY)(0)) {
+        if (reset_row_current() == ACTION_SAVE) {
+            save_as_new();
+        } else if (reset_row_current() == ACTION_FAVORITE) {
+            set_favorite();
+        } else if (reset_row_current() >= ACTION_DUPLICATE) {
+            fx_manage_request(reset_row_current() - ACTION_DUPLICATE);
+        } else {
+            for (i = 0; i < FX_SETTING_COUNT; ++i)
+                fx_settings_changed(i, 0);  /* every effect's default is 0 (x100t_fx_settings.h) */
+            ++x100t_fx_reset[1];
+        }
+        *cursor = 0;
+    }
+    return leave_confirmation(CONFIRM_OK_HANDLER, machine, event);
+}
+
+int x100t_fx_confirm_back(int machine, int event)
+{
+    if (!reset_row_current()) {
+        ++x100t_fx_reset[2];
+        return ((int (*)(int, int))CONFIRM_BACK_HANDLER)(machine, event);
+    }
+    return leave_confirmation(CONFIRM_BACK_HANDLER, machine, event);
+}
+
+void x100t_fx_reset_text(int column, int row, unsigned int id, int mode)
+{
+    unsigned int i;
+    int action = reset_row_current();
+    if (action == ACTION_RESET && id < 0x1000) {
+        for (i = RESET_LOG; i < 32 && x100t_fx_reset[i] && x100t_fx_reset[i] != id; ++i)
+            ;
+        if (i < 32 && !x100t_fx_reset[i])
+            x100t_fx_reset[i] = id;       /* investigation log: the texts drawn while our row is current */
+        for (i = 4; i + 1 < RESET_PAIRS_END && x100t_fx_reset[i]; i += 2)
+            if (x100t_fx_reset[i] == id) {
+                id = x100t_fx_reset[i + 1];
+                ++x100t_fx_reset[3];
+                break;
+            }
+    } else if ((action == ACTION_SAVE || action == ACTION_FAVORITE) && id < 0x1000) {
+        unsigned int first = action == ACTION_SAVE ? ACTIONS_SAVE_PAIRS : ACTIONS_FAVORITE_PAIRS;
+        unsigned int end = action == ACTION_SAVE ? ACTIONS_PAIRS_END : ACTIONS_FAVORITE_PAIRS_END;
+        for (i = first; i + 1 < end && x100t_fx_actions[i]; i += 2)
+            if (x100t_fx_actions[i] == id) {
+                id = x100t_fx_actions[i + 1];
+                break;
+            }
+    } else if (action >= ACTION_DUPLICATE && id < 0x1000) {
+        unsigned int base = (unsigned int)(action - ACTION_DUPLICATE) * MANAGE_STRIDE;
+        for (i = base + MANAGE_PAIRS; i + 1 < base + MANAGE_PAIRS_END && x100t_fx_manage[i]; i += 2)
+            if (x100t_fx_manage[i] == id) {
+                id = x100t_fx_manage[i + 1];
+                break;
+            }
+    }
+    ((void (*)(int, int, unsigned int, int))TEXT_GRID_DRAW)(column, row, id, mode);
 }

@@ -1,0 +1,11 @@
+{
+ "features": {
+  "FILM BORDERS": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M56: native SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS OFF/ON, STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; defaults OFF, 35MM NEGATIVE), values 11-12 (settings 0x3fb-0x3fc), FujiMod recipe keys film_borders and film_borders_style, C1-C7, FILM EFFECTS RESET, restart; drawn in place in the saved window at every size (X100T_M56_FILM_BORDERS.md). Original implementation of FujiMod's documented proportions and wording, not an exact match: own 5x7 font, square-dot edge print (no anti-aliased glyphs), frame number not saved across power-off, holes near black; NEGATIVE (C-41 inversion) not implemented; hardware not verified"
+  },
+  "DATE STAMP": {
+   "limitations": "M56: not started. Blocker: the settings file holds 16 values per set (EFFECTS.BIN, FX_FILE_VALUES); 13 are used after FILM BORDERS and DATE STAMP needs four (STAMP, STYLE, FORMAT, CORNER), so it needs a settings-file version 2 with migration; image headroom after FILM BORDERS is about 7 KB (X100T_M56_DATE_STAMP.md)"
+  }
+ }
+}

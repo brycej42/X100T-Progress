@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Local X100T study (M47): CLARITY, an original approximation written for this project, not Fujifilm's or FujiMod's
- * algorithm. FujiMod's manual: positive values deepen and brighten broad local structure in the midtones, negative
- * values soften it, highlights and shadows are protected, 0 skips it.
+/* Local X100T study (M47, optimized M48): CLARITY, an original approximation written for this project, not Fujifilm's
+ * or FujiMod's algorithm. FujiMod's manual: positive values deepen and brighten broad local structure in the midtones,
+ * negative values soften it, highlights and shadows are protected, 0 skips it.
  *
  * On the packed Y0 Y1 Cb Cr plane (one u32 per pixel pair, Y0 in bits 0-7, Y1 in 8-15):
  * 1. fine: the mean luma of each 16 x 16 cell (Q8);
@@ -10,7 +10,15 @@
  * 3. each pixel's Y moves by amount * CLARITY_GAIN * midtone(Y) * (fine - coarse), both interpolated bilinearly
  *    between cell centers. midtone(Y) = 4Y(255 - Y)/255^2 is 1 at mid gray and 0 at black and white. Cb and Cr are
  *    not touched, so neutral colors stay neutral.
- * Working memory: three planes of cells (u16) and three rows of cell columns (u32), all from the caller. */
+ * Working memory: three planes of cells (u16) and two rows of cell columns (32-bit), all from the caller.
+ *
+ * M48: the same arithmetic, restructured (X100T_M48_PERFORMANCE.md). Its output is bit-identical to M47's
+ * (tests/host/clarity_host.c compares the two on full planes for every amount):
+ * - cell means accumulate each cell's eight pixel pairs in a register before one store;
+ * - between two cell centers the interpolation numerator band[i0] * (16 - wx) + band[i1] * wx is linear in wx, so it
+ *   steps by band[i1] - band[i0] per pixel and is shifted exactly as before;
+ * - a stretch whose two band ends are both 0 has a numerator of 0 throughout, which changes no pixel: it is skipped;
+ * - amount * CLARITY_GAIN is one constant (the products stay below 2^31, as in M47, so the value is the same). */
 #include "x100t_clarity.h"
 
 #define CELL 16u
@@ -57,9 +65,25 @@ static void box(const unsigned short *src, unsigned short *dst, unsigned int mw,
     }
 }
 
+/* Pixel pairs [pair, end) of one row, whose interpolation numerators start at n (first pixel) and step by d per pixel.
+ * band = n >> 10 (Q16 -> Q6) and delta = band * scale * midtone(Y) >> 22, exactly as M47 computed them. */
+static void adjust(unsigned int *row, unsigned int pair, unsigned int end, int n, int d, int scale)
+{
+    for (; pair < end; ++pair) {
+        unsigned int pixel = row[pair];
+        int y0 = (int)(pixel & 255), y1 = (int)((pixel >> 8) & 255);
+        int b0 = n >> 10, b1 = (n + d) >> 10;
+        y0 += (b0 * scale * midtone[y0]) >> 22;
+        y1 += (b1 * scale * midtone[y1]) >> 22;
+        row[pair] = (pixel & 0xffff0000u) | clip8(y0) | clip8(y1) << 8;
+        n += 2 * d;
+    }
+}
+
 int x100t_clarity_apply(const struct x100t_clarity_raster *p, const struct x100t_clarity_work *w, int amount)
 {
-    unsigned int mw, mh, cx, cy, x, y;
+    unsigned int mw, mh, cx, cy, x, y, pairs;
+    int scale;
     if (!amount)
         return 0;
     if (amount < -5 || amount > 5 || !p->data || (p->width & 1) || !p->width || !p->height || p->stride < p->width * 2)
@@ -70,22 +94,30 @@ int x100t_clarity_apply(const struct x100t_clarity_raster *p, const struct x100t
         return -12;
     if (!midtone_ready)
         prepare();
-    /* 1. Cell means, Q8. */
+    pairs = p->width / 2;
+    scale = amount * CLARITY_GAIN;
+    /* 1. Cell means, Q8: each cell's pairs summed in a register, then stored once. */
     for (cy = 0; cy < mh; ++cy) {
         unsigned int y0 = cy * CELL, y1 = y0 + CELL < p->height ? y0 + CELL : p->height;
+        unsigned int *sums = w->sums;
         for (cx = 0; cx < mw; ++cx)
-            w->sums[cx] = 0;
+            sums[cx] = 0;
         for (y = y0; y < y1; ++y) {
             const unsigned int *row = (const unsigned int *)(p->data + y * p->stride);
-            for (x = 0; x < p->width; x += 2) {
-                unsigned int pixel = row[x >> 1];
-                w->sums[x / CELL] += (pixel & 255) + ((pixel >> 8) & 255);
+            unsigned int pair = 0;
+            for (cx = 0; cx < mw; ++cx) {
+                unsigned int end = pair + CELL / 2 < pairs ? pair + CELL / 2 : pairs, sum = 0;
+                for (; pair < end; ++pair) {
+                    unsigned int pixel = row[pair];
+                    sum += (pixel & 255) + ((pixel >> 8) & 255);
+                }
+                sums[cx] += sum;
             }
         }
         for (cx = 0; cx < mw; ++cx) {
             unsigned int x1 = cx * CELL + CELL < p->width ? cx * CELL + CELL : p->width;
             unsigned int area = (x1 - cx * CELL) * (y1 - y0);
-            w->fine[cy * mw + cx] = (unsigned short)((w->sums[cx] * 256u + area / 2) / area);
+            w->fine[cy * mw + cx] = (unsigned short)((sums[cx] * 256u + area / 2) / area);
         }
     }
     /* 2. Coarse: two separable box passes. */
@@ -93,10 +125,12 @@ int x100t_clarity_apply(const struct x100t_clarity_raster *p, const struct x100t
     box(w->spare, w->coarse, mw, mh, CLARITY_RADIUS, 1);
     box(w->coarse, w->spare, mw, mh, CLARITY_RADIUS, 0);
     box(w->spare, w->coarse, mw, mh, CLARITY_RADIUS, 1);
-    /* 3. Per pixel. Cell centers are at c * 16 + 8. */
+    /* 3. Per pixel. Cell centers are at c * 16 + 8: pixels left of the first center and from the last center on take
+     * the end cells' band unweighted; between centers i and i + 1 the numerator steps linearly. */
     for (y = 0; y < p->height; ++y) {
         unsigned int *row = (unsigned int *)(p->data + y * p->stride);
         int py = (int)y - (int)(CELL / 2), j0 = py >> 4, wy = py & 15, j1;
+        int *band = w->band;
         if (j0 < 0) { j0 = 0; wy = 0; }
         if (j0 >= (int)mh - 1) { j0 = (int)mh - 1; wy = 0; }
         j1 = j0 + 1 < (int)mh ? j0 + 1 : j0;
@@ -104,22 +138,22 @@ int x100t_clarity_apply(const struct x100t_clarity_raster *p, const struct x100t
             /* Q12: Q8 value x 16 vertical weights. The band is fine - coarse. */
             int f = w->fine[j0 * mw + cx] * (16 - wy) + w->fine[j1 * mw + cx] * wy;
             int c = w->coarse[j0 * mw + cx] * (16 - wy) + w->coarse[j1 * mw + cx] * wy;
-            w->band[cx] = f - c;
+            band[cx] = f - c;
         }
-        for (x = 0; x < p->width; x += 2) {
-            unsigned int pixel = row[x >> 1], k, out = pixel & 0xffff0000u;
-            for (k = 0; k < 2; ++k) {
-                int px = (int)(x + k) - (int)(CELL / 2), i0 = px >> 4, wx = px & 15, i1, band, luma, delta;
-                if (i0 < 0) { i0 = 0; wx = 0; }
-                if (i0 >= (int)mw - 1) { i0 = (int)mw - 1; wx = 0; }
-                i1 = i0 + 1 < (int)mw ? i0 + 1 : i0;
-                band = (w->band[i0] * (16 - wx) + w->band[i1] * wx) >> 10;     /* Q16 -> Q6 */
-                luma = (int)((pixel >> (8 * k)) & 255);
-                delta = (band * amount * CLARITY_GAIN * midtone[luma]) >> 22;     /* Q6 x Q8 x Q8 -> luma */
-                out |= clip8(luma + delta) << (8 * k);
-            }
-            row[x >> 1] = out;
+        /* Left of the first center: x < 8. */
+        x = CELL / 2 < p->width ? CELL / 2 : p->width;
+        if (band[0])
+            adjust(row, 0, x / 2, band[0] * 16, 0, scale);
+        /* Between centers cx and cx + 1: x = 16 cx + 8 .. 16 cx + 23, weight 0..15. */
+        for (cx = 0; cx + 1 < mw && x < p->width; ++cx) {
+            unsigned int end = x + CELL < p->width ? x + CELL : p->width;
+            if (band[cx] || band[cx + 1])
+                adjust(row, x / 2, end / 2, band[cx] * 16, band[cx + 1] - band[cx], scale);
+            x = end;
         }
+        /* From the last center on. */
+        if (x < p->width && band[mw - 1])
+            adjust(row, x / 2, pairs, band[mw - 1] * 16, 0, scale);
     }
     return 1;
 }

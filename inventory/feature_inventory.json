@@ -1,7 +1,7 @@
 {
  "schema": "x100t-feature-inventory-1",
- "milestone": "M47",
- "base": "reports/m46-prov/feature_inventory.generated.json",
+ "milestone": "M57",
+ "base": "reports/m56-prov/feature_inventory.generated.json",
  "units": {
   "note": "Three different counts describe different units and are not interchangeable.",
   "documented_features": "56 features in the FujiMod 0.2.0 manual inventory (M39/M40), plus the FujiMod 0.2.2 additions listed in 'added' here",
@@ -9,11 +9,11 @@
   "tracker": "the M37 tracker's entries (4 EMULATOR_ONLY, 52 NOT_IMPLEMENTED at M37) predate this inventory and are superseded by it"
  },
  "counts": {
-  "NOT IMPLEMENTED": 33,
-  "BLOCKED": 14,
-  "HOST ONLY": 4,
-  "EMULATOR PARTIAL": 6,
-  "EMULATOR VERIFIED": 8,
+  "NOT IMPLEMENTED": 29,
+  "BLOCKED": 15,
+  "HOST ONLY": 3,
+  "EMULATOR PARTIAL": 7,
+  "EMULATOR VERIFIED": 11,
   "HARDWARE VERIFIED": 0,
   "HARDWARE LIMITATION": 0
  },
@@ -30,7 +30,7 @@
    "permission": "ours",
    "image_output": "M45: camera-side reference scene (test_chart.film_scene) with PROVIA, Velvia, ASTIA, ETERNA, CLASSIC Neg., ACROS and card film 200, each confirmed at the shot; differences against PROVIA in reports/m45-prov/results.json",
    "persistence": "stored film value; C1-C7",
-   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated"
+   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated; M52: ETERNA, Bleach Bypass, Nostalgic Neg. and REALA ACE carried from X100VI relative to PROVIA (film_transfer.py), removing X100VI's toe and sensor correction; the method reproduces X100T's own five shared stock films (model mean dE76 2.3 vs 7.6 direct; emulator Velvia 3.4 vs 7.8, Classic Chrome 3.1 vs 9.0); still original approximations, no X100T or X100VI photograph compared; stock films pixel-identical (X100T_M52_FILM_SIMULATION_ACCURACY.md)"
   },
   {
    "name": "Hide Films",
@@ -81,7 +81,8 @@
    "physical": "not verified",
    "implementation": "ours",
    "permission": "ours",
-   "image_output": "card film 200 decodes identical to ETERNA, 203 to CLASSIC Neg.; a missing card film falls back to PROVIA"
+   "image_output": "card film 200 decodes identical to ETERNA, 203 to CLASSIC Neg.; a missing card film falls back to PROVIA",
+   "limitations": "M50: base-only card films (200 classic-chrome, 201 pro-neg-hi, 203 eterna, 204 classic-neg) are pixel-identical to their base on the camera-side scene; M49's 'renders as PROVIA' was the bounded chart, written after film processing; M52: bases eterna and classic-neg still equal their films after the change; malformed and unknown-base files refused in every picker"
   },
   {
    "name": "FILM EDITOR",
@@ -124,10 +125,10 @@
    "physical": "not verified",
    "parameters": "+5..-5 and 0 (FujiMod manual); 0 skips it",
    "x100t_menu": "SHOOTING MENU 6 > FILM EFFECTS > CLARITY (M47)",
-   "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only",
-   "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged",
+   "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only. M48: the same arithmetic restructured (per-cell register sums, linear interpolation steps, zero spans skipped), bit-identical to M47 (X100T_M48_PERFORMANCE.md)",
+   "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged. M48: every chart JPEG and RAW+JPEG RAF byte-identical to M47; host comparison of every amount on full planes bit-identical (reports/m48-prov/compare-clarity.json)",
    "persistence": "settings file (new key 7; earlier files read 0); C1-C7; cold boot; recipe integer clarity -5..+5 (M47)",
-   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 1.04 billion instructions per shot (the costliest effect); 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
+   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 0.54 billion board instructions per shot on the chart (M47: 1.04 billion), 0.59 billion on the camera-side scene; 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
   },
   {
    "name": "COLOR CHROME / FX BLUE",
@@ -167,31 +168,50 @@
    "image_output": "M47 chart: REALISTIC and OFF pixel-identical to M45; glow radius (<5 luma, dark ground) 245/333/426 px for REALISTIC/MEDIUM/LARGE; ULTRA +25% ring luma over STRONG with no new clipping (reports/m47-prov/halation.json); LARGE at all nine IMAGE SIZEs; RAW CFA data unchanged",
    "persistence": "settings file (new key 6; earlier files read REALISTIC); C1-C7 recall; cold boot; recipes halation_size and Ultra (M47)",
    "recipe": "halation_strength, halation_color",
-   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified"
+   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified; M51: the mod image (code, constants and zero-initialized tables) is 299,428 of 327,680 bytes (headroom 28,252), checked at build and install by memory_layout.py; upstream's 0x2488000 spill range UNKNOWN for hardware, emulator experiment only"
   },
   {
    "name": "LIGHT LEAKS (incl. EXPIRED)",
    "category": "JPEG effects",
    "source": "https://fujimod.com/docs/manual/film-effects/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M55: native FILM EFFECTS > LIGHT LEAKS page (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON; defaults OFF, WARM, OFF), persisted values 8-10 (settings 0x3f8-0x3fa), FujiMod recipe keys light_leaks, light_leaks_color, light_leaks_expired, C1-C7, FILM EFFECTS RESET, restart; emulator-verified (X100T_M55_NATIVE_LIGHT_LEAKS.md). Algorithm: original approximation of FujiMod's documented behavior, not an exact match; monochrome leaks are brightness-only by our choice; hardware not verified"
   },
   {
    "name": "FILM BORDERS",
    "category": "JPEG effects",
    "source": "https://fujimod.com/docs/manual/film-effects/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M56: native SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS OFF/ON, STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; defaults OFF, 35MM NEGATIVE), values 11-12 (settings 0x3fb-0x3fc), FujiMod recipe keys film_borders and film_borders_style, C1-C7, FILM EFFECTS RESET, restart; drawn in place in the saved window at every size (X100T_M56_FILM_BORDERS.md). Original implementation of FujiMod's documented proportions and wording, not an exact match: own 5x7 font, square-dot edge print (no anti-aliased glyphs), frame number not saved across power-off, holes near black; NEGATIVE (C-41 inversion) not implemented; hardware not verified. M57 review: NEGATIVE belongs to this entry (FujiMod lists it on the FILM BORDERS page) but has its own recipe key (negative: off, on); the entry stays EMULATOR VERIFIED for the frames, with completeness recorded as incomplete. NEGATIVE's requirements are in X100T_M57_HANDOFF.md; it was not implemented in M57",
+   "records": {
+    "implementation": "EMULATOR VERIFIED for the five frame styles (M56); unchanged in M57 except the shared clear-area helper",
+    "completeness": "incomplete: the NEGATIVE row (C-41 inversion, recipe key negative) is not implemented",
+    "algorithm_equivalence": "not claimed",
+    "accuracy": "FujiMod's documented proportions within 2 px in the JPEGs (M56)",
+    "provenance": "original code (mod/x100t_film_borders.c); definition from FujiMod's manual, read only",
+    "physical": "not verified; no camera execution"
+   }
   },
   {
    "name": "DATE STAMP",
    "category": "JPEG effects",
    "source": "https://fujimod.com/docs/manual/film-effects/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M57: native SHOOTING MENU 6 > CREATIVE EFFECTS > DATE STAMP (STAMP OFF/ON, STYLE ORANGE LED/WHITE/YELLOW, FORMAT 'YY MM DD/DD MM 'YY/MM DD 'YY/TIME, CORNER BOTTOM RIGHT/LEFT; defaults OFF, ORANGE LED, 'YY MM DD, BOTTOM RIGHT), values 13-16 (settings 0x3ec-0x3ef) in settings format 3, FujiMod recipe keys date_stamp, _style, _format, _corner, SAVE, C1-C7, FILM EFFECTS RESET, cold boot (X100T_M57_DATE_STAMP.md). Original implementation (own seven-segment digits, own colours and proportions), not an exact match of FujiMod's rendering. Clock: stock's word 0xd6ce34, the same date stock writes to EXIF; no stock 'clock not set' flag identified, so an unset clock stamps what EXIF records; years outside 2000-2099 draw nothing (host only: the emulated RTC stops at 2050). The RAF's embedded preview shows the stamp (stock's downscale); the CFA is untouched. ORANGE LED costs about 60 M emulated board instructions per shot (glow). Hardware not verified",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: 83 of 83 M57 evidence checks (reports/m57-prov/m57.json), host tests test_m57_stamp.py",
+    "completeness": "all four FujiMod rows and every choice; recipe keys; no rows missing",
+    "algorithm_equivalence": "not claimed: FujiMod's renderer was not read; layout, glyphs and colours are our own",
+    "accuracy": "date and time equal the JPEG's EXIF DateTimeOriginal on every stamped emulator shot (minute resolution); calendar equal to Python's for 2000-2099 (host)",
+    "provenance": "original code (mod/x100t_date_stamp.c); definition from fujimod.com/docs/manual/film-effects/ and the recipe schema, read only",
+    "physical": "not verified; no camera execution"
+   }
   },
   {
    "name": "TONE CURVE (HIGHLIGHTS/SHADOWS -2..+2)",
@@ -207,7 +227,8 @@
    "source": "https://fujimod.com/docs/manual/tone/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M48: not implemented. Half steps through stock's tone registers were shown only at H+0.5 on PROVIA and the words depend on film and the other tone control; there is no stock or other established reference beyond ±2, so no extension was implemented (X100T_M48_EXTENDED_SETTINGS.md)"
   },
   {
    "name": "D RANGE PRIORITY",
@@ -221,9 +242,10 @@
    "name": "NOISE REDUCTION modes",
    "category": "Image quality",
    "source": "https://fujimod.com/docs/manual/noise-reduction/",
-   "status": "NOT IMPLEMENTED",
+   "status": "BLOCKED",
    "m40_state": "NOT IMPLEMENTED (stock NR only)",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M48: blocked on evidence. The emulator does not model noise-reduction pixel processing: stock NR -2, 0 and +2 JPEGs are pixel-identical under emulation (X100T_TONE_AND_NR.md), so no extended or OFF mode can be validated; stock -2 already sets the identified strength field to 0 (X100T_M48_EXTENDED_SETTINGS.md)"
   },
   {
    "name": "ULTRAFINE+RAW / JPEG quality",
@@ -256,16 +278,20 @@
    "status": "EMULATOR PARTIAL",
    "m40_state": "EMULATOR: C1-C7 recipes from card files recalled (tracker F34); HOST: M39 library (255 recipes, 7 favorites) and M40 browser/editor (create, edit, duplicate, delete with confirmation, pin/unpin, missing card films, import/export incl. x100t-card-exchange-1)",
    "physical": "not verified",
-   "implementation": "ours: C1-C7 native (emulator); 255-recipe library on the host (recipe_library.py)",
-   "limitations": "no native on-camera library browser"
+   "implementation": "ours: C1-C7 native (emulator, SETTINGS.JSN assignments); M49 native library of the card's FUJIMOD/RECIPES files (mod/x100t_fx_recipes.c, x100t_fx_directory.c); 255-recipe library, editor and exchange on the host (recipe_library.py, recipe_browser.py, card_exchange.py)",
+   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified; M51: management code compiled for size (-Os), same files and behavior; M53: native DUPLICATE RECIPE (a byte-identical new RECnnnnn.JSN through the verified save route) and DELETE RECIPE (stock's path delete 0x99a4a8, verified gone; refused while a favorite names the recipe) on SHOOTING 6; native naming and editing still absent (X100T_M53_NATIVE_RECIPE_EDITOR.md, X100T_M53_RECIPE_NAMING.md)",
+   "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49: apply); SAVE CURRENT SETTINGS (M50: a new RECnnnnn.JSN from the live settings); FAVORITE RECIPES (M50: C1-C7 assign, replace, remove)",
+   "image_output": "M49: recipe-applied charts pixel-identical to the same settings chosen by hand (stock, added and card film, every effect), RAW+JPEG JPEG and CFA identical; restart keeps them (reports/m49-prov/library.json)"
   },
   {
    "name": "Recipe browsing: BY NAME, BY FILM SIMULATION, BY AUTHOR, ANY COLOR, ANY MONOCHROME, USES CUSTOM FILM, HIDDEN",
    "category": "Recipes and custom settings",
    "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
-   "status": "HOST ONLY",
+   "status": "EMULATOR PARTIAL",
    "m40_state": "HOST (M39 library, M40 CLI): python -m x100t_dev.recipe_browser list/show with name, film, author, kind and hidden filters (tests/test_m40_recipe_browser.py)",
-   "physical": "not verified"
+   "physical": "not verified",
+   "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49)",
+   "limitations": "M49 native: one list in file-name order showing each recipe's name and its favorite slot; the filters (film, author, color/monochrome, custom film, hidden) remain host only (recipe_browser.py)"
   },
   {
    "name": "Recipe author NAME and URL",
@@ -298,7 +324,8 @@
    "status": "HOST ONLY",
    "m40_state": "HOST: recipe_exif.py writes ImageDescription on a copy, metadata-only, idempotent (M32-M38); in-camera NOT IMPLEMENTED (tracker F36)",
    "physical": "not verified",
-   "implementation": "ours (recipe_exif.py)"
+   "implementation": "ours (recipe_exif.py)",
+   "limitations": "M50: capture header built by 0x1cb58b8 (called from 0x1caf794 with a context whose word 0 is the destination): SOI, APP1, IFDs (0x750 bytes here) at the destination, the length stored, then the thumbnail and stream placed after the measured header; APP1 is a fixed 65,468 bytes (thumbnail reserve plus ~56 KB unreferenced, of unknown purpose); destination supplied by the JPEG request, its allocation and capacity not identified: in-camera writing stays blocked (X100T_M50_CAPTURE_METADATA.md). Host transformation unchanged"
   },
   {
    "name": "CUSTOM SETTINGS BKT",

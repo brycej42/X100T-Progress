@@ -1,0 +1,19 @@
+{
+ "features": {
+  "CLARITY": {
+   "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only. M48: the same arithmetic restructured (per-cell register sums, linear interpolation steps, zero spans skipped), bit-identical to M47 (X100T_M48_PERFORMANCE.md)",
+   "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged. M48: every chart JPEG and RAW+JPEG RAF byte-identical to M47; host comparison of every amount on full planes bit-identical (reports/m48-prov/compare-clarity.json)",
+   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 0.54 billion board instructions per shot on the chart (M47: 1.04 billion), 0.59 billion on the camera-side scene; 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
+  },
+  "NOISE REDUCTION modes": {
+   "status": "BLOCKED",
+   "limitations": "M48: blocked on evidence. The emulator does not model noise-reduction pixel processing: stock NR -2, 0 and +2 JPEGs are pixel-identical under emulation (X100T_TONE_AND_NR.md), so no extended or OFF mode can be validated; stock -2 already sets the identified strength field to 0 (X100T_M48_EXTENDED_SETTINGS.md)"
+  },
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations": "M48: not implemented. Half steps through stock's tone registers were shown only at H+0.5 on PROVIA and the words depend on film and the other tone control; there is no stock or other established reference beyond ±2, so no extension was implemented (X100T_M48_EXTENDED_SETTINGS.md)"
+  },
+  "RECIPE IN EXIF": {
+   "limitations": "M48: in-camera writing blocked. A stock emulator JPEG's APP1 is 65,468 bytes, 67 bytes under the 65,535-byte segment limit; inserting ImageDescription needs the camera's metadata buffer to grow and every following IFD offset to move, and that buffer's capacity is unverified, so no in-camera write was attempted (X100T_M48_RECIPE_EXIF.md). The host transformation is unchanged"
+  }
+ }
+}

@@ -50,15 +50,34 @@ x100t_registers_original:
     .word STOCK_REGISTERS_WORD
     b STOCK_REGISTERS_BACK
 
+@ M57: the mod's setting IDs 0x3e0-0x3ff are classified by one table, x100t_fx_setting_slots (x100t_fx_settings.c):
+@ a value index, FX_SLOT_ACTION (0xfe: the recipe rows, which have no value), FX_SLOT_PAGE (0xfd) or FX_SLOT_STOCK (0xff).
+@ SLOT reg, setting: r12 = the entry, or 0xff outside the range; only r12 changes.
+.macro SLOT setting
+    sub r12, \setting, #0x3e0
+    cmp r12, #32
+    movhs r12, #0xff
+    bhs 9f
+    push {r3}
+    movw r3, #:lower16:x100t_fx_setting_slots
+    movt r3, #:upper16:x100t_fx_setting_slots
+    ldrb r12, [r3, r12]
+    pop {r3}
+9:
+.endm
+
 @ Stock setting read: IDs in our range answer from the effects table; every other ID is stock's.
 .global x100t_read_entry
 x100t_read_entry:
     push {r0-r3, r12, lr}
     bl fx_settings_tick
     pop {r0-r3, r12, lr}
-    sub r12, r0, #0x3e0
-    cmp r12, #8
-    bhs 1f
+    SLOT r0
+    cmp r12, #0xfe
+    moveq r0, #0            @ M49-M53: the recipe rows have no value
+    bxeq lr
+    cmp r12, #0xfd
+    bhs 1f                  @ pages and stock's IDs
     movw r3, #:lower16:x100t_fx_values
     movt r3, #:upper16:x100t_fx_values
     ldr r0, [r3, r12, lsl #2]
@@ -70,8 +89,11 @@ x100t_read_entry:
 @ Stock setting write and apply: the same range goes to the effects table.
 .global x100t_write_entry
 x100t_write_entry:
-    sub r12, r0, #0x3e0
-    cmp r12, #8
+    SLOT r0
+    cmp r12, #0xfe
+    moveq r0, #0            @ M49: RECIPES applies on OK (x100t_fx_commit), never through a write
+    bxeq lr
+    cmp r12, #0xfd
     bhs 1f
     push {lr}
     mov r0, r12
@@ -84,8 +106,11 @@ x100t_write_entry:
 
 .global x100t_apply_entry
 x100t_apply_entry:
-    sub r12, r0, #0x3e0
-    cmp r12, #8
+    SLOT r0
+    cmp r12, #0xfe
+    moveq r0, #0
+    bxeq lr
+    cmp r12, #0xfd
     bhs 1f
     push {lr}
     mov r0, r12
@@ -99,18 +124,19 @@ x100t_apply_entry:
 @ Stock's setting-to-child-key translation: the cursor and each row's value come from it.
 .global x100t_translate_entry
 x100t_translate_entry:
-    sub r12, r2, #0x3e0
-    cmp r12, #8
-    bhs 1f
+    SLOT r2
+    cmp r12, #0xfe
+    moveq r0, #0            @ M49: the RECIPES list opens on its first row
+    bxeq lr
+    @ M46: page settings translate as stock's MOVIE SET-UP page setting does (x100t_fx_page_translate).
+    cmp r12, #0xfd
+    beq x100t_fx_page_translate
+    bhi 1f
     movw r3, #:lower16:x100t_fx_values
     movt r3, #:upper16:x100t_fx_values
     ldr r0, [r3, r12, lsl #2]
     bx lr
 1:
-    @ M46: page settings (0x3f0-0x3f2) translate as stock's MOVIE SET-UP page setting does (x100t_fx_page_translate).
-    sub r12, r2, #0x3f0
-    cmp r12, #3
-    blo x100t_fx_page_translate
     .word STOCK_TRANSLATE_WORD
     b STOCK_TRANSLATE_BACK
 
@@ -181,7 +207,15 @@ x100t_commit_entry:
 .global x100t_ok_entry
 x100t_ok_entry:
     push {r4, lr}
-    bl x100t_fx_ok_opens
+    bl x100t_fx_ok_reset
+    cmp r0, #0
+    beq 1f
+@ M48: OK on FILM EFFECTS RESET opens stock's RESET confirmation and returns its result from the generic handler,
+@ whose every exit is `pop {r4, r5, fp, pc}` with no locals.
+    pop {r4, lr}
+    bl x100t_fx_reset_dialog
+    pop {r4, r5, fp, pc}
+1:  bl x100t_fx_ok_opens
     pop {r4, lr}
     cmp r0, #0
     movw r0, #0x11

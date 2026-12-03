@@ -10,6 +10,9 @@
 #include "x100t_fx_memory.h"
 #include "x100t_fx_settings.h"
 #include "x100t_clarity.h"
+#include "x100t_light_leaks.h"
+#include "x100t_film_borders.h"
+#include "x100t_date_stamp.h"
 
 #define START 0x1cb52f4u
 #define SUBMIT 0x1cb553cu
@@ -39,7 +42,14 @@ enum {
 #define CLOCK_SECONDS (*(volatile unsigned int *)0xd6ce34u)
 #define SEED_MODE_TICK 1u
 #define SEED_MODE_CLOCK 2u
-extern volatile unsigned int x100t_fx[FX_LOG + 4 * LOG_ROWS];
+/* M54: words 112-127 (FX_LEAK): the primary request's output words 0xa0-0xbc (112-119), the LIGHT LEAKS setting
+ * (120: leaks | color << 4 | expired << 8), then the pass's report (121-127). M55: the camera's settings write word
+ * 120 at every pass; a diagnostic override (bit 31, drive key LEAKS) is kept as it is and takes precedence. */
+#define LEAK_OVERRIDE 0x80000000u
+#define FX_LEAK (FX_LOG + 4 * LOG_ROWS)
+#define FX_LEAK_SETTING (FX_LEAK + 8)
+#define FX_LEAK_REPORT (FX_LEAK + 9)
+extern volatile unsigned int x100t_fx[FX_LEAK + 16];
 static struct { unsigned int start, end, tick, valid; } preview;
 
 void x70_grain_dcache_clean_invalidate_all(void);
@@ -60,8 +70,9 @@ static unsigned char *raise_request;
 #define LEASE_NONE 1u
 #define LEASE_STALE 2u
 #define LEASE_CONCURRENT 3u
-/* Tables persist between shots; only the working planes are leased. */
-struct x70_halo_tables x100t_halo_tables __attribute__((aligned(32)));
+/* Tables persist between shots; only the working planes are leased. M57: they live in the mod state region's
+ * zero-initialized area (.state_bss, memory_layout.STATE_BSS), not in the image. */
+struct x70_halo_tables x100t_halo_tables __attribute__((aligned(32), section(".state_bss")));
 static unsigned int halo_strength, halo_color;
 static struct fx_memory lease, held;
 static unsigned int leased;
@@ -285,6 +296,98 @@ static void grain(unsigned int view, unsigned int width, unsigned int height, un
 }
 
 /* Native menu values to engine values. */
+/* M54 LIGHT LEAKS (x100t_light_leaks.c). The plane is developed whole (4896 x 3264); the encoder keeps a centred
+ * window with the output's aspect (run m52-c-size2: an L 1:1 encode of the same plane), so leaks enter at that
+ * window's edges. Monochrome films get the light without its colour. */
+#define FILM_VALUE (*(volatile unsigned int *)0xca278cu)
+/* The centred window with the output's aspect (request + 0xa0, + 0xa4: output width and height, run m54-p-*), x even. */
+static void saved_window(unsigned int out_w, unsigned int out_h, unsigned int width, unsigned int height, int *x0, int *y0,
+                         int *x1, int *y1)
+{
+    *x0 = 0;
+    *y0 = 0;
+    *x1 = (int)width;
+    *y1 = (int)height;
+    if (!out_w || !out_h || out_w > 8192u || out_h > 8192u)
+        return;
+    if ((unsigned long long)out_w * height > (unsigned long long)out_h * width) {          /* wider: fewer rows */
+        unsigned int rows = (unsigned int)((unsigned long long)width * out_h / out_w);
+        *y0 = (int)((height - rows) / 2u);
+        *y1 = *y0 + (int)rows;
+    } else if ((unsigned long long)out_w * height < (unsigned long long)out_h * width) {   /* narrower: fewer columns */
+        unsigned int cols = (unsigned int)((unsigned long long)height * out_w / out_h) & ~1u;
+        *x0 = (int)(((width - cols) / 2u) & ~1u);
+        *x1 = *x0 + (int)cols;
+    }
+}
+
+/* M56 FILM BORDERS (x100t_film_borders.c), after the leaks: the frame takes no leak, grain, halation or clarity. Report:
+ * x100t_fx_manage words 58-61 (style drawn + 1, frame, framed shots, window). The frame number counts framed shots
+ * since power-on, 1-36. */
+extern volatile unsigned int x100t_fx_manage[128];
+static unsigned int framed;
+static void film_borders(unsigned int view, unsigned int pitch, unsigned char *request, unsigned int width, unsigned int height,
+                         struct x100t_border_setup *setup)
+{
+    setup->borders = x100t_fx_values[FX_BORDERS] < 2u ? x100t_fx_values[FX_BORDERS] : 0;
+    setup->style = x100t_fx_values[FX_BORDERS_STYLE] < 5u ? x100t_fx_values[FX_BORDERS_STYLE] : 0;
+    saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height,
+                 &setup->x0, &setup->y0, &setup->x1, &setup->y1);
+    x100t_fx_manage[58] = 0;
+    if (!setup->borders)
+        return;
+    setup->film = FILM_VALUE;
+    setup->frame = framed % 36u + 1u;
+    x100t_fx_manage[58] = x100t_film_borders_apply((unsigned char *)view, pitch, setup);
+    if (x100t_fx_manage[58])
+        ++framed;
+    x100t_fx_manage[59] = setup->frame;
+    x100t_fx_manage[60] = framed;
+    x100t_fx_manage[61] = (unsigned int)(setup->x1 - setup->x0) | (unsigned int)(setup->y1 - setup->y0) << 16;
+}
+
+/* M57 DATE STAMP (x100t_date_stamp.c), last before the encoder: over the picture, inside any frame, never on it. The
+ * date is stock's clock as the pass began (FX_CLOCK). Report: x100t_fx_stamp words 0-5 (x100t_date_stamp.h), 6 the
+ * clock read, 7 the passes that drew a stamp. */
+extern volatile unsigned int x100t_fx_stamp[8];
+static void date_stamp(unsigned int view, unsigned int pitch, const struct x100t_border_setup *frame)
+{
+    struct x100t_stamp_setup setup;
+    setup.stamp = x100t_fx_values[FX_STAMP];
+    x100t_fx_stamp[0] = 0;
+    if (setup.stamp != 1u)
+        return;
+    setup.style = x100t_fx_values[FX_STAMP_STYLE];
+    setup.format = x100t_fx_values[FX_STAMP_FORMAT];
+    setup.corner = x100t_fx_values[FX_STAMP_CORNER];
+    setup.seconds = x100t_fx[FX_CLOCK];
+    x100t_film_borders_clear(frame, &setup.x0, &setup.y0, &setup.x1, &setup.y1);
+    x100t_fx_stamp[6] = setup.seconds;
+    if (x100t_date_stamp_apply((unsigned char *)view, pitch, &setup, x100t_fx_stamp))
+        ++x100t_fx_stamp[7];
+}
+
+static int monochrome_film(unsigned int film)
+{
+    return film == 5u || (film >= 7u && film <= 10u) || (film >= 20u && film <= 23u);
+}
+static void light_leaks(unsigned int view, unsigned int width, unsigned int height, unsigned int pitch, unsigned int seed,
+                        unsigned char *request)
+{
+    unsigned int word = x100t_fx[FX_LEAK_SETTING], out_w = *(unsigned int *)(request + 0xa0), out_h = *(unsigned int *)(request + 0xa4);
+    struct x100t_leak_setup setup;
+    setup.leaks = word & 15u;
+    setup.color = (word >> 4) & 15u;
+    setup.expired = (word >> 8) & 1u;
+    x100t_fx[FX_LEAK_REPORT] = 0;
+    if (setup.leaks > 2u)
+        setup.leaks = 0;
+    if (!setup.leaks && !setup.expired)
+        return;
+    saved_window(out_w, out_h, width, height, &setup.x0, &setup.y0, &setup.x1, &setup.y1);
+    x100t_light_leaks_apply((unsigned char *)view, pitch, &setup, seed, monochrome_film(FILM_VALUE), &x100t_fx[FX_LEAK_REPORT]);
+}
+
 static void use_native_settings(void)
 {
     static const unsigned char strengths[3] = {0, 1, 3}, sizes[2] = {1, 2};
@@ -301,6 +404,10 @@ static void use_native_settings(void)
     x100t_fx[FX_HALO_COLOR] = colors[color < 3 ? color : 0];
     x100t_fx[FX_EFFECT] = x100t_fx_values[FX_CHROME_EFFECT] < 3 ? x100t_fx_values[FX_CHROME_EFFECT] : 0;
     x100t_fx[FX_BLUE] = x100t_fx_values[FX_CHROME_BLUE] < 3 ? x100t_fx_values[FX_CHROME_BLUE] : 0;
+    if (!(x100t_fx[FX_LEAK_SETTING] & LEAK_OVERRIDE))         /* M55: the native LIGHT LEAKS settings */
+        x100t_fx[FX_LEAK_SETTING] = (x100t_fx_values[FX_LEAKS] < 3 ? x100t_fx_values[FX_LEAKS] : 0) |
+            (x100t_fx_values[FX_LEAKS_COLOR] < 3 ? x100t_fx_values[FX_LEAKS_COLOR] : 0) << 4 |
+            (x100t_fx_values[FX_LEAKS_EXPIRED] < 2 ? x100t_fx_values[FX_LEAKS_EXPIRED] : 0) << 8;
 }
 
 void x100t_fx_begin(unsigned char *state)
@@ -352,6 +459,11 @@ void x100t_fx_begin(unsigned char *state)
             return;
         }
     }
+    {
+        unsigned int i;
+        for (i = 0; i < 8u; ++i)
+            x100t_fx[FX_LEAK + i] = *(unsigned int *)(request + 0xa0 + 4u * i);
+    }
     /* Taylor's rule: burst frames record without passes. */
     if (*(volatile unsigned int *)(0xca2704u + 0x0cu) == 1) {
         ++x100t_fx[FX_CONTINUOUS_SKIPS];
@@ -390,6 +502,12 @@ void x100t_fx_begin(unsigned char *state)
         grain(view, width, height, pitch, seed);
     }
     halation(view, width, height, pitch);
+    light_leaks(view, width, height, pitch, seed, request);     /* M54: after halation, so the glow is light on film */
+    if (x100t_fx[FX_NATIVE]) {
+        struct x100t_border_setup frame;
+        film_borders(view, pitch, request, width, height, &frame);    /* M56 */
+        date_stamp(view, pitch, &frame);                               /* M57: last before the encoder */
+    }
     maintain(cache);
     lease_finish();
     if (x100t_fx[FX_STRENGTH])

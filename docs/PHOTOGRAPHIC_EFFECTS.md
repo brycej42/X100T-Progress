@@ -1,18 +1,22 @@
 # Photographic effects: whose algorithm is which
 
-The FILM EFFECTS pages combine three kinds of work. This page keeps them apart. Measurements come from the emulated
-camera at M47 (`docs/reports/X100T_M47_IMAGE_QUALITY.md`). **None of this is a claim of equivalence with Fujifilm's or
+The FILM EFFECTS and CREATIVE EFFECTS pages combine three kinds of work. This page keeps them apart. Measurements
+come from the emulated camera at M47–M57 (`docs/reports/X100T_M47_IMAGE_QUALITY.md` and the later reports named
+below). **None of this is a claim of equivalence with Fujifilm's or
 FujiMod's output**, and nothing has run on a physical camera.
 
 | Layer | Owner | In this repository |
 |---|---|---|
-| **Feature definitions:** names, options and their order (STRENGTH OFF/WEAK/MEDIUM/STRONG/ULTRA, SIZE REALISTIC/MEDIUM/LARGE, CLARITY +5…−5) | FujiMod's manual (fujimod.com/docs/manual), read 2026-11-29 | followed; no FujiMod code is used |
+| **Feature definitions:** names, options and their order (STRENGTH OFF/WEAK/MEDIUM/STRONG/ULTRA, SIZE REALISTIC/MEDIUM/LARGE, CLARITY +5…−5), the recipe keys, and the documented behavior of LIGHT LEAKS, FILM BORDERS and DATE STAMP (what they do, styles, proportions, edge-print wording) | FujiMod's manual (fujimod.com/docs/manual) and its mod READMEs, read 2026-11-29 to 2026-12-03 | followed; no FujiMod code, tables, fonts or art are used |
 | **Effect engines:** grain, Color Chrome / FX Blue, halation (its highlight mask, surround logic, spreads, WARM and NEUTRAL colors, and the WEAK–STRONG gains) | Taylor Chapman | **not included**; built unchanged (DEPENDENCIES.md) |
 | **Our RED halation color:** a CineStill-inspired color set, added as a patch to Taylor's halation engine (`docs/reports/X100T_RED_HALATION.md`) | Bryce Joles | the patched engine is **not included**, because it contains Taylor's engine |
 | **Our extensions and integration:** halation SIZE, halation ULTRA, CLARITY, the processing order, memory use, menus, storage, recipes | Bryce Joles | `mod/x100t_still_effects.c`, `mod/x100t_clarity.c`, `mod/x100t_fx_settings.*`, `mod/x100t_fx_recipes.c`, `src/x100t_dev/fx_menu.py` |
+| **Our implementations of FujiMod's documented effects:** LIGHT LEAKS (with EXPIRED), FILM BORDERS, DATE STAMP, including every choice FujiMod's text leaves open | Bryce Joles | `mod/x100t_light_leaks.c`, `mod/x100t_film_borders.c`, `mod/x100t_date_stamp.c` |
 
 The manual names ULTRA and SIZE but does not define them, and it gives CLARITY's intent but not its method. **Our
-ULTRA, SIZE, CLARITY and RED are therefore original approximations, not FujiMod's algorithms.** We have not seen
+ULTRA, SIZE, CLARITY and RED are therefore original approximations, not FujiMod's algorithms.** LIGHT LEAKS, FILM
+BORDERS and DATE STAMP are defined in FujiMod's documentation; ours were written from that text alone, so they follow
+its description, not its code, and are not expected to match its pixels. We have not seen
 FujiMod's implementation of them, and our values should not be expected to match its output. RED is not a film match:
 its values were chosen by eye and by measurement on synthetic lights.
 
@@ -58,14 +62,59 @@ It acts on structure of roughly 16–100 px:
 - Chroma does not change.
 - At 0 it returns before touching the plane (bit-identical).
 
-It costs about 1.04 billion emulated instructions per shot, and 377,088 bytes taken from the same lease.
+It takes 377,088 bytes from the same lease. At M47 it cost about 1.04 billion emulated instructions per shot. M48
+restructured the same arithmetic to about 0.54 billion, and every JPEG and RAF stayed byte-identical
+(`docs/reports/X100T_M48_PERFORMANCE.md`).
+
+## LIGHT LEAKS and EXPIRED (ours, from FujiMod's description)
+
+Each shot gets its own plan from the pass seed: about one shot in six has no leak; SUBTLE draws one or two leaks,
+STRONG one to three. A leak is a soft glow entering at an edge or corner of the window the encoder keeps, falling off
+as smoothstep(1 − d²), colored from a hot core to a cooler fringe (WARM, RED or RAINBOW), and screened over the picture
+in YCbCr: Y += L(255 − Y)/255, with chroma moved toward the light by the same amount. White stays white and the light
+never darkens. EXPIRED gives every shot a slight random cast (at most 8 codes of Cb and Cr), lifts blacks by 3–14
+codes, and sets contrast to 232–252/256 and saturation to 80–94 %, through three 256-entry maps applied before the
+light.
+
+**Our choices where FujiMod's text is silent:** monochrome films get the light without its color; the plan's
+probabilities; the falloff and color ramps. OFF reads and writes nothing; the RAF is untouched. Native output equals
+the M54 test control pixel for pixel at the same seed (`docs/reports/X100T_M55_NATIVE_LIGHT_LEAKS.md`).
+
+## FILM BORDERS (ours, from FujiMod's proportions)
+
+FujiMod documents five styles with their proportions and edge printing: 35MM NEGATIVE, 35MM SLIDE, INSTANT,
+THIN BLACK and 35-TO-120. Ours draws them over the picture's own pixels, inside the window the encoder keeps, so every
+image size carries the frame and the JPEG keeps its dimensions. Only border pixels are written.
+
+**Our choices:** the edge print uses our own 5 × 7 dot font, the perforations are near black, and the frame number
+counts framed shots since power-on on a 36-frame roll. Without a known film, the edge reads FUJIFILM X100T. FujiMod's
+NEGATIVE row (a C-41 inversion) is not implemented. Geometry: `docs/reports/X100T_M56_FILM_BORDERS.md`.
+
+## DATE STAMP (ours, from FujiMod's rows)
+
+FujiMod documents the rows STAMP, STYLE (ORANGE LED, WHITE, YELLOW), FORMAT ('YY MM DD, DD MM 'YY, MM DD 'YY, TIME)
+and CORNER (bottom right or left). Ours draws its own seven-segment digits, procedurally, inside the picture area
+(which excludes any border), from stock's clock word (`0xd6ce34`, the date stock writes to EXIF) when the picture is
+developed. ORANGE LED adds a faint glow, at about 2.7 times the cost of a plain stamp.
+
+**Our choices:** digits 4 % of the window's shorter side tall and 5 % in from the edges; the colors; a clock outside
+2000–2099 draws nothing rather than a made-up date (`docs/reports/X100T_M57_DATE_STAMP.md`).
 
 ## Processing order (ours)
 
-The order is clarity → Color Chrome (with FX Blue) → grain → halation, at stock's begin seam, before the JPEG encoder.
-Clarity runs first, so grain is never sharpened and the halation glow is not treated as structure. This is our
-choice, not a statement about Fujifilm's or FujiMod's order. With every effect on, every stage ran, the lease peak
-stayed at 503,168 bytes, and the pass took 1.66 billion emulated instructions.
+The order is clarity → Color Chrome (with FX Blue) → grain → halation → LIGHT LEAKS → FILM BORDERS → DATE STAMP, at
+stock's begin seam, before the JPEG encoder. Clarity runs first, so grain is never sharpened and the halation glow is
+not treated as structure. The frame and the stamp come last, so they receive no grain, glow or leak. This is our
+choice, not a statement about Fujifilm's or FujiMod's order. With every effect on (including leaks, a 35-TO-120 frame
+and a TIME stamp), every stage ran and the pass took about 1.8 billion emulated instructions (M57).
+
+## Film simulations carried from the X100VI (ours)
+
+ETERNA, Bleach Bypass, Nostalgic Neg. and REALA ACE come from X100VI data. Since M52 they are carried relative to
+PROVIA, which removes the X100VI's own toe and sensor correction. The same transfer, applied to the five films both
+bodies share, reproduces X100T's own versions at mean ΔE76 2.3 against 7.6 for a direct copy (model), and 3.1–3.4
+against 7.8–9.0 in the emulator. They remain approximations: no X100T or X100VI photograph was compared
+(`docs/reports/X100T_M52_FILM_SIMULATION_ACCURACY.md`).
 
 ## Evidence images
 
@@ -77,6 +126,12 @@ stayed at 503,168 bytes, and the pass took 1.66 billion emulated instructions.
 | `images/m47-halation-page-lists.png`, `images/m47-clarity-row-list.png` | the native lists, in the manual's order |
 | `images/m47-pages-after-cold-boot.png` | the values shown after a cold boot |
 | `images/m47-shooting-menu-reset.png`, `images/m47-reset-menu.png` | stock's SHOOTING MENU RESET, with the effects kept |
+| `images/m48-reset.png` | FILM EFFECTS RESET |
+| `images/m52-films.png` | every native film on the camera-side scene, effects off |
+| `images/m55-light-leaks.png`, `images/m55-light-leaks-menu.png` | LIGHT LEAKS on the chart and the scene; its native page |
+| `images/m57-film-borders.png` | every border with a stamp, at several sizes and aspects |
+| `images/m57-date-stamp.png`, `images/m57-date-stamp-menu.png` | the stamp's styles, formats and corners; its native page |
+| `images/m57-combined-effects.png` | every effect together, and a recipe applied after a cold boot |
 
 The emulated still model uses X-E2 sensor data, so these images show what the effects change, not X100T color
 accuracy.

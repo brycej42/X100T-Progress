@@ -28,18 +28,23 @@ RESULTS, HALO, CLARITY = load('results.json'), load('halation.json'), load('clar
 # ---------------- storage contract ----------------
 def test_new_keys_extend_the_file_without_moving_old_ones():
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
-    order = re.search(r'enum fx_setting \{(.*?)FX_EFFECT_COUNT', header, re.S).group(1).split(',')
+    body = re.search(r'enum fx_setting \{(.*?)FX_EFFECT_COUNT', header, re.S).group(1)
+    order = re.sub(r'/\*.*?\*/', '', body, flags=re.S).split(',')      # M55 correction: comments are not keys
     names = [n.strip() for n in order if n.strip()]
-    assert names == ['FX_GRAIN_ROUGHNESS', 'FX_GRAIN_SIZE', 'FX_HALATION_STRENGTH', 'FX_HALATION_COLOR',
-                     'FX_CHROME_EFFECT', 'FX_CHROME_BLUE', 'FX_HALATION_SIZE', 'FX_CLARITY']
-    assert '#define LIMITS {3, 2, 5, 3, 3, 3, 3, 11}' in (DEV / 'mod/x100t_fx_settings.c').read_text()
+    # M55 correction: LIGHT LEAKS appends three keys after these eight, which keep their order and limits.
+    assert names[:8] == ['FX_GRAIN_ROUGHNESS', 'FX_GRAIN_SIZE', 'FX_HALATION_STRENGTH', 'FX_HALATION_COLOR',
+                         'FX_CHROME_EFFECT', 'FX_CHROME_BLUE', 'FX_HALATION_SIZE', 'FX_CLARITY']
+    assert names[8:11] == ['FX_LEAKS', 'FX_LEAKS_COLOR', 'FX_LEAKS_EXPIRED']
+    assert names[11:13] == ['FX_BORDERS', 'FX_BORDERS_STYLE']      # M56 correction: FILM BORDERS appends two more
+    assert names[13:] == ['FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER']   # M57 correction: DATE STAMP four
+    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M57 correction: one table, in the header
 
 
 def test_recipe_parser_knows_the_new_keys():
     source = (DEV / 'mod/x100t_fx_recipes.c').read_text()
     assert '{"Ultra", 4}' in source and '{"halation_size", spreads, FX_HALATION_SIZE}' in source
     assert 'candidate->values[FX_CLARITY] = (unsigned char)(number >= 0 ? number : 5 - number);' in source
-    assert '_Static_assert(sizeof(struct fx_recipe) == 38' in source
+    assert '_Static_assert(sizeof(struct fx_recipe) == 48' in source       # M55-M57 corrections: 38 + LIGHT LEAKS' three + FILM BORDERS' two + DATE STAMP's four, padded
 
 
 def test_halation_engine_sources_are_not_edited_for_size_or_ultra():
@@ -73,10 +78,11 @@ def test_halation_page_is_strength_color_size():
 
 def test_clarity_row_lists_the_manual_values_in_order():
     (_, _, items), = fx_menu.PAGES
-    assert items[-1][1] == 'CLARITY'
-    assert [label for _, label in items[-1][2]] == ['+5', '+4', '+3', '+2', '+1', '0', '-1', '-2', '-3', '-4', '-5']
-    assert dict(items[-1][2]) == {5: '+5', 4: '+4', 3: '+3', 2: '+2', 1: '+1', 0: '0', 6: '-1', 7: '-2', 8: '-3', 9: '-4', 10: '-5'}
-    assert custom_run.CLARITY_ROWS == {key: row for row, (key, _) in enumerate(items[-1][2])}
+    clarity, = [item for item in items if item[1] == 'CLARITY']       # M55 correction: LIGHT LEAKS now follows it
+    assert items.index(clarity) == custom_run.CLARITY_ROW
+    assert [label for _, label in clarity[2]] == ['+5', '+4', '+3', '+2', '+1', '0', '-1', '-2', '-3', '-4', '-5']
+    assert dict(clarity[2]) == {5: '+5', 4: '+4', 3: '+3', 2: '+2', 1: '+1', 0: '0', 6: '-1', 7: '-2', 8: '-3', 9: '-4', 10: '-5'}
+    assert custom_run.CLARITY_ROWS == {key: row for row, (key, _) in enumerate(clarity[2])}
 
 
 def test_every_value_label_is_measured():

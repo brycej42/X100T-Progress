@@ -1,0 +1,13 @@
+{
+ "features": {
+  "LIGHT LEAKS (incl. EXPIRED)": {
+   "limitations": "M54: an original engine (mod/x100t_light_leaks.c) after halation in the still pass, from FujiMod's documented behavior (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON); emulator-verified through a test control only (OFF identical, saved-window geometry, RAF unchanged, monochrome luminance-only); no native menu, settings, recipe or C1-C7 integration yet, so NOT IMPLEMENTED as a camera feature (X100T_M54_CREATIVE_EFFECTS.md)"
+  },
+  "FILM BORDERS": {
+   "limitations": "M54: FujiMod's definition recorded (BORDERS OFF/ON; STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; NEGATIVE OFF/ON); the plane is the full 4896x3264 and the encoder keeps a centred window (request +0xa0/+0xa4), established for a later pass; not started"
+  },
+  "DATE STAMP": {
+   "limitations": "M54: FujiMod's definition recorded (STAMP OFF/ON; STYLE ORANGE LED, WHITE, YELLOW; FORMAT 'YY MM DD, DD MM 'YY, MM DD 'YY, TIME; CORNER BOTTOM RIGHT, BOTTOM LEFT); stock clock word 0xd6ce34 (seconds since 2000) known; glyphs not chosen; not started"
+  }
+ }
+}

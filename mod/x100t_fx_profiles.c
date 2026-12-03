@@ -119,7 +119,7 @@ void x100t_fx_copy(int source, int target, int use_default)
         staged = 0;
         if (use_default) {
             set->present = 0;
-            for (i = 0; i < FX_EFFECT_COUNT; ++i)
+            for (i = 0; i < FX_FILE_VALUES; ++i)     /* M57: every stored value, known to this build or not */
                 set->values[i] = 0;
             ++x100t_fx_profile_counts[COUNT_SLOT_RESETS];
         } else {

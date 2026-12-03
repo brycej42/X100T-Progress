@@ -663,3 +663,106 @@ Baseline first: 1,446 passed, 0 failed, 0 skipped (270.29 s; reports/pytest-m25-
 **First final attempt:** 2 failed (tests pinned to pre-M47 behavior), kept in `reports/m47-prov/final-attempt1/`.
 
 **Final:** 2,392 passed, 0 failed, 0 skipped, exit 0, 510.36 s, run alone (`reports/m47-prov/final/`); 0 input mutations of 3,660; native exceptions: 79 handled code-buffer commits (M46's three innermost sites), 0 correction activations, 0 unexpected, 0 fatal; integrity verified.
+
+## Milestone 48 (2026-11-30)
+
+**Baseline:** 2,392 passed, 0 failed, 0 skipped (`reports/m48-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:**
+- `tests/test_m48_clarity_host.py` (44, bit-identical to sealed M47);
+- `tests/test_m48_settings.py` (43);
+- M46/M47/M38/parser suites (409 passed together).
+
+**Reset evidence:** `reports/m48_tools/reset_check.py`, 20/20 (`reports/m48-prov/reset.json`).
+
+**Final:** 2,479 passed, 0 failed, 0 skipped (`reports/m48-prov/final/`); 0 input mutations of 3,746; 78 handled access-violation reports at M47's three known sites; 0 correction activations; integrity OK.
+
+## Milestone 49 (2026-11-30)
+
+**Baseline:** 2,479 passed, 0 failed, 0 skipped (`reports/m49-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m49_library.py` (56); M46–M48 suites.
+
+**Library evidence:** `reports/m49_tools/library_check.py`, 33/33 (`reports/m49-prov/library.json`).
+
+**Final:** 2,535 passed, 0 failed, 0 skipped; 0 input mutations of 3,832; 79 handled Unicorn reports at the three known sites (exr2.py:779, exr2.py:853, harness_board.py:108); 0 correction activations; integrity OK
+
+## Milestone 50 (2026-12-01)
+
+**Baseline:** 2,535 passed, 0 failed, 0 skipped (`reports/m50-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m50_recipes.py`; M38 pin (M50 hunks), M46-M49 and the host parser suites.
+
+**Evidence:** `reports/m50_tools/check.py`, 57/57 (`reports/m50-prov/m50.json`).
+
+**Final:** 2,607 passed, 0 failed, 0 skipped; 0 input mutations of 3,951; 79 handled Unicorn reports at the three known sites (exr2.py:779, exr2.py:853, harness_board.py:108); 0 correction activations; integrity OK
+
+## Milestone 51 (2026-12-01)
+
+**Baseline:** 2,607 passed, 0 failed, 0 skipped (`reports/m51-prov/attempts/baseline-attempt1/`); 79 handled reports; 0 activations. One input mutation, our own evidence file written mid-run.
+
+**Focused:** `tests/test_m51_memory.py`; M38 pin, M48-M50 suites.
+
+**Evidence:** `reports/m51_tools/check.py`, 33/33 (`reports/m51-prov/m51.json`).
+
+**Final:** 2,653 passed, 0 failed, 0 skipped (`reports/m51-prov/final/`); 0 input mutations of 4,018; 79 handled Unicorn reports at the baseline sites (0 fatal); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 52 (2026-12-01)
+
+**Baseline:** 2,653 passed, 0 failed, 0 skipped (`reports/m52-prov/baseline/`); 0 input mutations; 79 handled reports; 0 activations.
+
+**Focused:** `tests/test_m52_films.py`; the M12 pin and ABI harness (M52 corrections), M38 pin, M51 memory.
+
+**Evidence:** `reports/m52_tools/check.py`, 58/58 (`reports/m52-prov/m52.json`).
+
+**Final:** 2,720 passed, 0 failed, 0 skipped (`reports/m52-prov/final/`); 0 input mutations of 4,161; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 53 (2026-12-01)
+
+**Baseline:** 2,720 passed, 0 failed, 0 skipped (`reports/m53-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m53_recipes.py`; M37 pin (M53 hunks), M51 memory (M53 correction), M50 recipes, host parser.
+
+**Evidence:** `reports/m53_tools/check.py`, 21/21 (`reports/m53-prov/m53.json`).
+
+**Final:** 2,748 passed, 0 failed, 0 skipped (`reports/m53-prov/final/`); 0 input mutations of 4,290; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 54 (2026-12-02)
+
+**Baseline:** 2,748 passed, 0 failed, 0 skipped (`reports/m54-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m54_leaks.py` (engine on the host with sanitizers, recorded evidence), M53, M51, M38 and parser suites.
+
+**Evidence:** `reports/m54_tools/check.py`, 18/18 (`reports/m54-prov/m54.json`).
+
+**Final:** 2,779 passed, 0 failed, 0 skipped (`reports/m54-prov/final/`); 0 input mutations of 4,368; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 55 (2026-12-02)
+
+**Baseline:** 2,779 passed, 0 failed, 0 skipped (`reports/m55-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m55_leaks.py` (the parser with sanitizers, settings, menu, memory, evidence); M37 pin (M55 hunks), M51, M53 and M54 suites.
+
+**Evidence:** `reports/m55_tools/check.py`, 33/33 (`reports/m55-prov/m55.json`).
+
+**Final:** 2,845 passed, 0 failed, 0 skipped (`reports/m55-prov/final/`); 0 input mutations of 4,489; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 56 (2026-12-02)
+
+**Baseline:** 2,845 passed, 0 failed, 0 skipped (`reports/m56-prov/baseline/`); 0 input mutations; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m56_borders.py` (engine at full size with sanitizers, parser, settings, menu, evidence); M37 pin (M56 hunks); eight corrected pins.
+
+**Evidence:** `reports/m56_tools/check.py`, 41/41 (`reports/m56-prov/m56.json`).
+
+**Final:** 2,939 passed, 0 failed, 0 skipped (`reports/m56-prov/final/`); 0 input mutations of 4,675; 78 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files).
+
+## Milestone 57 (2026-12-03)
+
+**Baseline:** 2,939 passed, 0 failed, 0 skipped (`reports/m57-prov/baseline/`); 0 input mutations of 4,694; 79 handled reports; 0 activations.
+
+**Focused:** `tests/test_m57_settings.py` (43 host state-machine tests: migration, damage, future formats, failed writes, power cuts), `tests/test_m57_stamp.py` (engine with sanitizers, recorded evidence, inventory, memory budget); M37 pin (M57 hunks); thirteen corrected pins.
+
+**Evidence:** `reports/m57_tools/check.py`, 83/83 (`reports/m57-prov/m57.json`).
+
+**Final:** 3,146 passed, 0 failed, 0 skipped (`reports/m57-prov/final/`); 0 input mutations of 4,898; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files). A first final run (1 stale format 2 pin) is kept in `reports/m57-prov/attempts/final-run1/`.

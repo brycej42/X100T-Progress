@@ -1,0 +1,10 @@
+{
+ "features": {
+  "FILM SIMULATION (refined and added films)": {
+   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated; M52: ETERNA, Bleach Bypass, Nostalgic Neg. and REALA ACE carried from X100VI relative to PROVIA (film_transfer.py), removing X100VI's toe and sensor correction; the method reproduces X100T's own five shared stock films (model mean dE76 2.3 vs 7.6 direct; emulator Velvia 3.4 vs 7.8, Classic Chrome 3.1 vs 9.0); still original approximations, no X100T or X100VI photograph compared; stock films pixel-identical (X100T_M52_FILM_SIMULATION_ACCURACY.md)"
+  },
+  "Card films (films on SD card)": {
+   "limitations": "M50: base-only card films (200 classic-chrome, 201 pro-neg-hi, 203 eterna, 204 classic-neg) are pixel-identical to their base on the camera-side scene; M49's 'renders as PROVIA' was the bounded chart, written after film processing; M52: bases eterna and classic-neg still equal their films after the change; malformed and unknown-base files refused in every picker"
+  }
+ }
+}

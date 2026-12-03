@@ -1,0 +1,10 @@
+{
+ "features": {
+  "HALATION (STRENGTH, COLOR)": {
+   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified; M51: the mod image (code, constants and zero-initialized tables) is 299,428 of 327,680 bytes (headroom 28,252), checked at build and install by memory_layout.py; upstream's 0x2488000 spill range UNKNOWN for hardware, emulator experiment only"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified; M51: management code compiled for size (-Os), same files and behavior"
+  }
+ }
+}

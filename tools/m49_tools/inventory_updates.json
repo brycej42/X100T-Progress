@@ -1,0 +1,18 @@
+{
+ "features": {
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49): stock choice list of the card's recipes; OK applies one",
+   "implementation": "ours: C1-C7 native (emulator, SETTINGS.JSN assignments); M49 native library of the card's FUJIMOD/RECIPES files (mod/x100t_fx_recipes.c, x100t_fx_directory.c); 255-recipe library, editor and exchange on the host (recipe_library.py, recipe_browser.py, card_exchange.py)",
+   "image_output": "M49: recipe-applied charts pixel-identical to the same settings chosen by hand (stock, added and card film, every effect), RAW+JPEG JPEG and CFA identical; restart keeps them (reports/m49-prov/library.json)",
+   "limitations": "native: at most 32 recipes, the first by file name; a file that fails, names a card film that did not load or carries keys this body does not apply is left out (counted); no native create, edit, duplicate, delete, favorite assignment, naming, import or export (the card is written by the host tools; favorites stay SETTINGS.JSN's c1-c7); host: 255 recipes; hardware not verified"
+  },
+  "Recipe browsing: BY NAME, BY FILM SIMULATION, BY AUTHOR, ANY COLOR, ANY MONOCHROME, USES CUSTOM FILM, HIDDEN": {
+   "status": "EMULATOR PARTIAL",
+   "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49)",
+   "limitations": "M49 native: one list in file-name order showing each recipe's name and its favorite slot; the filters (film, author, color/monochrome, custom film, hidden) remain host only (recipe_browser.py)"
+  },
+  "RECIPE IN EXIF": {
+   "limitations": "M49: capture-time header observed read only: the camera assembles the whole JPEG (SOI, 65,468-byte APP1 with MakerNote, APP2, stream) contiguously in DRAM (0x1f049ac0 JPEG, 0x1edef7c0 RAW+JPEG); header routines in the still overlay (0x1ca36d0 tag set; writers 0x1cae25c, 0x1cac9ec, 0x1cac928, 0x1ca2c0c through copy 0x9c2f44). The buffer's allocation and capacity are not identified, so growing APP1 would move the stream into unverified memory: in-camera writing stays blocked (X100T_M49_RECIPE_EXIF.md). Host transformation unchanged"
+  }
+ }
+}

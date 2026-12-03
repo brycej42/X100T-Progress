@@ -1,0 +1,14 @@
+{
+ "features": {
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49: apply); SAVE CURRENT SETTINGS (M50: a new RECnnnnn.JSN from the live settings); FAVORITE RECIPES (M50: C1-C7 assign, replace, remove)",
+   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified"
+  },
+  "Card films (films on SD card)": {
+   "limitations": "M50: base-only card films (200 classic-chrome, 201 pro-neg-hi, 203 eterna, 204 classic-neg) are pixel-identical to their base on the camera-side scene; M49's 'renders as PROVIA' was the bounded chart, written after film processing"
+  },
+  "RECIPE IN EXIF": {
+   "limitations": "M50: capture header built by 0x1cb58b8 (called from 0x1caf794 with a context whose word 0 is the destination): SOI, APP1, IFDs (0x750 bytes here) at the destination, the length stored, then the thumbnail and stream placed after the measured header; APP1 is a fixed 65,468 bytes (thumbnail reserve plus ~56 KB unreferenced, of unknown purpose); destination supplied by the JPEG request, its allocation and capacity not identified: in-camera writing stays blocked (X100T_M50_CAPTURE_METADATA.md). Host transformation unchanged"
+  }
+ }
+}

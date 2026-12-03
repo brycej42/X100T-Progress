@@ -1,0 +1,14 @@
+{
+ "features": {
+  "LIGHT LEAKS (incl. EXPIRED)": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M55: native FILM EFFECTS > LIGHT LEAKS page (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON; defaults OFF, WARM, OFF), persisted values 8-10 (settings 0x3f8-0x3fa), FujiMod recipe keys light_leaks, light_leaks_color, light_leaks_expired, C1-C7, FILM EFFECTS RESET, restart; emulator-verified (X100T_M55_NATIVE_LIGHT_LEAKS.md). Algorithm: original approximation of FujiMod's documented behavior, not an exact match; monochrome leaks are brightness-only by our choice; hardware not verified"
+  },
+  "FILM BORDERS": {
+   "limitations": "M55: deferred to M56 (definitions and saved-window geometry recorded in M54; X100T_M55_FILM_BORDERS.md); not started"
+  },
+  "DATE STAMP": {
+   "limitations": "M55: deferred (definitions recorded in M54); not started"
+  }
+ }
+}

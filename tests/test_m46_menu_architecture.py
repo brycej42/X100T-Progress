@@ -57,7 +57,11 @@ def test_movie_setup_is_the_page_template(image):
 
 
 def test_page_settings_are_outside_the_effect_values():
-    assert all(s >= fx_menu.FIRST_SETTING + 8 for s in fx_menu.PAGE_SETTINGS) and len(set(fx_menu.PAGE_SETTINGS)) == 3
+    # M55 correction: four pages, and effect values are now 0x3e0-0x3e7 and 0x3f8-0x3fa (LIGHT LEAKS); no page setting is one.
+    # M56 correction: six pages (CREATIVE EFFECTS, FILM BORDERS); effect values reach 0x3fc (FILM BORDERS).
+    # M57 correction: seven pages (+ DATE STAMP); DATE STAMP's values are 0x3ec-0x3ef.
+    effects = set(range(fx_menu.FIRST_SETTING, fx_menu.FIRST_SETTING + 8)) | set(range(0x3f8, 0x3fd)) | set(range(0x3ec, 0x3f0))
+    assert not effects & set(fx_menu.PAGE_SETTINGS) and len(set(fx_menu.PAGE_SETTINGS)) == 7
 
 
 # ---------------- tab 6 icons: stock artwork only ----------------
@@ -76,7 +80,7 @@ def test_sixth_tab_icon_is_the_fifth_with_stock_digit_six(key):
 def test_film_effects_page_holds_the_requested_controls_and_no_recipes():
     (label, icon, items), = fx_menu.PAGES
     assert label == 'FILM EFFECTS' and icon == 'grain'
-    assert [item[0] if not isinstance(item[0], int) else item[1] for item in items] == ['GRAIN EFFECT', 'HALATION EFFECT', 'COLOR CHROME EFFECT', 'COLOR CHROME FX BLUE', 'CLARITY']   # M47: CLARITY
+    assert [item[0] if not isinstance(item[0], int) else item[1] for item in items] == ['GRAIN EFFECT', 'HALATION EFFECT', 'COLOR CHROME EFFECT', 'COLOR CHROME FX BLUE', 'CLARITY', 'LIGHT LEAKS']   # M47: CLARITY; M55 correction: LIGHT LEAKS
     grain, halation = (dict((row[1], row[2]) for row in group[1]) for group in items[:2])
     assert grain == {'ROUGHNESS': ('OFF', 'WEAK', 'STRONG'), 'SIZE': ('SMALL', 'LARGE')}
     assert halation['STRENGTH'] == ('OFF', 'WEAK', 'MEDIUM', 'STRONG', 'ULTRA')   # M47: ULTRA

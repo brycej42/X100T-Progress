@@ -27,7 +27,10 @@ def built():
 
 @pytest.fixture(scope='module')
 def eterna():
-    return json.loads(GENERATED.read_text())['profiles'][0]
+    # M52 correction: the profile the build actually used (film_processing_mod.recipes_source); since M52 ETERNA is carried
+    # relative to PROVIA (film_transfer.py), so it no longer equals the generated X100VI row. Same checks, same build.
+    from x100t_dev import film_processing_mod
+    return film_processing_mod.recipes_source()[1][0]
 
 
 def make_harness(state=None):

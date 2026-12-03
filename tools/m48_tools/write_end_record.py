@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""M48: write records/m48-end (integrity snapshot). Refuses to overwrite an existing record directory.
+
+Hashes (raw bytes): every top-level *.md report and standing doc; every reports/m*_tools/*.py; reports/m48-prov
+recursively (M48 evidence, images and logs); tests/test_m42_*.py to tests/test_m48_*.py, tests/host and conftest; the host modules hide_films_page, recipe_exif, recipe_editor,
+still_effects, card_exchange, recipe_library, recipe_browser, host_grain, emulator_identity, launch, custom_run,
+film_surfaces, nested_menu_run and the package __init__; shims/sitecustomize.py and x100t-run.sh; the mod files; and the
+launch records in reports/launch-log; the m48-* runs in reports/custom-run (run.json, JPEGs, RAFs, screenshots); the effect sources as built (adapted/taylor,
+adapted/x100t/halation); the inventory updates; the mod sources (settings, entry, still effects, clarity) and fx_value_extents.json. Verifies the firmware and the approved emulator's complete SHA-256 before writing.
+Reads Jake's checkout with read-only git commands only (no optional locks). Offline."""
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+DEV = Path(__file__).resolve().parents[2]
+OUT = DEV / 'records/m48-end'
+JAKE = Path(r'<PRIVATE_CHECKOUT>')
+FIRMWARE = DEV.parents[1] / 'firmware/x100t/1.11/original/FPUPDATE.DAT'
+FIRMWARE_SHA = '8c84b29e3b9b4b7385653e66c7027707995826ddf29a7e80232302de60f3dd3d'
+MODULES = ('__init__.py', 'hide_films_page.py', 'recipe_exif.py', 'recipe_editor.py', 'still_effects.py', 'card_exchange.py',
+           'recipe_library.py', 'recipe_browser.py', 'host_grain.py', 'emulator_identity.py', 'launch.py', 'custom_run.py',
+           'film_surfaces.py', 'nested_menu_run.py', 'code_buffer_commit.py', 'film_menu.py', 'test_chart.py', 'fx_menu.py', 'chart_route.py', 'two_boot.py', 'power_cycle.py')
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def git(*args):
+    return subprocess.run(['git', '--no-optional-locks', '-C', str(JAKE), *args], capture_output=True, text=True,
+                          check=True).stdout
+
+
+def main():
+    if OUT.exists():
+        raise SystemExit('refusing to overwrite %s' % OUT)
+    if FIRMWARE.stat().st_size != 53086984 or sha(FIRMWARE) != FIRMWARE_SHA:
+        raise SystemExit('firmware does not verify')
+    sys.path.insert(0, str(DEV / 'src'))
+    from x100t_dev import emulator_identity
+    emulator = emulator_identity.select()
+    files = sorted(DEV.glob('*.md'))
+    files += sorted(p for p in (DEV / 'reports').glob('m*_tools/*.py'))
+    files += sorted(p for p in (DEV / 'reports/m48-prov').rglob('*') if p.is_file())
+    files += sorted((DEV / 'tests').glob('test_m4[2345678]_*.py')) + [DEV / 'tests/conftest.py']
+    files += [DEV / 'src/x100t_dev' / n for n in MODULES]
+    files += [DEV / 'shims/sitecustomize.py', DEV / 'x100t-run.sh']
+    files += [DEV / 'mod' / n for n in ('x100t_fx_recipes.c', 'x100t_fx_profiles.c', 'x100t_fx_settings.h')]
+    runs = DEV / 'reports/custom-run'
+    files += sorted(p for p in runs.glob('m48-*') if p.is_file())
+    files += sorted(runs.glob('m48-*/run.json')) + sorted(runs.glob('m48-*/*.JPG')) + sorted(runs.glob('m48-*/*.RAF'))
+    files += sorted(runs.glob('m48-*/*.png'))
+    files += sorted(p for d in ('adapted/taylor', 'adapted/x100t/halation') for p in (DEV / d).rglob('*') if p.is_file())
+    files += [DEV / 'reports/m48_tools/inventory_updates.json', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_clarity.h', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_fx_settings.c',
+              DEV / 'mod/x100t_still_entry.S', DEV / 'src/x100t_dev/fx_value_extents.json']
+    files += sorted((DEV / 'reports/launch-log').glob('*.json'))
+    files += sorted((DEV / 'tests/host').glob('*.c')) + [DEV / 'reports/m48_tools/peek-reset.json']
+    OUT.mkdir(parents=True)
+    lines = ['%s *./%s' % (sha(p), p.relative_to(DEV).as_posix()) for p in files]
+    (OUT / 'sources.sha256').write_bytes(('\n'.join(lines) + '\n').encode())
+    (OUT / 'firmware.sha256').write_bytes(('%s  x100t-111 source update (53086984 bytes) -- VERIFIED fail-closed\n' % FIRMWARE_SHA).encode())
+    (OUT / 'emulator.sha256').write_bytes(('%s  %s (%d bytes) -- approved fork, verified\n' % (
+        emulator['sha256'], Path(emulator['path']).relative_to(DEV).as_posix(), emulator['size'])).encode())
+    (OUT / 'status.txt').write_bytes(git('status', '--porcelain').encode())
+    (OUT / 'state.txt').write_bytes(('jake-checkout HEAD %s\njake-checkout origin/main %s\n'
+                                   % (git('rev-parse', 'HEAD').strip(), git('rev-parse', 'origin/main').strip())).encode())
+    (OUT / 'submodules.txt').write_bytes(git('submodule', 'status').encode())
+    import capstone
+    import pytest
+    (OUT / 'tools.txt').write_bytes(('Python %s\ncapstone %s\npytest %s\n'
+                                   % (sys.version.split()[0], capstone.__version__, pytest.__version__)).encode())
+    print(len(lines), 'files hashed into', OUT)
+
+
+if __name__ == '__main__':
+    main()

@@ -47,6 +47,13 @@ EFFECTS = {
     'color_chrome_effect': ('Off', 'Weak', 'Strong'), 'color_chrome_fx_blue': ('Off', 'Weak', 'Strong'),
     'halation_size': ('Realistic', 'Medium', 'Large'),     # M47; absent means Realistic, as every earlier recipe rendered
     'clarity': tuple(range(-5, 6)),                         # M47: the schema's integer; absent means 0 (skipped)
+    # M55 LIGHT LEAKS, FujiMod's lower-case schema enums; absent means off, warm, off
+    'light_leaks': ('off', 'subtle', 'strong'), 'light_leaks_color': ('warm', 'red', 'rainbow'), 'light_leaks_expired': ('off', 'on'),
+    # M56 FILM BORDERS, FujiMod's schema enums; absent means off, negative
+    'film_borders': ('off', 'on'), 'film_borders_style': ('negative', 'slide', 'instant', 'thin', 'conversion'),
+    # M57 DATE STAMP, FujiMod's schema enums; absent means off, orange, year_month_day, right
+    'date_stamp': ('off', 'on'), 'date_stamp_style': ('orange', 'white', 'yellow'),
+    'date_stamp_format': ('year_month_day', 'day_month_year', 'month_day_year', 'time'), 'date_stamp_corner': ('right', 'left'),
 }
 TONE_KEYS = ('highlight', 'shadow', 'color', 'sharpness', 'high_iso_nr')     # integers -2..+2
 TEXT_LIMITS = {'name': 63, 'author': 127, 'description': 511}

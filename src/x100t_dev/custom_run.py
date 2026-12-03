@@ -21,9 +21,29 @@ ROWS_PER_TAB = 7
 # M46: the effects are on SHOOTING 6 (column row 5), row 35, the FILM EFFECTS page: GRAIN EFFECT, HALATION EFFECT,
 # COLOR CHROME EFFECT, COLOR CHROME FX BLUE. Lists show values in display order; COLOR shows WARM, NEUTRAL, RED.
 EFFECTS_TAB, FILM_EFFECTS_ROW = 5, 35
+RECIPES_ROW = 36                # M49: the RECIPES row after FILM EFFECTS, while the card has a recipe
+SAVE_ROW = 37                   # M50: SAVE CURRENT SETTINGS after RECIPES (row 36 while the card has no recipe)
+DUPLICATE_ROW, DELETE_ROW = 39, 40   # M53: after FAVORITE RECIPES (38), listed while the card has a recipe
 GRAIN_PAGE, HALATION_PAGE, CHROME_ROW, BLUE_ROW = 0, 1, 2, 3
 COLOR_ROWS = {0: 0, 2: 1, 1: 2}     # stored halation color -> list row
 CLARITY_ROW = 4
+LEAKS_PAGE, PAGE_RESET_ROW = 5, 6     # M55: LIGHT LEAKS before FILM EFFECTS RESET
+# M56: CREATIVE EFFECTS is SHOOTING MENU 6's last row: 41 with a recipe library (after DELETE RECIPE), 38 without.
+CREATIVE_ROW, CREATIVE_ROW_NO_LIBRARY = 41, 38
+
+
+def borders(on, style, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > FILM BORDERS: BORDERS and STYLE by native keys, then out of the menu."""
+    return tab(EFFECTS_TAB, row) + [OK, 'ROW0', OK] + choose(0, on) + choose(1, style) + [BACK, BACK, 'EXIT']
+
+
+STAMP_PAGE = 1      # M57: CREATIVE EFFECTS > DATE STAMP, after FILM BORDERS
+
+
+def stamp(on, style=0, format=0, corner=0, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > DATE STAMP: STAMP, STYLE, FORMAT and CORNER by native keys, then out of the menu."""
+    return (tab(EFFECTS_TAB, row) + [OK, f'ROW{STAMP_PAGE}', OK] + choose(0, on) + choose(1, style) + choose(2, format) +
+            choose(3, corner) + [BACK, BACK, 'EXIT'])
 CLARITY_ROWS = {5: 0, 4: 1, 3: 2, 2: 3, 1: 4, 0: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10}   # stored clarity -> list row (+5 first)
 CUSTOM_TAB, SELECT_ROW, EDIT_ROW = 2, 15, 16
 # Slot: film value and six effect values. C2 is RED on ACROS; C5 is all effects Off.
@@ -52,7 +72,10 @@ def effects(values):
     keys = tab(EFFECTS_TAB, FILM_EFFECTS_ROW) + [OK]
     keys += [f'ROW{GRAIN_PAGE}', OK] + choose(0, values[0]) + choose(1, values[1]) + [BACK]
     keys += [f'ROW{HALATION_PAGE}', OK] + choose(0, values[2]) + choose(1, COLOR_ROWS[values[3]]) + choose(2, size) + [BACK]
-    keys += choose(CHROME_ROW, values[4]) + choose(BLUE_ROW, values[5]) + choose(CLARITY_ROW, CLARITY_ROWS[clarity]) + [BACK, 'EXIT']   # leave on the SHOOTING list, so stock reopens there
+    keys += choose(CHROME_ROW, values[4]) + choose(BLUE_ROW, values[5]) + choose(CLARITY_ROW, CLARITY_ROWS[clarity])
+    if len(values) > 8:         # M55: LEAKS, COLOR, EXPIRED; callers with eight values drive exactly what they did
+        keys += [f'ROW{LEAKS_PAGE}', OK] + choose(0, values[8]) + choose(1, values[9]) + choose(2, values[10]) + [BACK]
+    keys += [BACK, 'EXIT']   # leave on the SHOOTING list, so stock reopens there
     return keys
 
 
@@ -74,14 +97,15 @@ def build_slot(slot):
     return [f'FILM{film}'] + effects(values) + save(slot)
 
 
-def records(medium, geometry):
-    """Sectors holding version 2 records, by generation, and the file entries."""
+def records(medium, geometry, magic=b'FXST'):
+    """Sectors holding settings records of one format (M57 FXST in FXSETS.BIN/.ALT; FXS2 for the M45-M56 EFFECTS
+    files), by generation, and every settings file's directory entry."""
     found, entries = {}, {}
     for sector in range(geometry['data_start'], geometry['data_start'] + 65536):
         block = bytes(medium.sector(sector))
-        if block[:4] == b'FXS2':
+        if block[:4] == magic:
             found[struct.unpack_from('<I', block, 8)[0]] = sector
-        for name in (b'EFFECTS BIN', b'EFFECTS ALT'):
+        for name in (b'FXSETS  BIN', b'FXSETS  ALT', b'EFFECTS BIN', b'EFFECTS ALT'):
             at = block.find(name)
             if at >= 0:
                 entries[name] = sector, at

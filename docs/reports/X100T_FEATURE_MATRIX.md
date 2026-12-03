@@ -229,3 +229,113 @@ Blockers: halation and Color Chrome not yet validated per size; no mid-tone test
 - **Grain TEXTURE:** BLOCKED (no documented options).
 - **Halation size in recipes and EXIF:** EMULATOR PARTIAL (EXIF outstanding).
 - **Grain:** EMULATOR PARTIAL (TEXTURE).
+
+## Update 2026-11-30, milestone 48
+
+**Authoritative inventory:** `reports/m48-prov/feature_inventory.generated.json`, 65 entries:
+- 8 EMULATOR VERIFIED;
+- 6 EMULATOR PARTIAL;
+- 4 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+Changes:
+- **Clarity:** EMULATOR VERIFIED, now about half the cost.
+- **NOISE REDUCTION modes:** BLOCKED (the emulator models no NR pixels).
+- **RECIPE IN EXIF:** HOST ONLY; in-camera blocked.
+- **Extended tone:** NOT IMPLEMENTED.
+- **FILM EFFECTS RESET:** emulator-verified, as part of the native effects menu.
+
+## Update 2026-11-30, milestone 49
+
+**Authoritative inventory:** `reports/m49-prov/feature_inventory.generated.json`, 65 entries:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+Changes:
+- **Recipe browsing:** EMULATOR PARTIAL (a native list by file name; the filters stay host only).
+- **Recipe library:** EMULATOR PARTIAL (native browse and apply of 32; editing on the host).
+- **RECIPE IN EXIF:** HOST ONLY; in-camera blocked, with the builder's location and layout recorded.
+
+## Update 2026-12-01, milestone 50
+
+**Authoritative inventory:** `reports/m50-prov/feature_inventory.generated.json`, 65 entries, classes unchanged:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+Notes:
+- **Recipe library:** native save and favorites added; editing, naming, import and export stay on the host.
+- **Card films:** base-only films verified on the scene.
+- **RECIPE IN EXIF:** construction order recorded.
+
+## Update 2026-12-01, milestone 51
+
+**Authoritative inventory:** `reports/m51-prov/feature_inventory.generated.json`, 65 entries, classes unchanged:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+**Notes:** halation (the memory layout and headroom) and the recipe library (size-optimized code).
+
+## Update 2026-12-01, milestone 52
+
+**Authoritative inventory:** `reports/m52-prov/feature_inventory.generated.json`, 65 entries, classes unchanged:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+**Notes:** FILM SIMULATION (four films carried relative to PROVIA; still approximations) and card films. Per-film accuracy: `reports/m52-prov/film-inventory.json`.
+
+## Update 2026-12-01, milestone 53
+
+**Authoritative inventory:** `reports/m53-prov/feature_inventory.generated.json`, 65 entries, classes unchanged:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+**Recipe library:** stays EMULATOR PARTIAL; native duplicate and delete added; naming and editing absent.
+
+## Update 2026-12-02, milestone 54
+
+**Authoritative inventory:** `reports/m54-prov/feature_inventory.generated.json`, 65 entries, classes unchanged:
+- 8 EMULATOR VERIFIED;
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 32 NOT IMPLEMENTED.
+
+**Notes:** LIGHT LEAKS has its engine but no native control yet; FILM BORDERS and DATE STAMP definitions recorded.
+
+## Update 2026-12-02, milestone 55
+
+**Authoritative inventory:** `reports/m55-prov/feature_inventory.generated.json`, 65 entries:
+- 9 EMULATOR VERIFIED (LIGHT LEAKS added);
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 31 NOT IMPLEMENTED.
+
+**LIGHT LEAKS:** an original approximation of FujiMod's behavior; not hardware verified.
+
+## Update 2026-12-02, milestone 56
+
+**Authoritative inventory:** `reports/m56-prov/feature_inventory.generated.json`, 65 entries:
+- 10 EMULATOR VERIFIED (FILM BORDERS added);
+- 7 EMULATOR PARTIAL;
+- 3 HOST ONLY;
+- 15 BLOCKED;
+- 30 NOT IMPLEMENTED.
+
+**Notes:** FILM BORDERS is an original implementation without NEGATIVE; DATE STAMP is blocked by settings capacity.

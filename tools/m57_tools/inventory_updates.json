@@ -1,0 +1,27 @@
+{
+ "features": {
+  "DATE STAMP": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M57: native SHOOTING MENU 6 > CREATIVE EFFECTS > DATE STAMP (STAMP OFF/ON, STYLE ORANGE LED/WHITE/YELLOW, FORMAT 'YY MM DD/DD MM 'YY/MM DD 'YY/TIME, CORNER BOTTOM RIGHT/LEFT; defaults OFF, ORANGE LED, 'YY MM DD, BOTTOM RIGHT), values 13-16 (settings 0x3ec-0x3ef) in settings format 3, FujiMod recipe keys date_stamp, _style, _format, _corner, SAVE, C1-C7, FILM EFFECTS RESET, cold boot (X100T_M57_DATE_STAMP.md). Original implementation (own seven-segment digits, own colours and proportions), not an exact match of FujiMod's rendering. Clock: stock's word 0xd6ce34, the same date stock writes to EXIF; no stock 'clock not set' flag identified, so an unset clock stamps what EXIF records; years outside 2000-2099 draw nothing (host only: the emulated RTC stops at 2050). The RAF's embedded preview shows the stamp (stock's downscale); the CFA is untouched. ORANGE LED costs about 60 M emulated board instructions per shot (glow). Hardware not verified",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: 83 of 83 M57 evidence checks (reports/m57-prov/m57.json), host tests test_m57_stamp.py",
+    "completeness": "all four FujiMod rows and every choice; recipe keys; no rows missing",
+    "algorithm_equivalence": "not claimed: FujiMod's renderer was not read; layout, glyphs and colours are our own",
+    "accuracy": "date and time equal the JPEG's EXIF DateTimeOriginal on every stamped emulator shot (minute resolution); calendar equal to Python's for 2000-2099 (host)",
+    "provenance": "original code (mod/x100t_date_stamp.c); definition from fujimod.com/docs/manual/film-effects/ and the recipe schema, read only",
+    "physical": "not verified; no camera execution"
+   }
+  },
+  "FILM BORDERS": {
+   "limitations": "M56: native SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS OFF/ON, STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; defaults OFF, 35MM NEGATIVE), values 11-12 (settings 0x3fb-0x3fc), FujiMod recipe keys film_borders and film_borders_style, C1-C7, FILM EFFECTS RESET, restart; drawn in place in the saved window at every size (X100T_M56_FILM_BORDERS.md). Original implementation of FujiMod's documented proportions and wording, not an exact match: own 5x7 font, square-dot edge print (no anti-aliased glyphs), frame number not saved across power-off, holes near black; NEGATIVE (C-41 inversion) not implemented; hardware not verified. M57 review: NEGATIVE belongs to this entry (FujiMod lists it on the FILM BORDERS page) but has its own recipe key (negative: off, on); the entry stays EMULATOR VERIFIED for the frames, with completeness recorded as incomplete. NEGATIVE's requirements are in X100T_M57_HANDOFF.md; it was not implemented in M57",
+   "records": {
+    "implementation": "EMULATOR VERIFIED for the five frame styles (M56); unchanged in M57 except the shared clear-area helper",
+    "completeness": "incomplete: the NEGATIVE row (C-41 inversion, recipe key negative) is not implemented",
+    "algorithm_equivalence": "not claimed",
+    "accuracy": "FujiMod's documented proportions within 2 px in the JPEGs (M56)",
+    "provenance": "original code (mod/x100t_film_borders.c); definition from FujiMod's manual, read only",
+    "physical": "not verified; no camera execution"
+   }
+  }
+ }
+}

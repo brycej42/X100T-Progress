@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 from .hook_verify import HOOKS, symbols
-from . import acros_recipes
+from . import acros_recipes, film_transfer
 from .stock_image import ROOT
 
 DEV = ROOT / '.tools/x100t-dev'
@@ -59,9 +59,13 @@ SECTIONS {
 """ % REGION
 
 
-def recipes_source():
-    """Jake's generator output as a C table, unchanged."""
-    profiles = json.loads(GENERATED.read_text())['profiles'] + acros_recipes.recipes()
+def recipes_source(relative=True):
+    """Jake's generator output as a C table. M52: with relative (the default), the four X100VI-only films are carried
+    relative to PROVIA (film_transfer.py); relative=False reproduces the M51 adapter byte for byte."""
+    profiles = json.loads(GENERATED.read_text())['profiles']
+    if relative:
+        profiles = film_transfer.apply(profiles)
+    profiles = profiles + acros_recipes.recipes()
     fields = ('matrix', 'chroma', 'bounds', 'corrections', 'gains', 'segments')
     rows = []
     for profile in profiles:
@@ -90,10 +94,10 @@ def sites():
             for name, routine, offset, target, _ in HOOKS]
 
 
-def build(directory=None, defines=CARD_DEFINES):
+def build(directory=None, defines=CARD_DEFINES, relative=True):
     BUILD = directory or globals()['BUILD']
     BUILD.mkdir(parents=True, exist_ok=True)
-    text, profiles = recipes_source()
+    text, profiles = recipes_source(relative)
     table = BUILD / 'recipes.gen.c'
     table.write_text(text)
     objects = []
@@ -125,7 +129,7 @@ def build(directory=None, defines=CARD_DEFINES):
     manifest = dict(status='EMULATED RAM ONLY: not installable', compiler=run(LLVM / 'clang.exe', '--version').splitlines()[0],
                     flags=FLAGS, region=hex(REGION), size=len(data), region_sha256=hashlib.sha256(data).hexdigest(),
                     state=hex(named['film_adapter']), symbols={k: hex(v) for k, v in sorted(named.items())},
-                    profiles=[dict(name=p['name'], enum=p['enum']) for p in profiles])
+                    profiles=[dict(name=p['name'], enum=p['enum'], **({'transfer': p['transfer']} if 'transfer' in p else {})) for p in profiles])
     (BUILD / 'manifest.json').write_text(json.dumps(manifest, indent=1))
     return manifest
 

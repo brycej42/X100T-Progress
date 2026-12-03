@@ -59,10 +59,11 @@ MOVIE_VALUE_ROW = 0xaa9aa0      # one of its value rows (setting 0xb6), with a t
 # bounds checks, 0x29: 4); stock's group-specific branches handle particular stock settings only (M46 menu notes).
 GROUP_ROOTS = 0xb5929c
 MOVIE_GROUP = 0x1e
-PAGE_GROUPS = (0x2e, 0x2f, 0x29)
+PAGE_GROUPS = (0x2e, 0x2f, 0x29, 0x28, 0x1a, 0x19, 0x18)     # M55: 0x28 for LIGHT LEAKS (free root slot; fewest menu-range compares of the free groups; 0x27 is taken); M57: 0x18 for DATE STAMP
+PAGE_SLOTS = 8                  # STATE + 0xb00: eight groups, then their eight titles (x100t_fx_settings.h FX_PAGE_SLOTS)
 # Page settings: a range of their own, clear of the effect values (0x3e0-0x3e7); the mod translates them as stock
 # translates MOVIE SET-UP's 0x17d (x100t_fx_page_translate), so a page row shows no value.
-PAGE_SETTINGS = (0x3f0, 0x3f1, 0x3f2)
+PAGE_SETTINGS = (0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6)     # M56: CREATIVE EFFECTS, FILM BORDERS; M57: DATE STAMP
 # Right-aligned values: each value text's own metric x (read by 0x1c78a54 for stock's halign 4) moves so its rendered
 # right edge lands on stock's page value edge. Rendered edges are measured (fx_value_extents.json), not counted.
 VALUE_EXTENTS = Path(__file__).with_name('fx_value_extents.json')
@@ -88,7 +89,17 @@ def value_shift(label):
 # which calls the same drawer with our title text; its one grid draw goes through the row-icon drawer, so the title's
 # icon is drawn as on our rows. Title texts take MOVIE SET-UP's title metrics (text 0x705).
 MOVIE_TITLE_TEXT = 0x705
-NESTED_ICONS = {'GRAIN EFFECT': 'grain', 'HALATION EFFECT': 'halation'}
+NESTED_ICONS = {'GRAIN EFFECT': 'grain', 'HALATION EFFECT': 'halation', 'LIGHT LEAKS': 'light-leaks', 'FILM BORDERS': 'film-borders',
+                'DATE STAMP': 'date-stamp'}
+# M56 CREATIVE EFFECTS: SHOOTING MENU 6's seventh row (after DELETE RECIPE), a page of creative effects; FILM BORDERS is
+# its first (FujiMod's rows and values; values 11-12 are settings 0x3fb-0x3fc).
+CREATIVE = ('CREATIVE EFFECTS', 'film-borders', (
+    ('FILM BORDERS', ((11, 'BORDERS', ('OFF', 'ON')),
+                      (12, 'STYLE', ('35MM NEGATIVE', '35MM SLIDE', 'INSTANT', 'THIN BLACK', '35-TO-120')))),
+    # M57 DATE STAMP (FujiMod's rows and values); values 13-16 are settings 0x3ec-0x3ef.
+    ('DATE STAMP', ((13, 'STAMP', ('OFF', 'ON')), (14, 'STYLE', ('ORANGE LED', 'WHITE', 'YELLOW')),
+                    (15, 'FORMAT', ("'YY MM DD", "DD MM 'YY", "MM DD 'YY", 'TIME')),
+                    (16, 'CORNER', ('BOTTOM RIGHT', 'BOTTOM LEFT')))),))
 PAGES = (('FILM EFFECTS', 'grain', (
     ('GRAIN EFFECT', ((0, 'ROUGHNESS', ('OFF', 'WEAK', 'STRONG')), (1, 'SIZE', ('SMALL', 'LARGE')))),
     ('HALATION EFFECT', ((2, 'STRENGTH', ('OFF', 'WEAK', 'MEDIUM', 'STRONG', 'ULTRA')),
@@ -96,7 +107,64 @@ PAGES = (('FILM EFFECTS', 'grain', (
                          (6, 'SIZE', ('REALISTIC', 'MEDIUM', 'LARGE')))),
     (4, 'COLOR CHROME EFFECT', ('OFF', 'WEAK', 'STRONG')),
     (5, 'COLOR CHROME FX BLUE', ('OFF', 'WEAK', 'STRONG')),
-    (7, 'CLARITY', CLARITY))),)
+    (7, 'CLARITY', CLARITY),
+    # M55 LIGHT LEAKS (FujiMod's rows and values); values 8-10 are settings 0x3f8-0x3fa (setting_of)
+    ('LIGHT LEAKS', ((8, 'LEAKS', ('OFF', 'SUBTLE', 'STRONG')), (9, 'COLOR', ('WARM', 'RED', 'RAINBOW')),
+                     (10, 'EXPIRED', ('OFF', 'ON')))))),)
+LEAKS_FIRST_SETTING = 0x3f8
+
+
+# M57: the stock setting ID of each effect value index, as x100t_fx_settings.c's x100t_fx_setting_slots maps them back
+# (a test compares the two): 0-7 at 0x3e0, LIGHT LEAKS and FILM BORDERS (8-12) at 0x3f8, DATE STAMP (13-16) at 0x3ec.
+SETTING_IDS = tuple(range(0x3e0, 0x3e8)) + tuple(range(LEAKS_FIRST_SETTING, LEAKS_FIRST_SETTING + 5)) + tuple(range(0x3ec, 0x3f0))
+
+
+def setting_of(offset):
+    """The stock setting ID of an effect value index (x100t_fx_settings.h fx_setting_index)."""
+    return SETTING_IDS[offset]
+
+
+# M48: rows that act rather than hold a value, after a page's items. FILM EFFECTS RESET returns the effects to their
+# defaults through stock's shooting-menu confirmation (X100T_M48_EXTENDED_SETTINGS.md).
+STOCK_RESET = 0xab0918          # SET-UP RESET: setting 0x56, group 0x42, two choices (SHOOTING MENU RESET, SET-UP RESET)
+RESET_SETTING = 0x56
+RESET_CHOICE = 'FILM EFFECTS RESET'
+PAGE_ACTIONS = {'FILM EFFECTS': ('RESET',)}
+# M49 RECIPES (X100T_M49_NATIVE_RECIPES.md): a choice row after FILM EFFECTS on the sixth SHOOTING tab. Its choices are
+# the card's FUJIMOD/RECIPES/*.JSN files that this body can apply in full, LIBRARY_MAX at most, in file-name order;
+# the mod writes their names into the reserved texts below and publishes one child per loaded recipe. Choosing one
+# with OK applies it; the row has no value of its own. With no loadable recipe the row is not listed.
+RECIPES_LABEL, RECIPES_ICON = 'RECIPES', 'recipes'
+RECIPE_SETTING = FIRST_SETTING + 8     # 0x3e8: after the eight effect values; read as 0, writes ignored (mod entries)
+LIBRARY_MAX = 32
+LIBRARY_LABEL_CHARS = 27               # glyphs a reserved text holds before its terminator (56 bytes)
+# M50 SAVE CURRENT SETTINGS (X100T_M50_NATIVE_RECIPE_MANAGEMENT.md): an action row after RECIPES, built as FILM EFFECTS
+# RESET is (a SET-UP RESET clone opening stock's shooting confirmation). OK saves the live settings as a new recipe
+# file; the confirmation's note is a reserved text the mod writes with the file it will create.
+SAVE_LABEL, SAVE_CHOICE = 'SAVE CURRENT SETTINGS', 'SAVE AS NEW RECIPE'
+SAVE_TEXTS = {0x535: 'SAVE CURRENT SETTINGS', **{0x536 + slot: 'SAVE AS A NEW RECIPE OK?' for slot in range(7)}}
+SAVE_NOTE_TEXT = 0x53d
+# M50 FAVORITE RECIPES: an action row after SAVE CURRENT SETTINGS with seven choices, C1-C7, each labelled by the mod with
+# the recipe that slot recalls. OK opens the confirmation; its question and note are reserved texts the mod writes.
+FAVORITES_LABEL, FAVORITE_SLOTS = 'FAVORITE RECIPES', 7
+FAVORITE_TITLE, FAVORITE_QUESTION_TEXT = 'FAVORITE RECIPES', 0x536
+# Its own setting: stock resolves a popup's records by (group, setting), so a second 0x56 clone in the SHOOTING group
+# showed SAVE's records (run m50-probe2). 0x3e9 reads as 0 and ignores writes, as RECIPES' 0x3e8 does.
+FAVORITE_SETTING = FIRST_SETTING + 9
+# M53 DUPLICATE RECIPE and DELETE RECIPE (X100T_M53_NATIVE_RECIPE_EDITOR.md): action rows after FAVORITE RECIPES, built
+# as it is (a SET-UP RESET clone), with LIBRARY_MAX choices whose labels are the RECIPES list's own texts, so they always
+# name the library's rows; the mod lists them only while the library holds a recipe. Each has its own setting (stock
+# resolves a popup's records by group and setting) and its own confirmation texts.
+MANAGE_ROWS = (('DUPLICATE RECIPE', 'DUPLICATE RECIPE OK?', FIRST_SETTING + 10),
+               ('DELETE RECIPE', 'DELETE RECIPE OK?', FIRST_SETTING + 11))
+# The shooting menu's confirmation (screen 0x435, stock's CUSTOM SETTING reset) draws its title 0x535, its question
+# CUSTOM n RESET OK? as one of 0x536-0x53c (C1-C7, the current slot: 0x536 in run m48-reset-probe5, 0x538 after C3 was
+# saved in m48-reset-ok) and its note 0x53d, then OK 0x53e, CANCEL 0x53f and the guide 0x540. While our RESET row is
+# current, the title, every question and the note are drawn as ours, worded as stock's SHOOTING MENU RESET
+# confirmation; the buttons and guide stay stock's.
+RESET_QUESTION = 'RESET FILM EFFECTS OK?'
+RESET_TEXTS = {0x535: 'FILM EFFECTS RESET', **{0x536 + slot: RESET_QUESTION for slot in range(7)},
+               0x53d: 'RESET SETTINGS TO DEFAULT'}
 
 
 def plan(menu, first_text):
@@ -130,7 +198,7 @@ def plan(menu, first_text):
 
     def value_row(offset, values, parent, group):
         node = list(row_template)
-        node[0], node[2], node[7] = group, FIRST_SETTING + offset, parent
+        node[0], node[2], node[7] = group, setting_of(offset), parent
         # A choice is a label (stored as its position) or (stored value, label); children keys are the stored values.
         choices = [value if isinstance(value, tuple) else (index, value) for index, value in enumerate(values)]
         node[8] = menu.place(pack([v for key, _ in choices for v in (key, 0)] + [END, 0]))
@@ -140,13 +208,26 @@ def plan(menu, first_text):
         node[9] = menu.place(pack(body + [0xffffffff] * RECORD_WORDS))
         return menu.place(pack(node))
 
+    def reset_row(parent, group, choice=RESET_CHOICE):
+        # M48 FILM EFFECTS RESET: a clone of stock's SET-UP RESET row (setting 0x56, an action row with no value);
+        # its one choice is FILM EFFECTS RESET (child key 0), whose OK opens the shooting menu's confirmation (mod).
+        node = list(menu.read(STOCK_RESET, NODE_SIZE // 4))
+        stock_record = menu.read(node[9], RECORD_WORDS)
+        node[0], node[7] = group, parent
+        node[8] = menu.place(pack([0, 0, END, 0]))
+        record = list(stock_record)
+        record[1] = text(choice, stock_record[1])           # stock's choice records: word 0 is 0, word 1 the label
+        node[9] = menu.place(pack(record + [0xffffffff] * RECORD_WORDS))
+        return menu.place(pack(node))
+
     def page(items, parent, title, icon):
         address = menu.place(bytes(NODE_SIZE))
         group, setting = next(groups), next(settings)
         titles[group] = text(title, MOVIE_TITLE_TEXT)
         icons.extend((titles[group], icon_key(icon)))
         if menu.read(GROUP_ROOTS + 4 * group, 1)[0] != 0:
-            raise ValueError('menu group %#x already has a page' % group)
+            free = [g for g in range(1, 0x30) if menu.read(GROUP_ROOTS + 4 * g, 1)[0] == 0]
+            raise ValueError('menu group %#x already has a page; free groups 1-0x2f: %s' % (group, ', '.join(map(hex, free))))
         pairs, rows = [], []
         for key, item in enumerate(items):
             if isinstance(item[0], int):
@@ -156,6 +237,19 @@ def plan(menu, first_text):
                 label, kids = item
                 node = page([(o, l, v) for o, l, v in kids], address, label, NESTED_ICONS[label])
             pairs.append((key, node))
+            row = list(page_record)
+            row[0] = text(label, page_record[0])
+            rows.append(row)
+        if PAGE_ACTIONS.get(title):
+            ours = {}               # one text per wording, with its first stock text's metrics
+            for stock_id, label in RESET_TEXTS.items():
+                ours.setdefault(label, text(label, stock_id))
+            pairs_out = [w for stock_id, label in RESET_TEXTS.items() for w in (stock_id, ours[label])]
+            if len(pairs_out) > 20:
+                raise ValueError('at most ten replaced confirmation texts')
+            TABLE['reset'] = pack([0, 0, 0, 0] + pairs_out + [0] * (28 - len(pairs_out)))
+        for label in PAGE_ACTIONS.get(title, ()):
+            pairs.append((len(pairs), reset_row(address, group)))
             row = list(page_record)
             row[0] = text(label, page_record[0])
             rows.append(row)
@@ -184,12 +278,116 @@ def plan(menu, first_text):
         row[ROW_ICON] = icon_key(icon)
         icons += row[:2]            # the mod draws vector row icons by (label text, icon key)
         rows.append(row)
+    # M49 RECIPES: a value row cloned like the page rows' values, on the SHOOTING list (SHOOTING's own group), with
+    # LIBRARY_MAX reserved choices. Children are written by the mod; records are complete for every position.
+    shooting_group = menu.read(SHOOTING, 1)[0]
+    library = list(row_template)
+    library[0], library[2], library[7] = shooting_group, RECIPE_SETTING, SHOOTING
+    library[8] = menu.place(pack([END, 0] * (LIBRARY_MAX + 1)))
+    library_texts, body = [], []
+    for position in range(LIBRARY_MAX):
+        pair = (text('', value_record[0]), text('', value_record[1]))
+        library_texts.append(pair)
+        body += list(pair) + value_record[2:]
+    library[9] = menu.place(pack(body + [0xffffffff] * RECORD_WORDS))
+    library_node = menu.place(pack(library))
+    pairs.append((0xf0 + len(PAGES), library_node))
+    row = list(movie_row)
+    row[0] = text(RECIPES_LABEL, movie_row[0])
+    row[ROW_ICON] = icon_key(RECIPES_ICON)
+    icons += row[:2]
+    rows.append(row)
+    TABLE['library'] = dict(node=library_node, children=library[8], records=library[9], texts=library_texts,
+                            pair_index=len(pairs) - 1, pair=(0xf0 + len(PAGES), library_node), record=row)
+    # M50 SAVE CURRENT SETTINGS, listed after RECIPES (the mod keeps it listed while RECIPES is not).
+    save_node = reset_row(SHOOTING, shooting_group, SAVE_CHOICE)
+    save_pair = (0xf0 + len(PAGES) + 1, save_node)
+    pairs.append(save_pair)
+    row = list(movie_row)
+    row[0] = text(SAVE_LABEL, movie_row[0])
+    row[ROW_ICON] = icon_key(RECIPES_ICON)
+    icons += row[:2]
+    rows.append(row)
+    ours, save_pairs = {}, []
+    for stock_id, label in SAVE_TEXTS.items():
+        ours.setdefault(label, text(label, stock_id))
+        save_pairs += [stock_id, ours[label]]
+    note = text('', SAVE_NOTE_TEXT)
+    save_pairs += [SAVE_NOTE_TEXT, note]
+    TABLE['actions'] = dict(save_node=save_node, note=note, pairs=save_pairs, pair=save_pair, record=row)
+    # M50 FAVORITE RECIPES: a SET-UP RESET clone with seven choices (keys 0-6, C1-C7), labels written by the mod.
+    favorites = list(menu.read(STOCK_RESET, NODE_SIZE // 4))
+    stock_record = menu.read(favorites[9], RECORD_WORDS)
+    favorites[0], favorites[2], favorites[7] = shooting_group, FAVORITE_SETTING, SHOOTING
+    favorites[8] = menu.place(pack([v for slot in range(FAVORITE_SLOTS) for v in (slot, 0)] + [END, 0]))
+    labels, body = [], []
+    for slot in range(FAVORITE_SLOTS):
+        record = list(stock_record)
+        record[1] = text('', stock_record[1])
+        labels.append(record[1])
+        body += record
+    favorites[9] = menu.place(pack(body + [0xffffffff] * RECORD_WORDS))
+    favorites_node = menu.place(pack(favorites))
+    favorites_pair = (0xf0 + len(PAGES) + 2, favorites_node)
+    pairs.append(favorites_pair)
+    row = list(movie_row)
+    row[0] = text(FAVORITES_LABEL, movie_row[0])
+    row[ROW_ICON] = icon_key(RECIPES_ICON)
+    icons += row[:2]
+    rows.append(row)
+    title = text(FAVORITE_TITLE, 0x535)
+    question = text('', FAVORITE_QUESTION_TEXT)
+    favorite_note = text('', SAVE_NOTE_TEXT)
+    favorite_pairs = [0x535, title] + [w for slot in range(7) for w in (0x536 + slot, question)] + [SAVE_NOTE_TEXT, favorite_note]
+    TABLE['actions'].update(favorites_node=favorites_node, question=question, favorite_note=favorite_note,
+                            favorite_pairs=favorite_pairs, favorite_labels=labels, favorite_pair=favorites_pair, favorite_record=row)
+    TABLE['manage'] = []
+    for label, question_text, setting in MANAGE_ROWS:
+        node = list(menu.read(STOCK_RESET, NODE_SIZE // 4))
+        node[0], node[2], node[7] = shooting_group, setting, SHOOTING
+        children = menu.place(pack([END, 0] * (LIBRARY_MAX + 1)))
+        node[8] = children
+        body = []
+        for position in range(LIBRARY_MAX):
+            record = list(stock_record)
+            record[1] = library_texts[position][1]
+            body += record
+        node[9] = menu.place(pack(body + [0xffffffff] * RECORD_WORDS))
+        address = menu.place(pack(node))
+        pair = (0xf0 + len(PAGES) + 3 + len(TABLE['manage']), address)
+        pairs.append(pair)
+        row = list(movie_row)
+        row[0] = text(label, movie_row[0])
+        row[ROW_ICON] = icon_key(RECIPES_ICON)
+        icons += row[:2]
+        rows.append(row)
+        title, question, note = text(label, 0x535), text(question_text, FAVORITE_QUESTION_TEXT), text('', SAVE_NOTE_TEXT)
+        texts = [0x535, title] + [w for slot in range(7) for w in (0x536 + slot, question)] + [SAVE_NOTE_TEXT, note]
+        TABLE['manage'].append(dict(node=address, title=title, question=question, note=note, pairs=texts, pair=pair,
+                                    record=row, children=children))
+    # M56 CREATIVE EFFECTS: a root page like FILM EFFECTS, listed last on SHOOTING MENU 6 (the mod keeps it last when it
+    # rewrites the list after RECIPES).
+    label, icon, items = CREATIVE
+    creative_node = page(items, SHOOTING, label, icon)
+    creative_pair = (0xf0 + len(PAGES) + 3 + len(TABLE['manage']), creative_node)
+    pairs.append(creative_pair)
+    row = list(movie_row)
+    row[0] = text(label, movie_row[0])
+    row[ROW_ICON] = icon_key(icon)
+    icons += row[:2]
+    rows.append(row)
+    TABLE['creative'] = dict(node=creative_node, pair=creative_pair, record=row)
     TABLE['bytes'] = b''            # no popup groups: pages need no node swapping
     # STATE + 0xb00: the page groups (0-terminated), then each group's title text, for the mod's translation and titles.
-    TABLE['pages'] = pack(list(PAGE_GROUPS) + [0] + [titles[g] for g in PAGE_GROUPS] + [0])
+    # PAGE_SLOTS group words (0 after the last), then the title texts: the mod reads titles at [PAGE_SLOTS + i] (M57: eight).
+    TABLE['pages'] = pack((list(PAGE_GROUPS) + [0] * PAGE_SLOTS)[:PAGE_SLOTS] +
+                          ([titles[g] for g in PAGE_GROUPS if g in titles] + [0] * PAGE_SLOTS)[:PAGE_SLOTS])
     TABLE['icons'] = pack(icons)
     new_children = menu.place(pack([v for pair in pairs for v in pair] + [END, 0]))
     new_records = menu.place(pack([v for row in rows for v in row] + terminator))
+    # The mod lists the RECIPES row only while it has a recipe: it ends the children there, and the records with them.
+    TABLE['library'].update(pair_at=new_children + 8 * TABLE['library']['pair_index'],
+                            record_at=new_records + 4 * RECORD_WORDS * TABLE['library']['pair_index'], terminator=terminator)
     menu.change(SHOOTING + NODE_CHILDREN, children_at, new_children, 'shooting children')
     menu.change(SHOOTING + NODE_RECORDS, records_at, new_records, 'shooting records')
     register_tab(menu, SIXTH_TAB_KEY)
