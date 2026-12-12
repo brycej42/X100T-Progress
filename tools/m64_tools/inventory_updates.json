@@ -1,0 +1,17 @@
+{
+ "features": {
+  "MONOCHROMATIC COLOR (WARM-COOL, MAGENTA-GREEN -9..+9)": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M64: native SHOOTING MENU 6 > CREATIVE EFFECTS > MONOCHROMATIC COLOR page (WARM-COOL, MAGENTA-GREEN, -9..+9 each, default 0), values 18 and 19 (settings 0x3fe, 0x3ff) in settings format 3, recipe key monochromatic_color (\"WC +2 MG -1\"), C1-C7, FILM EFFECTS RESET, cold boot. Toning is Taylor Chapman's tone_fx MONOCHROMATIC COLOR stage adapted locally (word-exact against upstream on the host for all 361 settings); applied to MONOCHROME, its filters and the ACROS films only, chroma only (decoded Y identical), RAF unchanged; 95 of 95 emulator checks (X100T_M64_MONOCHROMATIC_COLOR.md). The row is not grayed for color films. Not camera verified."
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified; M51: management code compiled for size (-Os), same files and behavior; M53: native DUPLICATE RECIPE (a byte-identical new RECnnnnn.JSN through the verified save route) and DELETE RECIPE (stock's path delete 0x99a4a8, verified gone; refused while a favorite names the recipe) on SHOOTING 6; native naming and editing still absent (X100T_M53_NATIVE_RECIPE_EDITOR.md, X100T_M53_RECIPE_NAMING.md) M64: UPDATE RECIPE (SHOOTING MENU 6, after DELETE RECIPE) rewrites a library recipe with the live settings, keeping its file name and display name, through a verified UPDATE.BAK backup and a verified replace; favorites follow; 14 of 14 emulator checks; the write-failure path is an emulator boundary (X100T_M64_RECIPE_UPDATE.md)."
+  },
+  "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)": {
+   "limitations": "M64: stock FRAMING GUIDELINE (GRID 9, GRID 24, HD FRAMING) is selectable and stored natively in the experimental emulator; the live-view overlay was not observed; golden ratio, spiral and dynamic symmetry not implemented (X100T_M64_FRAMING.md)."
+  },
+  "RAW CONVERSION additions": {
+   "limitations": "M64: static search of all resident X100T 1.11 units finds no stored 11-film list besides the six menu children tables the mod already extends; the picker builds its rows at run time (X100T_M64_RAW_CONVERSION.md)."
+  }
+ }
+}

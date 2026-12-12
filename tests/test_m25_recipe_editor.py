@@ -122,12 +122,26 @@ def test_invalid_edit_refused_by_editor_and_parser(host, key, value):
     assert parse_body(host, json.dumps(body))['loaded'] == 0
 
 
-def test_non_integer_tone_refused_by_both(host):
-    body = json.dumps(NATIVE.to_json()).replace('"highlight": -1', '"highlight": -1.5')
-    assert '-1.5' in body
+# 2026-12-08, M72: -1.5 was this test's unsupported value until M72 added half-step HIGHLIGHT and SHADOW TONE
+# (X100T_M72_TONE_RECIPE_COMPATIBILITY.md). Every other fraction stays refused by both, never rounded; half steps now
+# load in both and remain refused as native X100T values.
+@pytest.mark.parametrize('value', ['-1.25', '1.7', '0.05', '2.5', '1.55'])
+def test_non_integer_tone_refused_by_both(host, value):
+    body = json.dumps(NATIVE.to_json()).replace('"highlight": -1', '"highlight": ' + value)
+    assert value in body
     with pytest.raises(E.RecipeError):
         E.Recipe.from_json(json.loads(body))
     assert parse_body(host, body)['loaded'] == 0
+
+
+def test_half_step_tone_accepted_by_both(host):
+    body = json.dumps(NATIVE.to_json()).replace('"highlight": -1', '"highlight": -1.5')
+    assert '-1.5' in body
+    recipe = E.Recipe.from_json(json.loads(body))
+    assert recipe.highlight == -1.5
+    with pytest.raises(E.RecipeError):
+        recipe.validate(native_only=True)
+    assert parse_body(host, body)['loaded'] == 1
 
 
 def test_wrong_kelvin_step_refused_by_both(host):

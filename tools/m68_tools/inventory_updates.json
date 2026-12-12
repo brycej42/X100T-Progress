@@ -1,0 +1,41 @@
+{
+ "features": {
+  "RAW CONVERSION additions": {
+   "limitations_m68": "M67's power-offs were a lost STORE key followed by stock AUTO POWER OFF, not unfinished conversions (X100T_M68_RAW_CONVERSION_COMPLETION.md). With the corrected harness all 36 runs wrote their converted JPEG (4896 x 3264, one pass, RAF CFA unchanged). Applied in a conversion: GRAIN, LIGHT LEAKS, EXPIRED, FILM BORDERS, NEGATIVE (once), MONOCHROMATIC COLOR, COLOR CHROME, FX BLUE (spatial scene RAF); DATE STAMP not applied by design; HALATION and CLARITY blocked: RAW CONVERSION's record group has one slot and it is reserved (X100T_M68_RAW_CONVERSION_EFFECTS.md, X100T_M68_CONVERSION_MEMORY.md); experimental emulator only",
+   "evidence": "experimental emulator (M65-M68), approved emulator (M64-M67)"
+  },
+  "LIGHT LEAKS (incl. EXPIRED)": {
+   "limitations_m68": "EXPIRED applied in RAW CONVERSION (written with the corrected harness; X100T_M68_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "COLOR NEGATIVE / NEGATIVE": {
+   "limitations_m68": "applied once in RAW CONVERSION: the conversion equals the shot to max |d| 2 (X100T_M68_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "MONOCHROMATIC COLOR (WARM-COOL, MAGENTA-GREEN -9..+9)": {
+   "limitations_m68": "applied in RAW CONVERSION on ACROS: equal to the shot to max |d| 6 on 0.02 % of pixels; on the scene RAF, neutrals toned to C* 4-7 (X100T_M68_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "COLOR CHROME / FX BLUE": {
+   "limitations_m68": "demonstrated in RAW CONVERSION on a spatial scene RAF: COLOR CHROME deepens saturated colors (red L* -9.8 STRONG), FX BLUE only blue-side hues; neutrals unchanged (X100T_M68_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "HALATION (STRENGTH, COLOR)": {
+   "limitations_m68": "blocked in RAW CONVERSION: the record group there has one slot, reserved and holding the conversion's output; no verified scratch exists and none is taken (X100T_M68_CONVERSION_MEMORY.md)"
+  },
+  "CLARITY": {
+   "limitations_m68": "blocked in RAW CONVERSION for the same reason as HALATION (shared lease; X100T_M68_CONVERSION_MEMORY.md); applied at capture"
+  },
+  "Card films (films on SD card)": {
+   "limitations_m68": "the fallback is located: stock's FilmMode map default (0x1d0273c) stores -1 for an unanswered card FilmMode, so an unavailable slot develops PROVIA with JPEG FilmMode 0 (correctly labeled); no visible refusal was installed, none being established safe (X100T_M68_CARD_FILM_FALLBACK.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m68": "stock NR (field +0x48c) set through stock's menu; during a whole shot no code reads it or HIGHLIGHT TONE, so imaging consumes the setters' converted values (X100T_M68_EXTENDED_TONE_NR.md)"
+  },
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations_m68": "stock's tone enums hold 5 values; values outside them would enter at the setters' conversion (0x8a1600), whose output was not traced (X100T_M68_EXTENDED_TONE_NR.md)"
+  },
+  "SOFTWARE ND": {
+   "limitations_m68": "the X100T's own optical ND FILTER (SHOOTING MENU 2) is verified on the experimental emulator: field 0 -> 1, picture darker, EXIF unchanged (X100T_M68_FOCUS_ND_VIEW_MODE.md); no software ND"
+  },
+  "MF SNAP FOCUS / ZONE FOCUS": {
+   "limitations_m68": "the focus ring's native input moves stock's MF distance (0.1 m to ~3 m) on the experimental emulator (X100T_M68_FOCUS_ND_VIEW_MODE.md); no snap or zone focus"
+  }
+ }
+}

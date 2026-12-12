@@ -1,7 +1,7 @@
 # Photographic effects: whose algorithm is which
 
 The FILM EFFECTS and CREATIVE EFFECTS pages combine three kinds of work. This page keeps them apart. Measurements
-come from the emulated camera at M47–M57 (`docs/reports/X100T_M47_IMAGE_QUALITY.md` and the later reports named
+come from the emulated camera at M47–M78 (`docs/reports/X100T_M47_IMAGE_QUALITY.md` and the later reports named
 below). **None of this is a claim of equivalence with Fujifilm's or
 FujiMod's output**, and nothing has run on a physical camera.
 
@@ -11,7 +11,9 @@ FujiMod's output**, and nothing has run on a physical camera.
 | **Effect engines:** grain, Color Chrome / FX Blue, halation (its highlight mask, surround logic, spreads, WARM and NEUTRAL colors, and the WEAK–STRONG gains) | Taylor Chapman | **not included**; built unchanged (DEPENDENCIES.md) |
 | **Our RED halation color:** a CineStill-inspired color set, added as a patch to Taylor's halation engine (`docs/reports/X100T_RED_HALATION.md`) | Bryce Joles | the patched engine is **not included**, because it contains Taylor's engine |
 | **Our extensions and integration:** halation SIZE, halation ULTRA, CLARITY, the processing order, memory use, menus, storage, recipes | Bryce Joles | `mod/x100t_still_effects.c`, `mod/x100t_clarity.c`, `mod/x100t_fx_settings.*`, `mod/x100t_fx_recipes.c`, `src/x100t_dev/fx_menu.py` |
-| **Our implementations of FujiMod's documented effects:** LIGHT LEAKS (with EXPIRED), FILM BORDERS, DATE STAMP, including every choice FujiMod's text leaves open | Bryce Joles | `mod/x100t_light_leaks.c`, `mod/x100t_film_borders.c`, `mod/x100t_date_stamp.c` |
+| **Our implementations of FujiMod's documented effects:** LIGHT LEAKS (with EXPIRED), FILM BORDERS, NEGATIVE, DATE STAMP, including every choice FujiMod's text leaves open | Bryce Joles | `mod/x100t_light_leaks.c`, `mod/x100t_film_borders.c`, `mod/x100t_negative.c`, `mod/x100t_date_stamp.c` |
+| **Our original half-step tone:** HIGHLIGHT and SHADOW TONE at ±0.5 and ±1.5, defined from stock's own tone grid and blend rule | Bryce Joles | `mod/x100t_tone.c` |
+| **Taylor Chapman's tone-effects library:** MONOCHROMATIC COLOR's toning stage (adapted) and VIGNETTE (tomasrotger's port, development only) | Taylor Chapman, tomasrotger | **not included**; our integration is in `mod/x100t_still_effects.c` |
 
 The manual names ULTRA and SIZE but does not define them, and it gives CLARITY's intent but not its method. **Our
 ULTRA, SIZE, CLARITY and RED are therefore original approximations, not FujiMod's algorithms.** LIGHT LEAKS, FILM
@@ -100,10 +102,34 @@ developed. ORANGE LED adds a faint glow, at about 2.7 times the cost of a plain 
 **Our choices:** digits 4 % of the window's shorter side tall and 5 % in from the edges; the colors; a clock outside
 2000–2099 draws nothing rather than a made-up date (`docs/reports/X100T_M57_DATE_STAMP.md`).
 
+## NEGATIVE (ours, from FujiMod's definition)
+
+FujiMod defines NEGATIVE as its own OFF/ON control that records an unconverted color negative on an orange base, for
+inverting in Negative Lab Pro or a similar tool, with RAW unchanged and a positive live view. **Our model is original:**
+density linear in log exposure with one contrast gamma of 0.60 for the three layers, scanned as the orange mask
+(236, 170, 118) attenuated by that density. A standard inversion with the film's own levels returns the positive.
+Borders are negated with the picture, so the 35MM NEGATIVE rebate becomes the clear base. Perforations are drawn
+afterwards as empty film, near white. The stamp is not negated (`docs/reports/X100T_M58_NEGATIVE.md`).
+
+## Half-step HIGHLIGHT and SHADOW TONE (ours, original)
+
+Stock's −2..+2 settings each select an entry of a 236-entry gain grid. The half steps blend the two neighboring
+entries with stock's own blend rule; whole steps stay byte-identical to stock. FujiMod's half-step definition is not
+known, and this is not presented as it. No stock metadata field records a half step, so RAW CONVERSION develops the
+whole step its metadata records (`docs/reports/X100T_M72_HALF_STEP_TONE.md`).
+
+## MONOCHROMATIC COLOR and VIGNETTE (Taylor Chapman's library)
+
+MONOCHROMATIC COLOR tones monochrome films with WARM-COOL and MAGENTA-GREEN (−9..+9). Its toning stage is adapted
+from Taylor Chapman's tone-effects library and is held back ([HELD_BACK.md](HELD_BACK.md)); the menu, availability
+rule, settings and recipes are ours. VIGNETTE is that library's engine with tomasrotger's port, built unchanged for
+development: it has no menu row, and WEAK, MEDIUM and STRONG darkened mid gray at the corners by 0.30, 0.60 and 0.86 EV
+(`docs/reports/X100T_M78_VIGNETTE.md`). Neither engine is included here.
+
 ## Processing order (ours)
 
-The order is clarity → Color Chrome (with FX Blue) → grain → halation → LIGHT LEAKS → FILM BORDERS → DATE STAMP, at
-stock's begin seam, before the JPEG encoder. Clarity runs first, so grain is never sharpened and the halation glow is
+The order is clarity → Color Chrome (with FX Blue) → grain → halation → LIGHT LEAKS → FILM BORDERS → NEGATIVE →
+perforations → DATE STAMP, at stock's begin seam, before the JPEG encoder. Clarity runs first, so grain is never sharpened and the halation glow is
 not treated as structure. The frame and the stamp come last, so they receive no grain, glow or leak. This is our
 choice, not a statement about Fujifilm's or FujiMod's order. With every effect on (including leaks, a 35-TO-120 frame
 and a TIME stamp), every stage ran and the pass took about 1.8 billion emulated instructions (M57).
@@ -132,6 +158,9 @@ against 7.8–9.0 in the emulator. They remain approximations: no X100T or X100V
 | `images/m57-film-borders.png` | every border with a stamp, at several sizes and aspects |
 | `images/m57-date-stamp.png`, `images/m57-date-stamp-menu.png` | the stamp's styles, formats and corners; its native page |
 | `images/m57-combined-effects.png` | every effect together, and a recipe applied after a cold boot |
+| `images/m58-negative.png`, `images/m58-negative-ultrafine-menus.png` | NEGATIVE with films and effects; the NEGATIVE and ULTRAFINE menus |
+| `images/m72-half-step-tone-list.png`, `images/m73-half-step-tone-q-menu.png` | half-step tone in the stock list and in Q |
+| `images/m76-image-size-aspects.png`, `images/m76-shooting-menu-6.png` | the added aspect ratios in IMAGE SIZE; SHOOTING MENU 6 |
 
 The emulated still model uses X-E2 sensor data, so these images show what the effects change, not X100T color
 accuracy.

@@ -13,6 +13,8 @@
  * never written again, so an earlier build still reads them as they were. A FXSETS record of a later format is refused,
  * and this build then saves nothing, so it cannot overwrite it. Emulated RAM only. */
 #include "x100t_fx_settings.h"
+#include "x100t_shape.h"
+#include "x100t_text_entry.h"
 
 #define MAGIC_V1 0x31535846u   /* FXS1: format 1, 44 bytes */
 #define MAGIC_V2 0x32535846u   /* FXS2: format 2, 512 bytes, 16 values per set */
@@ -34,7 +36,36 @@ const unsigned char fx_limits[FX_EFFECT_COUNT] = FX_LIMITS;
 #define P FX_SLOT_PAGE
 const unsigned char x100t_fx_setting_slots[FX_SETTING_SPAN] = {
     0, 1, 2, 3, 4, 5, 6, 7, A, A, A, A, FX_STAMP, FX_STAMP_STYLE, FX_STAMP_FORMAT, FX_STAMP_CORNER,     /* 0x3e0-0x3ef */
-    P, P, P, P, P, P, P, P, FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED, FX_BORDERS, FX_BORDERS_STYLE, S, S, S, /* 0x3f0-0x3ff */
+#ifdef X100T_DIAGNOSTIC_CAPACITY
+    P, P, P, P, P, P, P, P, FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED, FX_BORDERS, FX_BORDERS_STYLE, S, S, S,                     /* 0x3f0-0x3ff */
+#else
+    P, P, P, P, P, P, P, P, FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED, FX_BORDERS, FX_BORDERS_STYLE, FX_NEGATIVE, FX_MONO_WC, FX_MONO_MG, /* 0x3f0-0x3ff */
+#endif
+#ifdef X100T_DIAGNOSTIC_CAPACITY
+    A, S, S, S, S, S, S, S, S, S, A, A, S, S, S, S,                                                    /* 0x400-0x40f (M64: UPDATE RECIPE; M67) */
+#else
+    /* M66: SETTING CONTROL's page (0x401) and its eight policies (0x402-0x409, live values 24-31) */
+    /* M67: UNSELECT RECIPE (0x40a) and COMPARE WITH CURRENT (0x40b) */
+    /* M76: the text-entry rows NAME, CHARACTER, DELETE, SET (0x40c-0x40f; x100t_text_entry.c) */
+    A, P, 24, 25, 26, 27, 28, 29, 30, 31, A, A, A, A, A, A,                                            /* 0x400-0x40f */
+#endif
+#ifdef X100T_DIAGNOSTIC_CAPACITY
+    /* M65 development-only capacity build (never the default): five more pages at 0x410-0x414, and NEGATIVE and
+     * MONOCHROMATIC COLOR moved to 0x43f and 0x45e-0x45f (0x3fd-0x3ff become stock's), so every kind of entry is
+     * exercised past 0x40f, up to the span's last ID. */
+    P, P, P, P, P, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x410-0x41f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x420-0x42f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, FX_NEGATIVE,                                          /* 0x430-0x43f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x440-0x44f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, FX_MONO_WC, FX_MONO_MG,                                  /* 0x450-0x45f */
+#else
+    /* M76: RENAME RECIPE's page (0x410; TEXT ENTRY's in the development-only build) and its RECIPE row (0x411) */
+    P, A, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x410-0x41f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x420-0x42f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x430-0x43f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x440-0x44f */
+    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x450-0x45f */
+#endif
 };
 #undef S
 #undef A
@@ -274,6 +305,14 @@ static void finish_load(void)
         for (i = 0; i < FX_EFFECT_COUNT; ++i)
             x100t_fx_values[i] = x100t_fx_file.sets[FX_CURRENT_SET].values[i];
     }
+    {                                                                                          /* M78 VIGNETTE */
+        unsigned int grade = source != SOURCE_NONE && !earlier ? x100t_fx_file.sets[FX_CURRENT_SET].values[FX_VIGNETTE_VALUE] : 0u;
+        x100t_fx_values[FX_VIGNETTE_VALUE] = grade < FX_VIGNETTE_GRADES ? grade : 0u;
+    }
+    for (i = 0; i < FX_POLICY_COUNT; ++i)                                                       /* M66 */
+        x100t_fx_values[FX_POLICY_FIRST + i] = x100t_fx_file.policies >> i & 1u;
+    x100t_fx_quality[0] = source != SOURCE_NONE && !earlier && x100t_fx_file.quality == 1u;    /* M58 */
+    x100t_shape_restore(source != SOURCE_NONE && !earlier ? x100t_fx_file.aspect : 0u);           /* M75 */
     future = read_result[0] == FUTURE_FORMAT || read_result[1] == FUTURE_FORMAT;
     x100t_fx_store[STORE_FORMAT] = format | (future ? READ_ONLY_FLAG : 0u);
     x100t_fx_store[STORE_SOURCE] = (unsigned int)source;
@@ -504,6 +543,7 @@ static void recipe_saved(void)
 
 void fx_settings_tick(void)
 {
+    fx_text_tick();                     /* M76: entering the text-entry page starts its edit */
     fx_library_publish_once();
     read_back();
     if (!x100t_fx_store[STORE_ENABLED] || x100t_fx_store[STORE_STATE] != IDLE)
@@ -581,14 +621,14 @@ unsigned int x100t_fx_page_screen_group(void)
 #define ROW_ICON_Y 9
 #define ROW_TEXT_ADVANCE 48
 #define PIXEL_MODE_METRIC 3
-#define ROW_ICONS 16         /* M49: FILM EFFECTS, RECIPES, page titles; M50: SAVE, FAVORITE; M53-M57: DUPLICATE, DELETE, LIGHT LEAKS, CREATIVE EFFECTS, FILM BORDERS, DATE STAMP (STATE + 0x980 holds 16 pairs) */
+#define ROW_ICONS 64         /* (label text, icon key) pairs: rows and page titles (M64: 16 at STATE + 0x980, all used); M65: 64 at STATE + 0x1580. A bitmap is shared by any number of pairs */
 extern const unsigned int x100t_fx_row_icons[ROW_ICONS * 2];
 
 void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
 {
     typedef void (*pixel_draw)(int, int, unsigned int, int, unsigned int, unsigned short, unsigned short);
     unsigned int i;
-    for (i = 0; i < ROW_ICONS; ++i) {
+    for (i = 0; i < ROW_ICONS && x100t_fx_row_icons[i * 2]; ++i) {     /* M65: the pairs end at the first 0 label */
         if (id == x100t_fx_row_icons[i * 2]) {
             int x = (column - 1) * GRID_WIDTH, y = (row - 1) * GRID_HEIGHT;
             ((pixel_draw)PIXEL_DRAW)(x + ROW_ICON_X, y + ROW_ICON_Y, x100t_fx_row_icons[i * 2 + 1], 0, PIXEL_MODE_METRIC, 100, 100);
@@ -711,7 +751,7 @@ void x100t_fx_tab_setup(int column, int row, unsigned int id, int count)
 #define GROUP_ROOTS 0xb5929cu
 #define NODE_SETTING 2
 #define NODE_CHILDREN 8
-/* x100t_fx_pages (STATE + 0xb00): page groups, 0-terminated, then their title texts. */
+/* x100t_fx_pages (M65: STATE + 0x1500): page groups, 0-terminated, then their title texts. */
 /* The key stock's row reader (0xf59ee0) looks up among the page's children: a child with a node there marks the
  * row as an entry to a deeper page, so stock draws its arrow and no value, as for its own nested pages (AF's
  * RELEASE/FOCUS PRIORITY, group 0x2d). Stock answers it through 0xf5a2b0, whose search starts from the current
@@ -734,14 +774,124 @@ unsigned int x100t_fx_page_translate(int mode, int group, int setting)
  * stock suppresses its own nested rows' values per setting (0x19f8750), so ours answer no text, which the item
  * drawer skips. Every other row is stock's lookup. */
 #define RECORD_LOOKUP 0xf5a6a4u
-#define PAGE_FIRST_SETTING 0x3f0u
-#define PAGE_SETTING_COUNT FX_PAGE_SLOTS     /* M55: LIGHT LEAKS' page; M56: CREATIVE EFFECTS, FILM BORDERS; M57: DATE STAMP */
+/* M65: a page setting is any FX_SLOT_PAGE entry (0x3f0-0x3f7 by default; LIGHT LEAKS, CREATIVE EFFECTS, FILM BORDERS,
+ * DATE STAMP, MONOCHROMATIC COLOR ...), no longer a fixed range. */
+static int fx_page_setting(unsigned int setting)
+{
+    unsigned int offset = setting - FX_FIRST_SETTING;
+    return offset < FX_SETTING_SPAN && x100t_fx_setting_slots[offset] == FX_SLOT_PAGE;
+}
 unsigned int x100t_fx_page_value(int group, unsigned int setting, unsigned int key, int word)
 {
-    if (setting - PAGE_FIRST_SETTING < PAGE_SETTING_COUNT || setting == FX_RECIPE_SETTING ||
-        setting == FX_FAVORITE_SETTING || setting == FX_DUPLICATE_SETTING || setting == FX_DELETE_SETTING)
-        return 0;                       /* M49: RECIPES, M50: FAVORITE RECIPES, M53: DUPLICATE, DELETE have no value */
+    if (fx_page_setting(setting) || setting == FX_RECIPE_SETTING ||
+        setting == FX_FAVORITE_SETTING || setting == FX_DUPLICATE_SETTING || setting == FX_DELETE_SETTING || setting == FX_UPDATE_SETTING ||
+        setting == FX_UNSELECT_SETTING || setting == FX_COMPARE_SETTING)
+        return 0;                       /* M49: RECIPES, M50: FAVORITE RECIPES, M53: DUPLICATE, DELETE, M64: UPDATE, M67: UNSELECT,
+                                         * COMPARE have no value */
     return ((unsigned int (*)(int, unsigned int, unsigned int, int))RECORD_LOOKUP)(group, setting, key, word);
+}
+
+/* M65 MONOCHROMATIC COLOR availability (X100T_M65_MONOCHROMATIC_AVAILABILITY.md). Stock's row reader (0xf59ee0) asks
+ * its row state routine (0x10857a0) for each row as (the page's setting, the row's key), and dims and skips a row
+ * answered 2, as RAW CONVERSION's DYNAMIC RANGE. The host lists (setting, key) pairs in x100t_fx_mono_rows (STATE +
+ * 0x1780; key ANY_KEY for every row of a page), 0-terminated; while the live film is not one MONOCHROMATIC COLOR
+ * tones, those rows answer 2. Stored values are kept. Words 6-7 report the last film asked and the disabled answers. */
+#define ANY_KEY 0xffffffffu
+#define LIVE_FILM (*(volatile unsigned int *)0xca278cu)
+#define MONO_ROW_PAIRS 3
+extern volatile unsigned int x100t_fx_mono_rows[8];
+int x100t_fx_row_disabled(unsigned int setting, unsigned int key)
+{
+    unsigned int i, film;
+    for (i = 0; i < MONO_ROW_PAIRS && x100t_fx_mono_rows[2 * i]; ++i) {
+        if (setting != x100t_fx_mono_rows[2 * i] || (x100t_fx_mono_rows[2 * i + 1] != ANY_KEY && key != x100t_fx_mono_rows[2 * i + 1]))
+            continue;
+        film = LIVE_FILM;
+        x100t_fx_mono_rows[6] = film;
+        if (fx_mono_toned_film(film))
+            return 0;
+        ++x100t_fx_mono_rows[7];
+        return 1;
+    }
+    return 0;
+}
+
+/* M65 RAW CONVERSION added films (X100T_M65_RAW_CONVERSION.md). The conversion picker (setting 0x2d9) lists keys
+ * 0-10 for the stock films and, from RAW_FIRST_KEY, the films the host lists in x100t_fx_raw (words 0-15, film value
+ * per key, 0-terminated). A committed added key stores RAW_CODE | film as the conversion's color code (parameter block
+ * +8) with no monochrome code (+0x1c); development (x100t_raw_develop_entry) then processes that film. Report: 16
+ * commits, 17 the last key, 18 developments, 19 the last film developed, 20 value lookups answered, 21 AS SHOT tags
+ * answered (an added film's MakerNote FilmMode is RAW_TAG_FIRST + film - RAW_FILM_FIRST, x100t_film_processing.c). */
+#define RAW_TAG_FIRST 0xf100u
+#define RAW_FILM_FIRST 14u
+#define RAW_SETTING 0x2d9u
+#define RAW_FIRST_KEY 11u
+#define RAW_CODE 0x100u
+#define RAW_BLOCK ((volatile unsigned int *)0xcbf34cu)
+extern volatile unsigned int x100t_fx_raw[24];
+/* M66 card films: the picker's card rows (published at each card load, as on the shooting pickers) carry the card
+ * film's own value as their key, RAW_CARD_FIRST + slot. Only a loaded slot commits or answers a code. AS SHOT
+ * resolves a card shot through its slot (x100t_raw_tag): the FilmMode names the slot, not the film it held. */
+#define RAW_CARD_FIRST 24u
+#define RAW_CARD_SLOTS 16u
+extern volatile unsigned int x100t_film_card_valid;
+static unsigned int raw_card(unsigned int film)
+{
+    return film - RAW_CARD_FIRST < RAW_CARD_SLOTS && x100t_film_card_valid >> (film - RAW_CARD_FIRST) & 1;
+}
+
+int x100t_raw_commit(unsigned int setting, unsigned int key)
+{
+    unsigned int index = key - RAW_FIRST_KEY, film;
+    if (setting != RAW_SETTING)
+        return 0;
+    if (raw_card(key))
+        film = key;
+    else if (index < 16u && x100t_fx_raw[index])
+        film = x100t_fx_raw[index];
+    else
+        return 0;
+    RAW_BLOCK[2] = RAW_CODE | film;
+    RAW_BLOCK[7] = 0;
+    ++x100t_fx_raw[16];
+    x100t_fx_raw[17] = key;
+    return 1;
+}
+
+unsigned int x100t_raw_key(unsigned int code)
+{
+    unsigned int i;
+    ++x100t_fx_raw[20];
+    for (i = 0; i < 16u && x100t_fx_raw[i]; ++i)
+        if (x100t_fx_raw[i] == (code & 0xffu))
+            return RAW_FIRST_KEY + i;
+    if (raw_card(code & 0xffu))
+        return code & 0xffu;
+    return 0;
+}
+
+unsigned int x100t_raw_tag(unsigned int tag)
+{
+    unsigned int i, film = tag - RAW_TAG_FIRST + RAW_FILM_FIRST;
+    if (tag - RAW_TAG_FIRST < 0x100u)
+        for (i = 0; i < 16u && x100t_fx_raw[i]; ++i)
+            if (x100t_fx_raw[i] == film) {
+                ++x100t_fx_raw[21];
+                return RAW_CODE | film;
+            }
+    /* M66: a card film's FilmMode names its slot (0xf10a + slot); AS SHOT develops it while that slot holds a valid
+     * film, and stays stock's (no answer, PROVIA) once the slot is empty or invalid. */
+    if (tag - RAW_TAG_FIRST < 0x100u && raw_card(film)) {
+        ++x100t_fx_raw[21];
+        return RAW_CODE | film;
+    }
+    return 0xffffffffu;
+}
+
+void x100t_raw_developed(unsigned int film)
+{
+    ++x100t_fx_raw[18];
+    x100t_fx_raw[19] = film;
 }
 
 /* M46 page titles. Stock's title switch (0x19eddf0) sends our groups here (x100t_page_title_entry, group in r7); the
@@ -793,6 +943,8 @@ int x100t_fx_commit(int first, int second, int event, int code)
     /* M49: OK on a RECIPES row applies that recipe (x100t_fx_recipes.c); BACK leaves everything as it was. */
     if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f && report[3] == FX_RECIPE_SETTING)
         fx_library_apply(report[4]);
+    if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f)
+        fx_text_commit(report[3], report[4]);       /* M76: OK in a text-entry list; others are not ours */
     row = x100t_fx_reports[0];
     if (report[3] >= FX_FIRST_SETTING || (row && x100t_fx_reports[1 + (row - 1) * 8 + 1] >= FX_FIRST_SETTING)) {
         if (row < 16) {
@@ -810,8 +962,92 @@ int x100t_fx_commit(int first, int second, int event, int code)
     return result;
 }
 
+/* M58 ULTRAFINE. The mode word (x100t_fx_quality[0], read by the still pass) follows IMAGE QUALITY's own choice.
+ * Stock does not store the chosen key: its key switch (0x1083664, r5 = key) sets two input fields through stock's
+ * setters, JPEG quality (0x900cd8: ui_input_settings+0x5c, 1 FINE, 0 NORMAL) and RAW mode (0x900e98: +0x68, 0 JPEG,
+ * 1 RAW, 2 RAW+JPEG), and 0x9150a4 then composes setting 0x189 (0-4) from them (runs m58-q-clamp-trace*). The
+ * switch's common exit calls x100t_fx_quality_chosen(key) first (x100t_quality_entry): ULTRAFINE and ULTRAFINE+RAW set
+ * the fields as FINE and FINE+RAW do and turn the mode on; a stock key turns it off. Other writers of the setting
+ * (custom settings, RESET) change stock's value only, as FujiMod's global setting is changed by no custom setting;
+ * the still pass also arms the tables only at FINE's own scale. */
+#define STOCK_SET_JPEG_QUALITY 0x900cd8u
+#define STOCK_SET_RAW_MODE 0x900e98u
+#define QUALITY_ULTRAFINE 5u
+#define QUALITY_ULTRAFINE_RAW 6u
+#define QUALITY_FINE 0u
+#define QUALITY_FINE_RAW 2u
+
+static void quality_mode(unsigned int mode)
+{
+    x100t_fx_quality[0] = mode;
+    if (x100t_fx_file.quality != mode) {
+        x100t_fx_file.quality = mode;
+        fx_settings_request_save();
+    }
+}
+
+void x100t_fx_quality_chosen(unsigned int key)
+{
+    if (key == QUALITY_ULTRAFINE || key == QUALITY_ULTRAFINE_RAW) {
+        ((void (*)(unsigned int))STOCK_SET_JPEG_QUALITY)(1u);
+        ((void (*)(unsigned int))STOCK_SET_RAW_MODE)(key == QUALITY_ULTRAFINE ? 0u : 2u);
+        quality_mode(1);
+    } else if (key <= 4u) {
+        quality_mode(0);
+    }
+}
+
+/* M75: IMAGE SIZE's added ratio (mod/x100t_shape.c), saved as the quality mode is. */
+void x100t_fx_aspect_store(unsigned int ratio)
+{
+    if (x100t_fx_file.aspect != ratio) {
+        x100t_fx_file.aspect = ratio;
+        fx_settings_request_save();
+    }
+}
+
+/* The picker's cursor and the row's value: stock's FINE choices read as ULTRAFINE while the mode is on. */
+unsigned int x100t_fx_quality_key(unsigned int key)
+{
+    if (x100t_fx_quality[0] == 1u && (key == QUALITY_FINE || key == QUALITY_FINE_RAW))
+        return key == QUALITY_FINE ? QUALITY_ULTRAFINE : QUALITY_ULTRAFINE_RAW;
+    return key;
+}
+
+/* M66 SETTING CONTROL: each group's effect values. */
+static const unsigned int policy_values[FX_POLICY_COUNT] = {
+    1u << FX_GRAIN_ROUGHNESS | 1u << FX_GRAIN_SIZE,
+    1u << FX_CHROME_EFFECT | 1u << FX_CHROME_BLUE,
+    1u << FX_HALATION_STRENGTH | 1u << FX_HALATION_COLOR | 1u << FX_HALATION_SIZE,
+    1u << FX_CLARITY,
+    1u << FX_LEAKS | 1u << FX_LEAKS_COLOR | 1u << FX_LEAKS_EXPIRED,
+    1u << FX_BORDERS | 1u << FX_BORDERS_STYLE,
+    1u << FX_NEGATIVE,
+    1u << FX_STAMP | 1u << FX_STAMP_STYLE | 1u << FX_STAMP_FORMAT | 1u << FX_STAMP_CORNER,
+};
+
+unsigned int fx_global_values(void)
+{
+    unsigned int g, mask = 0;
+    for (g = 0; g < FX_POLICY_COUNT; ++g)
+        if (x100t_fx_file.policies >> g & 1u)
+            mask |= policy_values[g];
+    return mask;
+}
+
 void fx_settings_changed(unsigned int index, unsigned int value)
 {
+    if (index - FX_POLICY_FIRST < FX_POLICY_COUNT) {
+        unsigned int bit = 1u << (index - FX_POLICY_FIRST);
+        if (value > 1u)
+            return;
+        x100t_fx_values[index] = value;
+        if (((x100t_fx_file.policies & bit) != 0) != value) {
+            x100t_fx_file.policies ^= bit;
+            fx_settings_request_save();
+        }
+        return;
+    }
     if (index < FX_SETTING_COUNT && x100t_fx_values[index] != value) {
         x100t_fx_values[index] = value;
         fx_settings_request_save();
@@ -847,12 +1083,18 @@ extern volatile unsigned int x100t_fx_reset[32];
 
 /* M50: the action rows that open the confirmation: FILM EFFECTS RESET, and SAVE CURRENT SETTINGS (its node in
  * x100t_fx_actions). Each has its own texts; OK on OK runs its own action. Nonzero names the action. */
-enum { ACTION_NONE, ACTION_RESET, ACTION_SAVE, ACTION_FAVORITE, ACTION_DUPLICATE, ACTION_DELETE };
+enum { ACTION_NONE, ACTION_RESET, ACTION_SAVE, ACTION_FAVORITE, ACTION_DUPLICATE, ACTION_DELETE, ACTION_UPDATE, ACTION_UNSELECT,
+       ACTION_COMPARE };
 extern volatile unsigned int x100t_fx_actions[128];
 /* M53: DUPLICATE RECIPE (words 0-63) and DELETE RECIPE (64-127) in x100t_fx_manage (still_effects.manage_plan): each its
  * node, then its text pairs from word MANAGE_PAIRS. */
 extern volatile unsigned int x100t_fx_manage[128];
+/* M64: UPDATE RECIPE's words, laid out as one manage block, in a block of their own (STATE + 0x1400). */
+extern volatile unsigned int x100t_fx_update[64];
+/* M67: UNSELECT RECIPE (words 0-63) and COMPARE WITH CURRENT (64-127), the same layout (STATE + 0x1800). */
+extern volatile unsigned int x100t_fx_select[128];
 #define MANAGE_STRIDE 64
+#define MANAGE_ROWS 5
 #define MANAGE_PAIRS 4
 #define MANAGE_PAIRS_END 24
 #define ACTIONS_SAVE_NODE 0
@@ -863,14 +1105,19 @@ extern volatile unsigned int x100t_fx_manage[128];
 #define ACTIONS_FAVORITE_PAIRS_END 64
 #define CURRENT_CHOICE 0x8a1324u     /* stock's current choice key: the slot, 0-6 */
 
+static volatile unsigned int *manage_block(int i)
+{
+    return i == 2 ? x100t_fx_update : i > 2 ? &x100t_fx_select[(i - 3) * MANAGE_STRIDE] : &x100t_fx_manage[i * MANAGE_STRIDE];
+}
+
 static int reset_row_current(void)
 {
     const unsigned int *node = *(const unsigned int *const *)MANAGER;
     unsigned int i;
     if (node && x100t_fx_actions[ACTIONS_FAVORITE_NODE] && node == (const unsigned int *)x100t_fx_actions[ACTIONS_FAVORITE_NODE])
         return ACTION_FAVORITE;         /* setting FX_FAVORITE_SETTING, recognized by its node */
-    for (i = 0; i < 2; ++i)
-        if (node && x100t_fx_manage[i * MANAGE_STRIDE] && node == (const unsigned int *)x100t_fx_manage[i * MANAGE_STRIDE])
+    for (i = 0; i < MANAGE_ROWS; ++i)
+        if (node && manage_block((int)i)[0] && node == (const unsigned int *)manage_block((int)i)[0])
             return ACTION_DUPLICATE + (int)i;
     if (!node || node[NODE_SETTING] != RESET_SETTING)
         return ACTION_NONE;
@@ -997,10 +1244,10 @@ void x100t_fx_reset_text(int column, int row, unsigned int id, int mode)
                 break;
             }
     } else if (action >= ACTION_DUPLICATE && id < 0x1000) {
-        unsigned int base = (unsigned int)(action - ACTION_DUPLICATE) * MANAGE_STRIDE;
-        for (i = base + MANAGE_PAIRS; i + 1 < base + MANAGE_PAIRS_END && x100t_fx_manage[i]; i += 2)
-            if (x100t_fx_manage[i] == id) {
-                id = x100t_fx_manage[i + 1];
+        volatile unsigned int *block = manage_block(action - ACTION_DUPLICATE);
+        for (i = MANAGE_PAIRS; i + 1 < MANAGE_PAIRS_END && block[i]; i += 2)
+            if (block[i] == id) {
+                id = block[i + 1];
                 break;
             }
     }

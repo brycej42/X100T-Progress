@@ -55,7 +55,9 @@ DESCRIPTION_FIELDS = (2, 7)
 ICON_FIELD = 5
 ICON_KEYS = {}   # Film value to picker icon key, for the status tile.
 CARD_PLAN = {}
-CARD_TABLES, CARD_TEXTS = 8, 6
+CARD_TABLES, CARD_TEXTS = 8, 8   # M66: seven picker labels (6 left the seventh unwritten) and RAW CONVERSION's
+CARD_TABLE_WORDS = 5            # children, records, count, rows, flags (x100t_fx_recipes.c struct card_table; M66: flags)
+KEYS_NOT_FILMS = 1              # flags bit 0: the table's keys are not film values (RAW CONVERSION's picker)
 VALUE_FIELD, BADGE_FIELD = 0, 1
 Q_ICON_FIELD = 0
 RESOURCE_VARIANTS = 0x1c78d4c
@@ -429,11 +431,16 @@ class FilmMenu:
 
     def card_plan(self):
         """The words the settings code needs to publish a card film: picker tables, then each slot's text and lines."""
+        if len(self.card_tables) > CARD_TABLES:
+            raise ValueError('more card picker tables than the settings code holds')
         words = [len(self.card_tables)]
-        for row in self.card_tables + [(0, 0, 0, 0)] * (CARD_TABLES - len(self.card_tables)):
-            words += list(row)
+        # (children, records, count, rows, flags); M66: flags bit 0 marks a table whose keys are not film values
+        for row in self.card_tables + [(0, 0, 0, 0, 0)] * (CARD_TABLES - len(self.card_tables)):
+            words += (list(row) + [0])[:CARD_TABLE_WORDS]
         for index in range(film_assets.CARD_COUNT):
             value = film_assets.CARD_FIRST + index
+            if len(self.card_text.get(value, [])) > CARD_TEXTS:
+                raise ValueError('a card film has more labels than the settings code writes: %d %r' % (value, self.card_text[value]))
             text = [self.text_base + (ident - TEXT_LAST - 1) * TEXT_STRIDE for ident in self.card_text.get(value, [])]
             lines = self.card_lines.get(value, [])
             words += (text + [0] * CARD_TEXTS)[:CARD_TEXTS] + (lines + [0] * 3)[:3] + [self.icons[value][0]]

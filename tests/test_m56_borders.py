@@ -108,19 +108,25 @@ def test_settings_and_menu_definitions():
     # M57 correction: DATE STAMP follows FILM BORDERS on CREATIVE EFFECTS, with its own page (group 0x18, setting 0x3f6).
     assert label == 'CREATIVE EFFECTS' and items[0] == ('FILM BORDERS', ((11, 'BORDERS', ('OFF', 'ON')),
                                                     (12, 'STYLE', ('35MM NEGATIVE', '35MM SLIDE', 'INSTANT', 'THIN BLACK', '35-TO-120'))))
-    assert fx_menu.PAGE_GROUPS[-3:-1] == (0x1a, 0x19) and fx_menu.PAGE_SETTINGS[-3:-1] == (0x3f4, 0x3f5)
-    assert len(set(fx_menu.PAGE_GROUPS)) == 7 and not set(fx_menu.PAGE_SETTINGS) & {fx_menu.setting_of(i) for i in range(17)}
+    # M64 correction: MONOCHROMATIC COLOR's page (group 0x1d, setting 0x3f7) follows DATE STAMP's.
+    assert fx_menu.PAGE_GROUPS[4:6] == (0x1a, 0x19) and fx_menu.PAGE_SETTINGS[4:6] == (0x3f4, 0x3f5)
+    # M58 correction: NEGATIVE is value 17 (setting 0x3fd), with two choices.
+    # M64 correction: eight pages; MONOCHROMATIC COLOR is values 18-19 (0x3fe-0x3ff).
+    # M66 correction: nine pages (+ SETTING CONTROL); no page setting is an effect value or a policy (values 24-31).
+    # M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): + its page group 0x15.
+    assert len(set(fx_menu.PAGE_GROUPS)) == 10 and not set(fx_menu.PAGE_SETTINGS) & {fx_menu.setting_of(i) for i in (*range(20), *range(24, 32))}
     assert recipe_editor.EFFECTS['film_borders_style'] == ('negative', 'slide', 'instant', 'thin', 'conversion')
-    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2}' in (DEV / 'mod/x100t_fx_settings.h').read_text()
-    assert custom_run.CREATIVE_ROW == 41 and custom_run.CREATIVE_ROW_NO_LIBRARY == 38
+    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M72 correction (2026-12-08): + half-step tone
+    # M64 correction: UPDATE RECIPE (row 41) precedes CREATIVE EFFECTS while the card has a recipe.
+    assert custom_run.CREATIVE_ROW == 42 and custom_run.CREATIVE_ROW_NO_LIBRARY == 38
     assert json.loads((DEV / 'src/x100t_dev/fx_value_extents.json').read_text())['unmeasured'] == []
 
 
 def test_state_blocks():
     blocks = {b[2].split(' ')[0]: (b[0], b[1]) for b in ml.STATE_BLOCKS}
     # M57 correction: eight page slots (0x40) and 7 x 48-byte recipes; the blocks now end at +0x2ca0.
-    assert blocks['x100t_fx_pages'] == (0xb00, 0x40) and blocks['x100t_fx_recipes'] == (0x2400, 0x150)
-    assert ml.check_state_blocks() == 0x2ca0
+    assert blocks['x100t_fx_pages'] == (0x1500, 0x80) and blocks['x100t_fx_recipes'] == (0x2400, 0x170)     # M72 correction (2026-12-08): 7 x 52 in 0x170; M64 correction: 7 x 50; M65 correction: 16 page slots at +0x1500
+    assert ml.check_state_blocks() == 0x2cc0     # M58 correction: x100t_fx_quality follows (+0x2ca0, 0x20)
 
 
 # ---------------- recorded evidence ----------------

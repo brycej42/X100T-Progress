@@ -52,6 +52,24 @@ static void publish(const unsigned char *source)
         x100t_fx_values[i] = source[i];
 }
 
+/* M66 SETTING CONTROL: a recall publishes only the values its slot or recipe owns; GLOBAL groups stay live. */
+static void publish_owned(const unsigned char *source)
+{
+    unsigned int i, global = fx_global_values();
+    for (i = 0; i < FX_EFFECT_COUNT; ++i)
+        if (!(global >> i & 1u))
+            x100t_fx_values[i] = source[i];
+}
+
+/* M66: a slot save stores the live values it owns and keeps its own stored value of every GLOBAL group (Off when the
+ * slot never held one), so a GLOBAL control never overwrites a slot's value. */
+static void store_owned(struct fx_set *set, const unsigned char *source)
+{
+    unsigned int i, global = fx_global_values();
+    for (i = 0; i < FX_EFFECT_COUNT; ++i)
+        set->values[i] = global >> i & 1u ? (set->present ? set->values[i] : 0) : source[i];
+}
+
 /* What the card should hold as current: never a preview or an edit in progress. */
 void fx_profiles_committed(unsigned char *target)
 {
@@ -78,6 +96,8 @@ static void recall(int from)
     static const unsigned char off[FX_EFFECT_COUNT];
     struct fx_set *set = &x100t_fx_file.sets[from];
     const struct fx_recipe *recipe = fx_recipe_for(from);
+    if (!editing)
+        fx_recipe_active_clear();       /* M67: the live settings now come from a C slot, not RECIPES */
     if (!editing && !previewing) {
         capture(before_preview);
         fx_recipe_shift_capture(shift_before_preview);
@@ -87,15 +107,15 @@ static void recall(int from)
         fx_recipe_flush();
     if (recipe && !editing) {
         if (fx_recipe_apply_stock(recipe))
-            publish(recipe->values);
+            publish_owned(recipe->values);
         else if (set->present)
-            publish(set->values);
+            publish_owned(set->values);
         else
-            publish(off);
+            publish_owned(off);
     } else if (set->present) {
-        publish(set->values);
+        publish_owned(set->values);
     } else {
-        publish(off);
+        publish_owned(off);
         ++x100t_fx_profile_counts[COUNT_RECALL_EMPTY];
     }
     if (!editing) {
@@ -123,7 +143,9 @@ void x100t_fx_copy(int source, int target, int use_default)
                 set->values[i] = 0;
             ++x100t_fx_profile_counts[COUNT_SLOT_RESETS];
         } else {
-            capture(set->values);
+            unsigned char live[FX_EFFECT_COUNT];
+            capture(live);
+            store_owned(set, live);
             set->present = 1;
             ++x100t_fx_profile_counts[COUNT_SLOT_SAVES];
         }
@@ -161,9 +183,7 @@ static void store_staged(void)
     int slot = slot_index(EDIT_SLOT_CODE);
     if (slot >= 0 && slot < FX_CURRENT_SET && stock_matches(slot)) {
         struct fx_set *set = &x100t_fx_file.sets[slot];
-        unsigned int i;
-        for (i = 0; i < FX_EFFECT_COUNT; ++i)
-            set->values[i] = before_edit[i];
+        store_owned(set, before_edit);
         set->present = 1;
         ++x100t_fx_profile_counts[COUNT_EFFECTS_ONLY];
         fx_settings_request_save();

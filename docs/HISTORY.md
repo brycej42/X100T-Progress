@@ -17,5 +17,11 @@ Wrong turns are kept in the reports, not rewritten. This page points to the ones
 | SET-UP tabs | SET-UP seemed unreachable in M53 | our key sequence was wrong; all tabs reach | `reports/X100T_M54_NATIVE_MENU_RELIABILITY.md` |
 | Settings capacity | the 16-value limit seemed to be stock's | it came from the mod's own file record and memory layout; format 3 holds 32 | `reports/X100T_M57_SETTINGS_V2.md` |
 | Memory headroom | M57's larger headroom could read as a size reduction | it is a relocation of the halation tables into the mod state region; total use rose | `reports/X100T_M57_MEMORY_OPTIMIZATION.md` |
+| RAW card restart | RAW+JPEG files seemed lost after a restart | the test card's 40 MiB host storage budget was full; with a justified budget every file survives byte for byte | `reports/X100T_M60_RAW_CARD_PERSISTENCE.md` |
+| Experimental keys | M61 diagnosed the newer emulator's missing key calibration | the diagnosis held a hex error; the real configuration pointer fixed every key | `reports/X100T_M62_INPUT_REPAIR.md` |
+| Seal drift | M67 reported 8 changed files in an older seal | not tampering: seals M19–M68 stored only hashes of files later milestones kept editing; snapshot seals now keep the bytes | `reports/X100T_M69_HISTORICAL_INTEGRITY.md` |
+| RAW difference | two builds seemed to develop the same RAW differently | the lens was still focusing when the picture was taken; with manual focus they match | `reports/X100T_M74_HANDOFF.md` |
+| Aspect Exif | a first fix recorded each crop decision at crop time | stock builds Exif before the encoder inputs, so each image read the previous decision; the final fix derives both from the image's own size | `reports/X100T_M75_HANDOFF.md` |
+| Duplicate names | a recipe could not keep its own unchanged name when a duplicate shared it | M78 accepts the unchanged name and still refuses changed or new duplicates | `reports/X100T_M78_RECIPE_STORAGE.md` |
 | Memory census | M17 seemed to resolve fewer sites than M16 | different metrics were being compared; M19 also found post-indexed loads that earlier analyzers skipped | `reports/X100T_M19_M17_M18_RECONCILIATION.md` |
 | Census arithmetic | M25's boot effect total | it was mis-added, and the soundness of M18/M19 transfer was revised | `reports/X100T_M25_HANDOFF.md` |

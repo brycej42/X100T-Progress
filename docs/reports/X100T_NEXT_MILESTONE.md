@@ -1,6 +1,235 @@
 # Next milestones
 
-**Next milestone (58), ranked from M57 evidence (see `X100T_M57_HANDOFF.md`):**
+**Next milestone (79), ranked from M78 evidence (see `X100T_M78_HANDOFF.md`). M78 does not begin it.**
+
+1. **Make stock host its access point:**
+   * find which stored setting or profile makes stock send SET_BSS_INFO mode 2 and a beacon;
+   * or repair the browser-camera overlay for the X100T (audio node, P13; a power-on settings record for camera settings);
+   * then association, DHCP, ARP, TCP and a hashed transfer on candidate build 7 or 8 (`X100T_M78_VIRTUAL_PHONE.md`).
+2. **Supply-off (B-20):** evaluate fujimod `96bad6ecc` and a private upstream change as a new candidate build, then repeat PC AUTO SAVE and the playback refusal runs. Only after that, a private upstream change client (`X100T_M78_PC_AUTO_SAVE.md`).
+3. **Non-3:2 playback:** locate where stock playback classifies the JPEG size, and convert a RAW-only 65:24 RAF (`X100T_M78_PLAYBACK_GEOMETRY.md`).
+4. **VIGNETTE exposure:** a SHOOTING MENU row with a native walkthrough of all four options; RAW CONVERSION and FILM SIMULATION BKT with VIGNETTE; a JPEG-size check against a private upstream change's 12.29 MB.
+5. **SMOOTH SKIN:** a band driver with the ±19-row context, a global setting, and qualification (4,748 B code, 95,240 B lease; `X100T_M78_SMOOTH_SKIN.md`).
+6. **HALATION fallback in FILM SIMULATION BKT** with mixed color and monochrome films (`X100T_M78_GRAIN_BRACKETING.md`).
+7. **Carried:**
+   * −47/−48/−49 with injected card faults;
+   * C1-C7 names (B-17);
+   * B-15, B-16;
+   * card films in FILM SIMULATION BKT;
+   * fractional RAW CONVERSION;
+   * timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (78): ranked from M77 evidence (see `X100T_M77_HANDOFF.md`):
+
+1. **Smartphone on the X100T path:** run build 5 through `Board.from_inputs` with the `x100t-111-browser-camera` overlay, the synthetic access point and the virtual phone. Then establish DHCP, ARP, TCP and a byte-for-byte transfer (`X100T_M77_SMARTPHONE_COMMUNICATION.md`).
+2. **PC AUTO SAVE:**
+   * repeat MANUAL SETUP with the overlay's capability reply and find why the supply turned off;
+   * then the network list, the synthetic passphrase and registration;
+   * import needs fujimod a private upstream change (`X100T_M77_PC_AUTO_SAVE.md`).
+3. **Playback after non-3:2 FINE+RAW (§24):** RAW CONVERSION, CROP and RESIZE after a 16:9 FINE+RAW shot (`X100T_M77_ASPECT_COMPATIBILITY.md`).
+4. **UPDATE / RENAME / NAME recovery statuses −47, −48, −49** with injected card faults; **C1–C7 names (B-17)**.
+5. **Upstream follow-ups:**
+   * VIGNETTE implemented independently (a private upstream change);
+   * film rows compared with a private upstream change;
+   * timer-task stack watermark (a private upstream change);
+   * an unreadable hidden list (a private upstream change).
+6. **Carried:** B-15, B-16, card-film bracketing and fractional RAW CONVERSION (B-12).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (77): ranked from M76 evidence (see `X100T_M76_HANDOFF.md`):
+
+1. **Naming at SAVE CURRENT SETTINGS:** route SAVE through the text-entry page before the file is written, reusing `mod/x100t_text_entry.c` (`X100T_M76_RECIPE_NAMING.md`).
+2. **UPDATE / RENAME recovery statuses −47, −48, −49:** exercise the restore paths with injected card faults in the emulator before anything else depends on them.
+3. **C1–C7 custom setting names (B-17):** design settings format 4 with a migrated name table (`X100T_M76_CUSTOM_SETTING_NAMES.md`).
+4. **Live-view boundary (B-15)** and **native remaining-frames figure (B-16)** for the six added ratios: carried.
+5. **Card-film bracketing / RAW CONVERSION fractional selection** (B-12): carried, not begun in M76 (`X100T_M76_CARD_FILM_BRACKETING.md`).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (76): ranked from M75 evidence (see `X100T_M75_HANDOFF.md`):
+
+1. **Live-view boundary for the added aspects (B-15):** locate the X100T's overlay canvas-packet routine by its data references (the 92-byte packet, resource ids) and the per-frame overlay build, then draw the 65:24 / 4:3 / 5:4 frame natively (`X100T_M75_FRAMING_GUIDELINES.md`). This also opens SURROUND VIEW.
+2. **Native remaining-frames figure for added formats (B-16):** trace how stock fills the count array at `*(0xc5de98)` from free space and per-format sizes; extend it only with stock's own method (`X100T_M75_ASPECT_RATIOS.md`).
+3. **Q display of an added ratio:** Q shows `L 3:2` while 65:24 is active; find Q's icon source for IMAGE SIZE. (Done in M76: `X100T_M76_Q_ASPECT.md`.)
+4. **RAW CONVERSION fractional selection** (carried from M75's list; optional there, not begun): trace RAW CONVERSION's HIGHLIGHT / SHADOW TONE commit in 0xcbf34c, then prototype a conversion-only half value (B-12).
+5. **Effects in CONTINUOUS frames** (B-14), **card films in FILM SIMULATION BKT**, **grain bracketing semantics**, **CONTINUOUS HIGH rate**, **persistence breadth**: carried from M74's list unchanged.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (75): ranked from M74 evidence (see `X100T_M74_HANDOFF.md`):
+
+1. **RAW CONVERSION fractional selection:**
+   * trace RAW CONVERSION's HIGHLIGHT / SHADOW TONE rows and their commit in 0xcbf34c, and the conversion's end;
+   * then prototype a conversion-only half value (`X100T_M74_TONE_RAW_CONVERSION.md`, B-12).
+2. **Effects in CONTINUOUS frames:** first disclose the skip natively, on the DRIVE screen or the effect rows. Lifting the skip needs burst buffer ownership established and per-frame pass cost measured (`X100T_M74_BURST_EFFECTS.md`, B-14).
+3. **Card films in FILM SIMULATION BKT:** establish a card film's processing in a bracket frame before offering it in the bracket picker (`X100T_M74_FILM_BRACKETING.md`).
+4. **Grain bracketing semantics:**
+   * locate the bracket frame index at the mod's still entry;
+   * decide explicitly what a grain bracket varies;
+   * only then build (`X100T_M74_GRAIN_BRACKETING.md`).
+5. **CONTINUOUS HIGH rate:** find why the emulator gives HIGH the same rate as LOW, about 3 frames per second (`X100T_M74_MULTIFRAME_CAPTURE.md`).
+6. **Persistence breadth:**
+   * C1 and C3–C6;
+   * HIGHLIGHT and SHADOW halves together across a cycle;
+   * recipes and card swap after a cold boot (`X100T_M74_TONE_PERSISTENCE.md`).
+7. **Carried from M73:** card films and variant 0 for half steps; NR Level 4 model; approved-emulator CL run.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (74): ranked from M73 evidence (see `X100T_M73_HANDOFF.md`):
+
+1. **RAW CONVERSION fractional selection:** trace RAW CONVERSION's HIGHLIGHT / SHADOW TONE commit in the per-conversion block 0xcbf34c (as M65 did for FILM SIMULATION), then prototype a conversion-only half value read by the mixer while `x100t_fx_tone_suspended` is set, cleared when the conversion ends (`X100T_M73_TONE_RAW_CONVERSION.md`, B-12).
+2. **Card films and variant 0:** run half steps with a card film loaded, and find a state that selects variant 0 (state [0x1a0] = 2 with [0x230]) (`X100T_M73_TONE_TABLE_VARIANTS.md`).
+3. **Keys 200–224 and the plan-c / plan-d RAW difference:** isolate why one brighter RAW+JPEG pair's CFA differed in 5.27% of samples between plans whose still-engine writes are identical.
+4. **NR Level 4:** an experimental-only still-engine spatial filter model following the X70 stage semantics, with its own identity, before any named mode (B-02, `X100T_M73_NOISE_REDUCTION.md`).
+5. **EDIT/SAVE CUSTOM SETTING with half steps** through the C1–C7 editor in the emulator (carried from M72).
+6. **Approved-emulator CL** with a bus watch, run only (carried from M72).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (73): ranked from M72 evidence (see `X100T_M72_HANDOFF.md`):
+
+1. **Q selection:** add a rear command-dial input to the experimental runner (not the approved emulator), then select a half step from a Q tile and photograph it. Today Q displays half steps but changing a tile value is not executed (B-11, `X100T_M72_TONE_MENU_INTEGRATION.md`).
+2. **Half steps through recipes, C1–C7 and power cycles in the emulator:** apply a card recipe with `highlight: 1.5`, SAVE / UPDATE RECIPE while a half step is in effect, store it in a C slot, power-cycle and photograph. These paths are host-verified only (`X100T_M72_TONE_RECIPE_COMPATIBILITY.md`).
+3. **EDIT/SAVE CUSTOM SETTING in the emulator:** drive the C1–C7 editor's HIGHLIGHT / SHADOW lists, which carry the half rows but were not exercised.
+4. **Grid variant (key % 4) and DR:** decode what selects the variant and check half steps at DR200/DR400 and high ISO. M72 checked PROVIA and three other films at DR100 (`X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md`). Also identify the stage that consumes grid keys 200–224, whose half-step mix changes combined photographs slightly.
+5. **Approved-emulator CL:** with a bus watch, check whether the approved emulator reaches the live-view reprogramming that precedes each CL frame in experimental build 4 (`X100T_M72_MULTIFRAME_CAPTURE.md`). Run it only; do not modify it.
+6. **NR:** an opt-in emulator spatial-filter stage modeled from published behavior, or camera evidence. Until then no named mode (B-02).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (72): ranked from M71 evidence (see `X100T_M71_HANDOFF.md`):
+
+1. **Build half-step tone natively:** add mod-owned HIGHLIGHT/SHADOW half fields (settings format change with migration), a hook on the grid lookup 0x93b4cc that applies stock's blend rule at t = 64 between adjacent levels, and native rows, Q, recipes, C1–C7, persistence, reset and RAW CONVERSION. Then run emulator pixel validation: integer identity, neutral identity, betweenness and monotonicity across films and DR (`X100T_M71_EXTENDED_TONE.md` §4).
+2. **Variant and blend factor:** decode what selects the grid variant (key % 4) and the blend factor at context +0x19c, so that half steps are correct at every ISO and DR (`X100T_M71_REGISTER_WRITERS.md`).
+3. **Run the three prepared bus watches** (`m71-w-chg-nr+2`, `m71-w-shot-nr+2`, `m71-w-shot-sh-2`), and trace the luma NR parameter source upstream of 0x93df08.
+4. **Keyboard host:** a RAM write watch on 0xcbc608–0xcbc660 during WIRELESS NAME / EDIT FILE NAME, to find the screen that owns the text fields (`X100T_M71_NATIVE_KEYBOARD.md`).
+5. **Aspect:** watch the JPEG encoder's descriptor during a 16:9 shot to find the X100T warp setup (`X100T_M71_SHAPE_ASPECT.md`).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (71): ranked from M70 evidence (see `X100T_M70_HANDOFF.md`):
+
+1. **The still-engine upload:** add an MMIO write trace to the experimental runner and record the stock code that writes FFF44010–FFF44130 and FFF44228/462C–640 during a shot. That is the X100T hook point named NR modes and any tone extension would need (`X100T_M70_NOISE_REDUCTION.md` §4).
+2. **An emulator NR stage (opt-in):** without one, no NR mode can be validated beyond its words. Model the luma texture stage and chroma passes from published behavior only, with tests, or keep NR modes blocked.
+3. **FujiMod half-step tone definition:** obtain the documented or permitted definition of −1.5/−0.5/+0.5/+1.5; the X100T gain-table words for all stock values are recorded (`X100T_M70_EXTENDED_TONE.md` §3).
+4. **Sensor controls read-only:** expose `global_seconds`, the shutter drive and reset row, to explain the 1/30 and 1/1000 wraps and the 1/250 anomaly (`X100T_M70_SHUTTER_MODEL.md`).
+5. **Carried from M69:** a synthetic access point; the eye-sensor proximity model; the date-folders contract.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (70): ranked from M69 evidence (see `X100T_M69_HANDOFF.md`):
+
+1. **A synthetic access point for the X100T boot:** plumb `access_point` and `capability_reply` through `open_camera` in the experimental tree (opt-in, rebuilt, tested), then select a synthetic SSID in PC AUTO SAVE's network list and record association, lease and the first relayed TCP connection (`X100T_M69_PC_AUTO_SAVE.md`).
+2. **The leaf-shutter wrap:** expose the sensor's `global_seconds` read-only, compare `t - Δ` with linear RAF values at 1/125–1/500, and make a negative interval a refusal rather than a wrap (`X100T_M69_SHUTTER_MODEL.md`).
+3. **Eye sensor:** wire the X100T's bus-0 proximity target to the tree's TMD2772 model with its external proximity input, then drive approach through VIEW MODE's eye-sensor states (`X100T_M69_FN_Q_EYE_SENSOR.md`).
+4. **Date-folders contract:** locate the three unmapped X100T routines, confirm the four pairings and verify every hook site's bytes before any port (`X100T_M69_STORAGE_FEATURES.md`).
+5. **Carried from M68:** a verified scratch for HALATION and CLARITY in a conversion; a stock refusal for an unavailable card film; the extended tone/NR parameter path.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (69): ranked from M68 evidence (see `X100T_M68_HANDOFF.md`):
+
+1. **A verified scratch for HALATION and CLARITY in a conversion:** RAW CONVERSION's record group has one slot, reserved and holding the output (`X100T_M68_CONVERSION_MEMORY.md`). Write-watch the group's reservation table through a whole conversion to find whether stock frees a slot after its YCC stage; only a slot proven free is a candidate.
+2. **A stock refusal for an unavailable card film:** open RAW CONVERSION on a RAF stock cannot develop (another body's) and trace the message or return path it uses; that path is the candidate for a visible "film unavailable" (`X100T_M68_CARD_FILM_FALLBACK.md`).
+3. **Extended tone and NR:** the shot never reads the tone/NR fields, so write-watch from setters 0x903a4c / 0x903abc / 0x900f08 through 0x8a1600 to the converted parameter and its consumer, before any value outside stock's five is offered (`X100T_M68_EXTENDED_TONE_NR.md`).
+4. **Experimental emulator: short exposures and a spatial still scene.** Exposures above 1/500 render wrongly (`X100T_M68_ISO_EXPOSURE.md`), and build 4 feeds EXR II stills a 1 x 1 scene. Both are emulator work with their own tests; the scene RAF method (`reports/custom-run/m52-c-raw-l32`) stands in until then.
+5. **Aspect capture contract:** unchanged from M67's list (`X100T_M67_SHAPE_ASPECT.md` section 5).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (68): ranked from M67 evidence (see `X100T_M67_HANDOFF.md`):
+
+1. **Silent PROVIA on RAW CONVERSION's list:** trace how stock draws the RAW CONVERSION list, then disclose (or refuse) a conversion whose recorded card film's slot is empty or unreadable. Only after that, a film identity recorded at capture, once a RAF storage contract exists (`X100T_M67_CARD_FILM_IDENTITY.md` §3).
+2. **HALATION and CLARITY in a conversion:** find why the effect lease is unusable during the conversion pass (x100t_fx word 37), and acquire it there safely (`X100T_M67_RAW_CONVERSION_EFFECTS.md`).
+3. **Heavy conversions and auto power-off:** repeat EXPIRED, NEGATIVE, MONOCHROMATIC COLOR and combined with stock AUTO POWER OFF set to OFF through native keys. Also add a colored, high-contrast scene so COLOR CHROME, FX BLUE and HALATION have pixels to change.
+4. **Aspect capture contract:** the full request diff of a 16:9 shot against 3:2, the EXIF and preview dimensions of the stock sizes, and when overlay 48 is resident (`X100T_M67_SHAPE_ASPECT.md` §5). 65:24 only after that.
+5. **Tone, NR and framing consumers:** as in M66's list (unchanged; `X100T_M67_HANDOFF.md`, Track E).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (67): ranked from M66 evidence (see `X100T_M66_HANDOFF.md`):
+
+1. **Framing guideline reader:** "event 0x50" is the setting apply dispatcher 0x107df0c, and it ignores FRAMING 0xe2. Watch reads of the stored choice (0xc97bb1, set 0) while live view runs in the experimental emulator, to find the reader and the overlay plane. GOLDEN RATIO only after that (`X100T_M66_HANDOFF.md` Track E).
+2. **Tone and NR consumers:** watch reads of the 0x107df0c cache during a development: 0x152f3f4 and 0x152f420 (HIGHLIGHT and SHADOW), 0x152f424 (NR). Find the curve and NR parameter tables before any extended value is offered (`X100T_M66_EXTENDED_TONE.md`, `X100T_M66_NOISE_REDUCTION.md`).
+3. **RAW CONVERSION in the approved emulator:** model the JPEG marker path it refuses (M62), then repeat the M65, card-film, WB SHIFT and conversion-effect matrices there.
+4. **Current recipe:** a current-recipe reference in settings format 3, then UNSELECT, COMPARE WITH CURRENT and an opt-in AUTO-UPDATE (`X100T_M66_RECIPE_MANAGEMENT.md` §3).
+5. **Conversion sizes and rows:** conversion passes for sizes other than L 3:2 (trace their plane geometry), and FujiMod's per-conversion effect rows.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (66): ranked from M65 evidence (see `X100T_M65_HANDOFF.md`):
+
+1. **Framing guideline overlay:** trace event 0x50 from its poster 0x107df0c to its handler and the overlay plane it draws; capture GRID 9, GRID 24 and HD FRAMING; only then decide GOLDEN RATIO (`X100T_M65_FRAMING.md`).
+2. **RAW CONVERSION in the approved emulator:** model the JPEG marker path the approved emulator refuses (M62 `m62-r-explore`) as emulator work with its own tests, then repeat the 21-run matrix there; add a WB-changed added-film conversion (`X100T_M65_RAW_CONVERSION.md` §4).
+3. **UPDATE RECIPE restore paths:** model stock's SD error path after an aborted CMD25 (build 4 refuses `SD PIO without request`), opt-in, so 9+ faults reach the mod's -47/-49 and a backup fault -48 (`X100T_M65_RECIPE_RECOVERY.md` §4).
+4. **More than 13 native pages:** shared-group pages with a root swapped on entry (`X100T_M65_NATIVE_MENU_ARCHITECTURE.md` §4), only when a feature needs them.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (65): ranked from M64 evidence (see `X100T_M64_HANDOFF.md`):
+
+1. **RAW CONVERSION added films:** in the experimental emulator, open the RAW CONVERSION picker and search guest RAM for an 11-entry list; if none, trace the picker's draw while pressing DOWN to the routine that maps a row to a film. Only then hook it, with stock-word checks (`X100T_M64_RAW_CONVERSION.md` §3).
+2. **Framing guideline overlay:** find where X100T 1.11 enables the guideline in the shooting display, capture GRID 9, GRID 24 and HD FRAMING; then decide GOLDEN RATIO against the located draw routine (`X100T_M64_FRAMING.md`).
+3. **UPDATE RECIPE write failure:** a card model that answers a write-protected or failed write as stock expects, so the backup-failure and restore paths run end to end (`X100T_M64_RECIPE_UPDATE.md` §3).
+4. **MONOCHROMATIC COLOR:** gray the row for color films, as FujiMod's manual describes.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (64): ranked from M63 evidence (see `X100T_M63_HANDOFF.md`):
+
+1. **RAW CONVERSION added films:** locate the RAW CONVERSION picker's film list. Trace the picker's draw with store watches while pressing DOWN, then add our films there with stock-word checks and verify development per film (`X100T_M63_RAW_CONVERSION.md`).
+2. **Experimental qualification matrix:** the remaining effects, card and hidden films, recipes, favorites, C1–C7, RESET, ULTRAFINE output, and RAW integrity with effects on. Use a mid-gray and colour scene, and always run with `--code-buffer-commit` (`X100T_M63_EXPERIMENTAL_COMPATIBILITY.md` §2).
+3. **MONOCHROMATIC COLOR:** choose and verify a native grouping for the row, then build the original toning stage (`X100T_M63_MONOCHROMATIC_COLOR.md` §3).
+4. **WB SHIFT:** repeat on a colour scene for all added films.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (63): ranked from M62 evidence (see `X100T_M62_HANDOFF.md`):
+
+1. Experimental mod loader: port `power_cycle.boot_install` and `still_effects.install` to experimental build 4 with a code-write and translation-cache coherence check (the analog of the approved `code_buffer_commit`) and focused tests; then qualify the sealed mod there against same-environment effects-off controls.
+2. With the mod loaded there: our M52 films in the RAW CONVERSION picker, a per-film RAW CONVERSION comparison, then WB SHIFT for those films (`X100T_M62_RAW_CONVERSION.md`, `X100T_M62_WB_SHIFT.md`).
+3. MONOCHROMATIC COLOR: find the consumer of the register table at `0xb5ee60` and prove a pixel effect before any control (`X100T_M62_MONOCHROMATIC_COLOR.md`).
+4. Keyboard naming stays blocked unless a stock text-entry owner that does not store into settings `0xb0`/`0xb1` is found (`X100T_M62_NATIVE_KEYBOARD.md`).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (62): ranked from M61 evidence (see `X100T_M61_HANDOFF.md`):
+
+1. Keyboard host: identify the stock screen that owns text fields `0x1ff`/`0x200` (buffers `0xcbc608`/`0xcbc62e`) and whether it can be opened with a caller buffer and a completion, as the X70's playback keyboard is. Only then add RENAME RECIPE (`X100T_M61_RECIPE_NAMING.md`, `X100T_M61_RECIPE_PERSISTENCE.md`), naming at SAVE CURRENT SETTINGS and C1–C7 names.
+2. Experimental emulator P12: readiness from bounded bands instead of base 0, plus the X100T `cfgdata_location` fact (`X100T_M61_INPUT_CALIBRATION.md` §3); qualify it against early-press refusal on other bodies, then run menus, RAW+JPEG and framing there and qualify the mod.
+3. Group B (RAW CONVERSION films, WB SHIFT, MONOCHROMATIC COLOR) only once the owners of a private upstream change components clarify permission; the user decides whether to ask.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (61): ranked from M60 evidence (see `X100T_M60_HANDOFF.md`):
+
+1. Experimental emulator menu keys: the X100T's resistor-ladder keys need its loaded configuration data (`0xBE0548` reads 0 at REC). Establish how the stock firmware loads it, and supply it only from a recorded, authorized source; then run the stock menu, RAW+JPEG and framing matrix there.
+2. Then qualify the sealed mod there with same-environment effects-off controls (representative set in `X100T_M60_COMPATIBILITY.md`).
+3. Framing: in whichever emulator reaches the DISP/BACK guide mode, select GRID 9, GRID 24 and HD FRAMING natively and record their drawing and clearing.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (60): ranked from M59 evidence (see `X100T_M59_HANDOFF.md`):
+
+1. Framing: identify settings 0xde/0xdf and the overlay calls under their reader (lr 0xf5ac94), and find whether the emulator exposes the EVF output; add guides only once a stock guide draws.
+2. CL burst: find why a held CL press saves nothing (still chain under continuous drive), then exercise the mod's burst bypass.
+3. Experimental emulator: revisit only when upstream's X100T board builds (the optics type and device inputs); rerun the stock matrix there first.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (59): ranked from M58 evidence (see `X100T_M58_HANDOFF.md`):
+
+1. Framing guidelines: a stock-grid run in the REC view to resolve X100T's overlay draw path (`X100T_M58_FRAMING_GUIDELINES.md`, next steps); add guides only once it draws.
+2. ULTRAFINE in Q and Fn IMAGE QUALITY, and an icon for the SHOOTING row, through the same value rows and key translation.
+3. Aspect ratios: trace the IMAGE SIZE crop and encoder window paths (`X100T_M58_ASPECT_RATIOS.md`, next steps) before any new ratio.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (58): ranked from M57 evidence (see `X100T_M57_HANDOFF.md`):
 
 1. FILM BORDERS NEGATIVE: setting 0x3fd, value 17, an original inversion before borders and stamp; measure its cost first.
 2. A cheaper ORANGE LED glow, with output unchanged.

@@ -1,0 +1,10 @@
+{
+ "features": {
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m76": "RENAME RECIPE (RECIPES page, plan-final): a native text-entry page (CHARACTER list A-Z 0-9 - . space, DELETE LAST/ALL, SET NAME, up to 24 characters) renames a library recipe through the M64 UPDATE transaction, changing only the name string's bytes (or inserting a name member), refreshing the list row and C1-C7 labels; names with characters outside the set are never opened (-63), empty (-61), edge spaces (-62) and no recipe (-60) are refused with the file unchanged; 7 walkthroughs on a card; naming at SAVE CURRENT SETTINGS not implemented (rename after saving); C1-C7 custom setting names deferred (settings format 3 has 52 spare bytes, B-17); recovery statuses -47, -48, -49 not exercised (X100T_M76_RECIPE_NAMING.md, X100T_M76_NATIVE_KEYBOARD.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m76": "IMAGE SIZE adds 17:6, 2.35:1 and 7:6 at L, M and S (27 choices): exactly centered crops (4896x1728, 4896x2080, 3808x3264; 3456x1216, 3456x1472, 2688x2304; 2496x880, 2496x1064, 1936x1664), Exif consistent, persistence and playback checked; Q now cycles all 27 choices and shows the active added ratio (the M75 Q discrepancy is corrected; 2.35:1 is labeled L2.35 in Q to fit); custom ratios and hide not implemented; remaining-frames figure stays the size's 3:2 figure (B-16); no live-view boundary (B-15); physical behavior not verified (X100T_M76_Q_ASPECT.md, X100T_M76_ADDITIONAL_ASPECTS.md)"
+  }
+ }
+}

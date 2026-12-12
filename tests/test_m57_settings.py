@@ -20,7 +20,11 @@ from x100t_dev import fx_menu, recipe_editor  # noqa: E402
 
 BIN = DEV / 'llvm-mingw-20261020-ucrt-x86_64/bin'
 WORK = DEV / 'reports/settings-host'
-LIMITS = (3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2)
+# M58 correction: NEGATIVE (value 17, two choices) makes eighteen values; COUNT is the values this build knows and
+# writes. v3's default count stays 17: an M57-written file.
+# M64 correction: MONOCHROMATIC COLOR (values 18-19, nineteen choices each) makes twenty.
+LIMITS = (3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5)     # M72 correction (2026-12-08): + half-step HIGHLIGHT / SHADOW TONE
+COUNT = len(LIMITS)
 KEYS = ('op', 'status', 'format', 'read_only', 'source', 'generation', 'target', 'loads', 'saves')
 MISSING, DAMAGED, RANGE, VERIFY_FAILED, FUTURE, READ_ONLY = -7, -1, -2, -3, -4, -5
 
@@ -110,14 +114,14 @@ def valid3(data):
 def test_empty_card_loads_defaults_and_first_save_writes_fxsets_bin(harness, tmp_path):
     d = card(tmp_path)
     load, save = drive(harness, d, 'load', 'set', 13, 1, 'set', 15, 3, 'save')
-    assert (load['status'], load['format'], load['source']) == (MISSING, 0, 2) and load['values'] == [0] * 17
+    assert (load['status'], load['format'], load['source']) == (MISSING, 0, 2) and load['values'] == [0] * COUNT
     assert save['status'] == 0 and save['generation'] == 1
     data = (d / 'FXSETS.BIN').read_bytes()
-    assert valid3(data) and struct.unpack_from('<8I', data) == (0x54535846, 3, 1, 512, 8, 52, 17, 0)
+    assert valid3(data) and struct.unpack_from('<8I', data) == (0x54535846, 3, 1, 512, 8, 52, COUNT, 0)
     assert sets_of(data)[7][1:18] == (0,) * 13 + (1, 0, 3, 0)
     assert not (d / 'FXSETS.ALT').exists() and not (d / 'EFFECTS.BIN').exists()
     again, = drive(harness, d, 'load')
-    assert (again['status'], again['format'], again['generation']) == (0, 3, 1) and again['values'][13:] == [1, 0, 3, 0]
+    assert (again['status'], again['format'], again['generation']) == (0, 3, 1) and again['values'][13:] == [1, 0, 3, 0, 0, 0, 0, 0, 0]     # M58 correction: NEGATIVE (value 17) at its default; M64: MONOCHROMATIC COLOR too; M72 (2026-12-08): half-step tone too
 
 
 def test_saves_alternate_and_count_generations(harness, tmp_path):
@@ -137,7 +141,7 @@ def test_format_2_migrates_every_value_slot_and_name(harness, tmp_path):
     d = card(tmp_path, EFFECTS_BIN=older, EFFECTS_ALT=old)
     load, save = drive(harness, d, 'load', 'set', 14, 2, 'save')
     assert (load['status'], load['format'], load['source'], load['generation']) == (0, 2, 1, 41)
-    assert load['values'] == list(M56_VALUES) + [0, 0, 0, 0]          # DATE STAMP takes its defaults
+    assert load['values'] == list(M56_VALUES) + [0, 0, 0, 0, 0, 0, 0, 0, 0]       # DATE STAMP and (M58 correction) NEGATIVE and (M64) MONOCHROMATIC COLOR and (M72, 2026-12-08) half-step tone take their defaults
     assert load['target'] == 0 and save['status'] == 0 and save['generation'] == 42
     data = (d / 'FXSETS.BIN').read_bytes()
     assert valid3(data)
@@ -162,7 +166,7 @@ def test_format_1_migrates_as_the_current_set(harness, tmp_path):
     d = card(tmp_path, EFFECTS_BIN=v1((2, 1, 3, 2, 1, 1, 0, 0)))     # format 1 values were at most 3 (M44)
     load, save = drive(harness, d, 'load', 'save')
     assert (load['status'], load['format'], load['generation']) == (0, 1, 0)
-    assert load['values'] == [2, 1, 3, 2, 1, 1] + [0] * 11
+    assert load['values'] == [2, 1, 3, 2, 1, 1] + [0] * 16     # M58 correction: eighteen values; M64: twenty; M72 (2026-12-08): twenty-two
     bad, = drive(harness, card(tmp_path / 'b', EFFECTS_BIN=v1((0, 0, 4, 0, 0, 0, 0, 0))), 'load')
     assert (bad['status'], bad['format']) == (RANGE, 0)
     assert save['status'] == 0 and valid3((d / 'FXSETS.BIN').read_bytes())
@@ -171,7 +175,7 @@ def test_format_1_migrates_as_the_current_set(harness, tmp_path):
 def test_fxsets_present_means_earlier_files_are_not_read(harness, tmp_path):
     d = card(tmp_path, FXSETS_BIN=b'\0' * 100, EFFECTS_BIN=v2({7: (M56_VALUES, b'')}, 5))
     load, = drive(harness, d, 'load')
-    assert (load['status'], load['format'], load['source']) == (DAMAGED, 0, 2) and load['values'] == [0] * 17
+    assert (load['status'], load['format'], load['source']) == (DAMAGED, 0, 2) and load['values'] == [0] * COUNT
 
 
 # ---------------- damaged and future files ----------------
@@ -184,12 +188,12 @@ def test_fxsets_present_means_earlier_files_are_not_read(harness, tmp_path):
     (lambda b: b[:24] + struct.pack('<I', 0) + b[28:508] + struct.pack('<I', zlib.crc32(b[:24] + struct.pack('<I', 0) + b[28:508])), DAMAGED),
 ])
 def test_damaged_file_falls_back_to_the_other(harness, tmp_path, damage, expect):
-    good = v3({7: ((1,) * 17, b'')}, 6)
+    good = v3({7: ((1,) * COUNT, b'')}, 6)
     newer = v3({7: ((2, 1) + (0,) * 15, b'')}, 7)
     load, = drive(harness, card(tmp_path, FXSETS_BIN=damage(newer), FXSETS_ALT=good), 'load')
-    assert (load['status'], load['source'], load['generation']) == (0, 1, 6) and load['values'] == [1] * 17
+    assert (load['status'], load['source'], load['generation']) == (0, 1, 6) and load['values'] == [1] * COUNT
     only, = drive(harness, _single(tmp_path, damage(newer)), 'load')
-    assert (only['status'], only['source']) == (expect, 2) and only['values'] == [0] * 17
+    assert (only['status'], only['source']) == (expect, 2) and only['values'] == [0] * COUNT
 
 
 def test_longer_file_is_read_as_its_first_record(harness, tmp_path):
@@ -205,9 +209,9 @@ def _single(tmp_path, data):
     return d
 
 
-@pytest.mark.parametrize('index', range(17))
+@pytest.mark.parametrize('index', range(COUNT))
 def test_value_out_of_range_refuses_the_record(harness, tmp_path, index):
-    values = [0] * 17
+    values = [0] * COUNT
     values[index] = LIMITS[index]
     load, = drive(harness, card(tmp_path, FXSETS_BIN=v3({7: (values, b'')}, 3)), 'load')
     assert (load['status'], load['source']) == (RANGE, 2)
@@ -225,7 +229,7 @@ def test_values_a_later_build_added_survive_a_save(harness, tmp_path):
 
 
 def test_future_version_is_refused_and_never_overwritten(harness, tmp_path):
-    future = v3({7: ((1,) * 17, b'')}, 50, version=4)
+    future = v3({7: ((1,) * COUNT, b'')}, 50, version=4)
     current = v3({7: ((2, 1) + (0,) * 15, b'')}, 49)
     d = card(tmp_path, FXSETS_BIN=future, FXSETS_ALT=current)
     load, save = drive(harness, d, 'load', 'set', 0, 0, 'save')
@@ -240,7 +244,7 @@ def test_future_version_is_refused_and_never_overwritten(harness, tmp_path):
 
 # ---------------- failed and interrupted writes ----------------
 def two_generations(tmp_path):
-    return card(tmp_path, FXSETS_BIN=v3({7: ((1,) * 17, b'')}, 10), FXSETS_ALT=v3({7: ((2, 1, 2) + (0,) * 14, b'')}, 9))
+    return card(tmp_path, FXSETS_BIN=v3({7: ((1,) * COUNT, b'')}, 10), FXSETS_ALT=v3({7: ((2, 1, 2) + (0,) * 14, b'')}, 9))
 
 
 def test_short_write_fails_and_keeps_the_previous_settings(harness, tmp_path):
@@ -248,7 +252,7 @@ def test_short_write_fails_and_keeps_the_previous_settings(harness, tmp_path):
     load, save = drive(harness, d, 'load', 'set', 0, 0, 'fail-write', 200, 'save')
     assert load['target'] == 1 and save['status'] == VERIFY_FAILED and save['generation'] == 10
     load, = drive(harness, d, 'load')
-    assert (load['generation'], load['values']) == (10, [1] * 17)
+    assert (load['generation'], load['values']) == (10, [1] * COUNT)
 
 
 def test_failed_read_back_fails_the_save(harness, tmp_path):
@@ -270,7 +274,7 @@ def test_power_cut_during_a_save_leaves_the_previous_settings(harness, tmp_path,
     rows = drive(harness, d, 'load', 'set', 16, 1, 'cut', kept, 'save')
     assert rows[-1]['op'] == 'cut'
     load, = drive(harness, d, 'load')
-    assert (load['status'], load['source'], load['generation'], load['values']) == (0, 0, 10, [1] * 17)
+    assert (load['status'], load['source'], load['generation'], load['values']) == (0, 0, 10, [1] * COUNT)
     _, save = drive(harness, d, 'load', 'set', 16, 1, 'save')      # the next save replaces the damaged file
     assert save['status'] == 0 and save['generation'] == 11
 
@@ -288,24 +292,38 @@ def test_setting_ids_agree_between_c_assembly_and_menu():
     source = (DEV / 'mod/x100t_fx_settings.c').read_text()
     table = source[source.index('x100t_fx_setting_slots[FX_SETTING_SPAN] = {'):]
     table = table[table.index('{') + 1:table.index('};')]
+    # M65 correction: the table has a development-only X100T_DIAGNOSTIC_CAPACITY branch; the default build is the #else branch.
+    import re as _re
+    table = _re.sub(r'#ifdef X100T_DIAGNOSTIC_CAPACITY.*?#else\n(.*?)#endif\n', r'\1', table, flags=_re.S)
     entries = [e.strip() for line in table.split('\n') for e in line.split('/*')[0].split(',') if e.strip()]
-    assert len(entries) == 32
+    assert len(entries) == 128      # M64 correction: 48 IDs; M65 correction: the span is 128 IDs (0x3e0-0x45f)
+    # M66 correction: SETTING CONTROL's page (0x401) and its policies 0x402-0x409 (values 24-31) follow 0x400.
+    # M67 correction (2026-12-07): UNSELECT RECIPE (0x40a) and COMPARE WITH CURRENT (0x40b) are action rows (A) after the
+    # policies (X100T_M67_ACTIVE_RECIPE.md).
+    # M76 correction (2026-12-11, X100T_M76_RECIPE_NAMING.md): RENAME RECIPE's text-entry rows NAME, CHARACTER, DELETE,
+    # SET (0x40c-0x40f) are action rows, its page 0x410 a page setting and its RECIPE row 0x411 an action row.
+    assert entries[32:] == ['A', 'P'] + [str(v) for v in range(24, 32)] + ['A', 'A'] + ['A'] * 4 + ['P', 'A'] + ['S'] * 78
     names = ['FX_GRAIN_ROUGHNESS', 'FX_GRAIN_SIZE', 'FX_HALATION_STRENGTH', 'FX_HALATION_COLOR', 'FX_CHROME_EFFECT', 'FX_CHROME_BLUE',
              'FX_HALATION_SIZE', 'FX_CLARITY', 'FX_LEAKS', 'FX_LEAKS_COLOR', 'FX_LEAKS_EXPIRED', 'FX_BORDERS', 'FX_BORDERS_STYLE',
-             'FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER']
+             'FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER', 'FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG']
     value_of = {e: (int(e) if e.isdigit() else names.index(e)) for e in entries if e.isdigit() or e in names}
     for k, setting in enumerate(fx_menu.SETTING_IDS):
         assert value_of[entries[setting - 0x3e0]] == k, hex(setting)
-    assert {0x3e0 + i for i, e in enumerate(entries) if e == 'P'} == set(range(0x3f0, 0x3f8)) >= set(fx_menu.PAGE_SETTINGS)
-    assert [e for e in entries[8:12]] == ['A'] * 4 and entries[29:] == ['S'] * 3
+    # M66 correction: + 0x401 (SETTING CONTROL's page); every policy setting agrees with setting_of.
+    # M76 correction: + 0x410 (RENAME RECIPE's page).
+    assert {0x3e0 + i for i, e in enumerate(entries) if e == 'P'} == set(range(0x3f0, 0x3f8)) | {0x401, 0x410} == set(fx_menu.PAGE_SETTINGS)
+    assert all(value_of[entries[fx_menu.setting_of(v) - 0x3e0]] == v for v in range(24, 32))
+    assert [e for e in entries[8:12]] == ['A'] * 4 and entries[29:32] == ['FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG']     # M58 correction: 0x3fd is NEGATIVE; M64: 0x3fe-0x3ff MONOCHROMATIC COLOR
     assert 'x100t_fx_setting_slots' in (DEV / 'mod/x100t_still_entry.S').read_text()
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
     assert '#define FX_LIMITS {%s}' % ', '.join(map(str, LIMITS)) in header
 
 
 def test_menu_choices_and_recipe_keys_match_the_limits():
-    labels = {o: values for _, rows in fx_menu.CREATIVE[2] for o, _, values in rows}
-    for index in (11, 12, 13, 14, 15, 16):
+    # M58 correction: NEGATIVE is a value row of CREATIVE EFFECTS itself, between the FILM BORDERS and DATE STAMP pages.
+    rows = [row for item in fx_menu.CREATIVE[2] for row in (item[1] if isinstance(item[1], tuple) else (item,))]
+    labels = {o: values for o, _, values in rows}
+    for index in (11, 12, 13, 14, 15, 16, 17):
         assert len(labels[index]) == LIMITS[index]
     assert recipe_editor.EFFECTS['date_stamp'] == ('off', 'on')
     assert len(recipe_editor.EFFECTS['date_stamp_style']) == LIMITS[14]

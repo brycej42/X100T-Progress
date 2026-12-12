@@ -24,12 +24,14 @@ EFFECTS_TAB, FILM_EFFECTS_ROW = 5, 35
 RECIPES_ROW = 36                # M49: the RECIPES row after FILM EFFECTS, while the card has a recipe
 SAVE_ROW = 37                   # M50: SAVE CURRENT SETTINGS after RECIPES (row 36 while the card has no recipe)
 DUPLICATE_ROW, DELETE_ROW = 39, 40   # M53: after FAVORITE RECIPES (38), listed while the card has a recipe
+UPDATE_ROW = 41                      # M64: UPDATE RECIPE after DELETE RECIPE, listed with them
 GRAIN_PAGE, HALATION_PAGE, CHROME_ROW, BLUE_ROW = 0, 1, 2, 3
 COLOR_ROWS = {0: 0, 2: 1, 1: 2}     # stored halation color -> list row
 CLARITY_ROW = 4
 LEAKS_PAGE, PAGE_RESET_ROW = 5, 6     # M55: LIGHT LEAKS before FILM EFFECTS RESET
 # M56: CREATIVE EFFECTS is SHOOTING MENU 6's last row: 41 with a recipe library (after DELETE RECIPE), 38 without.
-CREATIVE_ROW, CREATIVE_ROW_NO_LIBRARY = 41, 38
+# M64: 42 with a library (after UPDATE RECIPE).
+CREATIVE_ROW, CREATIVE_ROW_NO_LIBRARY = 42, 38
 
 
 def borders(on, style, row=CREATIVE_ROW_NO_LIBRARY):
@@ -37,13 +39,33 @@ def borders(on, style, row=CREATIVE_ROW_NO_LIBRARY):
     return tab(EFFECTS_TAB, row) + [OK, 'ROW0', OK] + choose(0, on) + choose(1, style) + [BACK, BACK, 'EXIT']
 
 
-STAMP_PAGE = 1      # M57: CREATIVE EFFECTS > DATE STAMP, after FILM BORDERS
+NEGATIVE_ROW = 1    # M58: CREATIVE EFFECTS > NEGATIVE, after FILM BORDERS
+STAMP_PAGE = 2      # M57: CREATIVE EFFECTS > DATE STAMP; M58: after NEGATIVE
+
+
+def negative(on, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > NEGATIVE by native keys, then out of the menu."""
+    return tab(EFFECTS_TAB, row) + [OK] + choose(NEGATIVE_ROW, on) + [BACK, 'EXIT']
 
 
 def stamp(on, style=0, format=0, corner=0, row=CREATIVE_ROW_NO_LIBRARY):
     """CREATIVE EFFECTS > DATE STAMP: STAMP, STYLE, FORMAT and CORNER by native keys, then out of the menu."""
     return (tab(EFFECTS_TAB, row) + [OK, f'ROW{STAMP_PAGE}', OK] + choose(0, on) + choose(1, style) + choose(2, format) +
             choose(3, corner) + [BACK, BACK, 'EXIT'])
+MONO_PAGE = 3       # M64: CREATIVE EFFECTS > MONOCHROMATIC COLOR, after DATE STAMP
+
+
+def mono_row(step):
+    """The list row of a MONOCHROMATIC COLOR step: -9 is row 0, as the manual lists them."""
+    return step + 9
+
+
+def mono_color(wc, mg, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > MONOCHROMATIC COLOR: WARM-COOL and MAGENTA-GREEN (-9..+9) by native keys, then out of the menu."""
+    return (tab(EFFECTS_TAB, row) + [OK, f'ROW{MONO_PAGE}', OK] + choose(0, mono_row(wc)) + choose(1, mono_row(mg)) +
+            [BACK, BACK, 'EXIT'])
+
+
 CLARITY_ROWS = {5: 0, 4: 1, 3: 2, 2: 3, 1: 4, 0: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10}   # stored clarity -> list row (+5 first)
 CUSTOM_TAB, SELECT_ROW, EDIT_ROW = 2, 15, 16
 # Slot: film value and six effect values. C2 is RED on ACROS; C5 is all effects Off.

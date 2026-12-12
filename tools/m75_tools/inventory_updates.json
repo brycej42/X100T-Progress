@@ -1,0 +1,14 @@
+{
+ "features": {
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "status": "EMULATOR PARTIAL",
+   "limitations_m75": "IMAGE SIZE offers 65:24, 4:3 and 5:4 at L, M and S (nine added choices beside stock's nine) through the native picker on experimental build 4: each is an exactly centered crop of the stock 3:2 encode (4896x1808, 3456x1280, 2496x920; 4352/3072/2224 x 3264/2304/1664; 4080/2880/2080 x 3264/2304/1664), Exif equal to the encoded size for every image (the RAF preview defect of the interrupted build fixed and kept as a reproducer), footer dimensions native, RAW never cropped, the ratio persists across a power cycle; not implemented: 17:6 and other ratios, custom ratios, hide; the remaining-frames figure stays the size's 3:2 figure; Q cycles the nine stock choices only and shows L 3:2 while an added ratio is active; no live-view framing boundary (B-15); physical behavior not verified (X100T_M75_ASPECT_RATIOS.md, X100T_M75_PREVIEW_METADATA_CORRECTION.md)"
+  },
+  "SURROUND VIEW / DESQUEEZE / DESQUEEZE JPEG": {
+   "limitations_m75": "investigated, not implemented: the X100T has matches for the live-view scale routines (0x96b078 from 0x1204fd8) but none for the overlay canvas-packet routine (B-15); DESQUEEZE JPEG would need a resampling pass (X100T_M75_SURROUND_VIEW_DESQUEEZE.md)"
+  },
+  "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)": {
+   "limitations_m75": "no 65:24 / 4:3 / 5:4 boundary in live view: the X70 framing library's drawing routines have no X100T byte match (B-15); nothing drawn host-side (X100T_M75_FRAMING_GUIDELINES.md)"
+  }
+ }
+}

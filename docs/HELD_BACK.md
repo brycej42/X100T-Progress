@@ -1,6 +1,6 @@
 # Held-back source files
 
-Four of our files are not published, because each one states that it follows, or reads at run time, source we have no
+Eight files are not published, because each one states that it follows, adapts or reads at run time, source we have no
 right to redistribute. They stay out until those rights are established. This page records what can be published
 independently: the interface each file provides, what it depends on, and what it showed. The published code that
 calls them is unchanged, so those imports fail without the files.
@@ -11,6 +11,9 @@ calls them is unchanged, so those imports fail without the files.
 | `src/x100t_dev/film_sources.py` | 59 | Builds film source rows "the way" Jake's film generator does, with his slugs |
 | `mod/x100t_chrome_pass.c` | 73 | Its shape follows Taylor Chapman's still-pass library; it calls Taylor's Color Chrome engine |
 | `mod/x100t_film_processing.c` | 235 | Its film logic follows Jake's film-simulation source |
+| `mod/x100t_mono_color.c`, `mod/x100t_mono_color.h` | 67, 22 | MONOCHROMATIC COLOR's toning stage, adapted from Taylor Chapman's tone-effects library |
+| `tests/test_m64_mono_color.py` | 280 | Its test, which restates the library's arithmetic and constants to compare against |
+| `src/x100t_dev/grain_reference.py` | 76 | A NumPy port of Taylor Chapman's grain oracle. It was published in this repository's M47 and M57 versions by mistake, and is removed from M78 on |
 
 ## `src/x100t_dev/film_assets.py`
 
@@ -115,3 +118,28 @@ stock picker range is unchanged.
 
 Each file needs either the source authors' permission to publish code derived from their work, or an independent
 rewrite from the interfaces and findings above. The rewrite must not use the held-back text.
+
+## `mod/x100t_mono_color.c` and `.h`
+
+**They provide** MONOCHROMATIC COLOR for monochrome films:
+- `struct x100t_mono_table`: Cb and Cr offsets indexed by a pair's mean luma (256 each);
+- `x100t_mono_color_prepare(wc, mg, table)`: builds the table for WARM-COOL and MAGENTA-GREEN (−9..+9 each); returns 0,
+  with nothing built, when both are 0 or either is out of range;
+- `x100t_mono_color_apply(plane, pitch, x0, y0, x1, y1, ...)`: adds the offsets to every Y0 Y1 Cb Cr pair of the window;
+- `x100t_mono_step(stored)`: the stored setting value as a step.
+
+**They depend on** the toning constants and weighting of Taylor Chapman's tone-effects library, taken unchanged.
+Luma is not changed. The published still pass (`mod/x100t_still_effects.c`), menus, settings and recipes call them.
+
+**What they showed:** WARM-COOL and MAGENTA-GREEN tone monochrome films in the expected directions; the row is greyed
+out for color films and keeps its values (`docs/reports/X100T_M64_MONOCHROMATIC_COLOR.md`,
+`X100T_M65_MONOCHROMATIC_AVAILABILITY.md`).
+
+## `src/x100t_dev/grain_reference.py`
+
+**It provides** `apply(rows, width, strength, size, seed)`: Taylor Chapman's integer grain, computed block by block with
+NumPy for whole-plane comparison with the emulated ARM output, and its helpers `tables`, `band_noise` and `oracle`.
+
+**It depends on** Taylor Chapman's grain oracle, loaded at run time for its tables.
+
+**What it showed:** the emulated grain pass matches the oracle row for row (`tests/test_grain_arm.py`).

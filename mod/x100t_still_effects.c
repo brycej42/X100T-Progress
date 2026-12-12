@@ -12,7 +12,10 @@
 #include "x100t_clarity.h"
 #include "x100t_light_leaks.h"
 #include "x100t_film_borders.h"
+#include "x100t_negative.h"
+#include "x100t_mono_color.h"
 #include "x100t_date_stamp.h"
+#include "x70_tone_fx.h"
 
 #define START 0x1cb52f4u
 #define SUBMIT 0x1cb553cu
@@ -59,6 +62,18 @@ static struct x70_chrome_tables tables;
 static struct x70_chrome_config config;
 static unsigned int table_effect = ~0u, table_blue = ~0u;
 static unsigned char *raise_request;
+/* M58 ULTRAFINE (X100T_M58_JPEG_QUALITY.md): FujiMod's jpeg-max behavior on X100T. With IMAGE QUALITY at ULTRAFINE or
+ * ULTRAFINE+RAW (word Q_MODE), the primary JPEG's first encode takes all-ones quantizers. Stock's capacity, desired size
+ * and retry are untouched: a picture the encoder's buffer cannot hold fails that encode, and stock's retry (0x1cb55e4,
+ * through submit 0x1cb553c) prepares stock's own, coarser tables again; this request is no longer armed then. The RAF
+ * preview (encoded width 1920), the thumbnail and the secondary keep stock's tables. Report words below. */
+enum { Q_MODE, Q_ARMED, Q_WRITTEN, Q_REFUSED, Q_PREPARES, Q_CHANNEL, Q_SCALE, Q_KIND };
+extern volatile unsigned int x100t_fx_quality[8];
+#define TABLE_PRIMARY 0x18ccf90u              /* prepare_tables 0x1cb54c0: luminance, then chrominance */
+#define TABLE_SECONDARY 0x18cc900u
+#define TABLE_BYTES 64u
+#define FINE_SCALE 31u                          /* stock FINE's first scale for the primary (runs m58-j-fine-*) */
+static unsigned char *ultra_request;
 
 /* Sized as Taylor's halation.c: 16-pixel cells of the 4896 x 3264 plane. */
 #define HALO_COLUMNS 306u
@@ -81,6 +96,80 @@ static unsigned int leased;
 #define LEASE_MINIMUM 0x039c4000u
 #define LEASE_MAXIMUM 0x20000000u
 
+#ifdef X100T_DIAGNOSTIC_LEASE
+/* M68 development-only (X100T_M68_CONVERSION_MEMORY.md): after each acquire, a read-only survey of group 0x22 as
+ * Jake's reserve (adapted/jake/record-memory) judges it, without its semaphore. Words: 0 surveys; per survey (two
+ * kept, 24 words from 1 + slot * 24): status, selected, handle, count, entries, overlap records in use, then counts of
+ * slots reserved, referenced, without a valid extent, outside the limits, overlapping the plane, overlapping the
+ * output, overlapping an overlap record, eligible; then the first eligible slot (start, bytes), the forbidden plane
+ * (start, end), and the first four slots' starts and bytes. Nothing is written outside this array. */
+#include "capture/reccont/record_object_list.h"
+extern unsigned char record_group_reservations[][26];
+extern unsigned short record_group_reference_counts[];
+extern unsigned int record_group_object_records[512 * 11];
+volatile unsigned int x100t_lease_survey[1 + 2 * 24];
+static unsigned int survey_extent(const unsigned int *entry, unsigned int *start)
+{
+    unsigned int bytes = entry[2], rows;
+    if (entry[0] != 0 || entry[1] >= 0x60000000U) return 0;
+    *start = entry[1] & 0x3fffffffU;
+    if (entry[3] && entry[5]) {
+        if (entry[3] > 0x20000000U / entry[5]) return 0;
+        rows = entry[3] * entry[5];
+        if (rows > bytes) bytes = rows;
+    }
+    if (!bytes || (bytes & 3) || (*start & 3) || *start < 0x02000000U || *start >= 0x20000000U ||
+        bytes > 0x20000000U - *start) return 0;
+    return bytes;
+}
+static void lease_survey(int status, unsigned int low, unsigned int high, const struct x70_record_memory_extent *forbidden)
+{
+    volatile unsigned int *w = &x100t_lease_survey[1 + (x100t_lease_survey[0]++ & 1u) * 24];
+    struct record_object_group *group = record_object_group(FX_MEMORY_GROUP);
+    unsigned int canonical = record_canonical_object_group(FX_MEMORY_GROUP), used, slot, i, start, bytes, other;
+    int bucket = group->unknown_8;
+    for (i = 0; i < 24u; ++i)
+        w[i] = 0;
+    w[0] = (unsigned int)status;
+    w[1] = (unsigned int)record_object_group_state.selected;
+    w[2] = (unsigned int)group->handle;
+    w[3] = (unsigned int)group->count;
+    w[4] = (unsigned int)group->entries;
+    for (used = 0; used < 511u && (record_group_object_records[used * 11] & 0xffffu); used++) {}
+    w[5] = used;
+    w[16] = forbidden[0].start;
+    w[17] = forbidden[0].end;
+    if (group->count <= 0 || group->count > 200 || !group->entries)
+        return;
+    for (slot = 0; slot < (unsigned int)group->count; slot++) {
+        unsigned int *entry = (unsigned int *)&group->entries[slot];
+        bytes = survey_extent(entry, &start);
+        if (slot < 4u) {
+            w[18 + slot] = bytes ? start : entry[1];
+            if (slot < 2u)
+                w[22 + slot] = bytes;
+        }
+        if (record_group_reservations[canonical][slot >> 3] & (0x80U >> (slot & 7))) { ++w[6]; continue; }
+        if (bucket && record_group_reference_counts[(bucket - 1) * 201 + slot + 1]) { ++w[7]; continue; }
+        if (!bytes) { ++w[8]; continue; }
+        if (start < low || start + bytes > high) { ++w[9]; continue; }
+        if (start < forbidden[0].end && forbidden[0].start < start + bytes) { ++w[10]; continue; }
+        if (start < forbidden[1].end && forbidden[1].start < start + bytes) { ++w[11]; continue; }
+        for (i = 0; i < used; i++) {
+            unsigned int *payload = &record_group_object_records[i * 11 + 4], other_bytes;
+            if (payload[0] != 0) continue;
+            other_bytes = survey_extent(payload, &other);
+            if (!other_bytes || (start < other + other_bytes && other < start + bytes)) break;
+        }
+        if (i != used) { ++w[12]; continue; }
+        if (!w[13]++) {
+            w[14] = start;
+            w[15] = bytes;
+        }
+    }
+}
+#endif
+
 static void lease_acquire(unsigned int start, unsigned int end, unsigned int output, unsigned int output_bytes)
 {
     struct x70_record_memory_extent forbidden[2];
@@ -97,8 +186,14 @@ static void lease_acquire(unsigned int start, unsigned int end, unsigned int out
             x100t_fx[FX_HOLD_BYTES] = held.bytes;
         }
     }
+#ifdef X100T_DIAGNOSTIC_LEASE
+    lease_survey(-1, LEASE_MINIMUM, mode == LEASE_NONE ? LEASE_MINIMUM + 1 : LEASE_MAXIMUM, forbidden);
+#endif
     status = fx_memory_acquire(&lease, LEASE_MINIMUM, mode == LEASE_NONE ? LEASE_MINIMUM + 1 : LEASE_MAXIMUM, forbidden, 2);
     x100t_fx[FX_LEASE_STATUS] = (unsigned int)status;
+#ifdef X100T_DIAGNOSTIC_LEASE
+    x100t_lease_survey[1 + ((x100t_lease_survey[0] - 1u) & 1u) * 24] = (unsigned int)status;
+#endif
     if (status)
         return;
     ++x100t_fx[FX_LEASE_ACQUIRES];
@@ -299,7 +394,13 @@ static void grain(unsigned int view, unsigned int width, unsigned int height, un
 /* M54 LIGHT LEAKS (x100t_light_leaks.c). The plane is developed whole (4896 x 3264); the encoder keeps a centred
  * window with the output's aspect (run m52-c-size2: an L 1:1 encode of the same plane), so leaks enter at that
  * window's edges. Monochrome films get the light without its colour. */
-#define FILM_VALUE (*(volatile unsigned int *)0xca278cu)
+#define LIVE_FILM (*(volatile unsigned int *)0xca278cu)
+/* M66 RAW CONVERSION effects (X100T_M66_RAW_CONVERSION_EFFECTS.md): a conversion's pass takes the developed film, which
+ * stock's development (and x100t_raw_develop_entry for an added film) writes at 0x1926898 + 0x7cc before the encode; a
+ * shot's takes the shooting film. */
+#define DEVELOPED_FILM (*(volatile unsigned int *)(0x1926898u + 0x7ccu))
+static unsigned int pass_film;
+#define FILM_VALUE pass_film
 /* The centred window with the output's aspect (request + 0xa0, + 0xa4: output width and height, run m54-p-*), x even. */
 static void saved_window(unsigned int out_w, unsigned int out_h, unsigned int width, unsigned int height, int *x0, int *y0,
                          int *x1, int *y1)
@@ -331,6 +432,7 @@ static void film_borders(unsigned int view, unsigned int pitch, unsigned char *r
 {
     setup->borders = x100t_fx_values[FX_BORDERS] < 2u ? x100t_fx_values[FX_BORDERS] : 0;
     setup->style = x100t_fx_values[FX_BORDERS_STYLE] < 5u ? x100t_fx_values[FX_BORDERS_STYLE] : 0;
+    setup->negative = x100t_fx_values[FX_NEGATIVE] == 1u;     /* M58: the frame is drawn for the negative */
     saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height,
                  &setup->x0, &setup->y0, &setup->x1, &setup->y1);
     x100t_fx_manage[58] = 0;
@@ -344,6 +446,19 @@ static void film_borders(unsigned int view, unsigned int pitch, unsigned char *r
     x100t_fx_manage[59] = setup->frame;
     x100t_fx_manage[60] = framed;
     x100t_fx_manage[61] = (unsigned int)(setup->x1 - setup->x0) | (unsigned int)(setup->y1 - setup->y0) << 16;
+}
+
+/* M58 NEGATIVE (x100t_negative.c), after the frame and before the stamp: the saved window is negated, any frame with it,
+ * then a frame's perforations are drawn as empty film; the stamp is drawn after, in its own colors. Report:
+ * x100t_fx_manage words 62 (pairs negated) and 63 (perforations drawn). */
+static void negative(unsigned int view, unsigned int pitch, const struct x100t_border_setup *frame)
+{
+    x100t_fx_manage[62] = 0;
+    x100t_fx_manage[63] = 0;
+    if (!frame->negative)
+        return;
+    x100t_fx_manage[62] = x100t_negative_apply((unsigned char *)view, pitch, frame->x0, frame->y0, frame->x1, frame->y1);
+    x100t_fx_manage[63] = x100t_film_borders_holes((unsigned char *)view, pitch, frame, x100t_negative_hole);
 }
 
 /* M57 DATE STAMP (x100t_date_stamp.c), last before the encoder: over the picture, inside any frame, never on it. The
@@ -388,6 +503,75 @@ static void light_leaks(unsigned int view, unsigned int width, unsigned int heig
     x100t_light_leaks_apply((unsigned char *)view, pitch, &setup, seed, monochrome_film(FILM_VALUE), &x100t_fx[FX_LEAK_REPORT]);
 }
 
+/* M64 MONOCHROMATIC COLOR (x100t_mono_color.c, adapted from Taylor Chapman's tone effects), after the leaks and before
+ * FILM BORDERS: the toned picture is the print, so halation and leak light on it are toned with it; the frame, the
+ * NEGATIVE base and the stamp keep their own colors. Monochrome films only, as FujiMod documents: MONOCHROME, its
+ * filters (7-10) and the ACROS films (20-23); not SEPIA (5). Report x100t_fx_mono: 0 pairs toned, 1 film, 2 the steps
+ * (wc + 9 | (mg + 9) << 8), 3 passes that toned. */
+volatile unsigned int x100t_fx_mono[4];
+static struct x100t_mono_table mono_table;
+static int mono_built_wc = 0, mono_built_mg = 0;
+static void mono_color(unsigned int view, unsigned int pitch, unsigned char *request, unsigned int width, unsigned int height)
+{
+    int wc = x100t_mono_step(x100t_fx_values[FX_MONO_WC]), mg = x100t_mono_step(x100t_fx_values[FX_MONO_MG]);
+    int x0, y0, x1, y1;
+    unsigned int film = FILM_VALUE;
+    x100t_fx_mono[0] = 0;
+    x100t_fx_mono[1] = film;
+    x100t_fx_mono[2] = (unsigned int)(wc + 9) | (unsigned int)(mg + 9) << 8;
+    if ((!wc && !mg) || !fx_mono_toned_film(film))
+        return;
+    if (wc != mono_built_wc || mg != mono_built_mg) {
+        if (!x100t_mono_color_prepare(wc, mg, &mono_table))
+            return;
+        mono_built_wc = wc;
+        mono_built_mg = mg;
+    }
+    saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height, &x0, &y0, &x1, &y1);
+    x100t_fx_mono[0] = x100t_mono_color_apply((unsigned char *)view, pitch, x0, y0, x1, y1, &mono_table);
+    if (x100t_fx_mono[0])
+        ++x100t_fx_mono[3];
+}
+
+/* M78 VIGNETTE (development only: FX_VIGNETTE_VALUE, no menu row). Taylor Chapman's tone-effects library with the
+ * VIGNETTE port and ring dither of a private upstream change (head 4a9cc2f6), copied unchanged to adapted/upstream-m78/tone-effects
+ * (X100T_M78_SOURCE_PROVENANCE.md): a cos^4 falloff, 1/3, 2/3 and 1 EV at the corners for WEAK, MEDIUM and STRONG, centered
+ * on the window the encoder keeps; the aperture is not read (the library's wide-open falloff, as upstream's EXR II pass).
+ * The tables (about 11.5 KB) are taken from the pass's lease and given back; the image keeps none. Report
+ * x100t_fx_vignette: 0 status (0 applied, 1 off, 2 no usable lease, 3 window layout refused, 4 tables refused), 1 grade,
+ * 2 window width | height << 16, 3 passes vignetted. */
+volatile unsigned int x100t_fx_vignette[4];
+static void vignette(unsigned int view, unsigned int pitch, unsigned char *request, unsigned int width, unsigned int height)
+{
+    unsigned int grade = x100t_fx_values[FX_VIGNETTE_VALUE], mark, start;
+    struct x70_tone_settings settings = {0};
+    struct x70_tone_tables *tables;
+    int x0, y0, x1, y1;
+    x100t_fx_vignette[1] = grade;
+    x100t_fx_vignette[0] = 1;
+    if (!grade || grade >= FX_VIGNETTE_GRADES)
+        return;
+    x100t_fx_vignette[0] = 2;
+    if (!lease_usable())
+        return;
+    saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height, &x0, &y0, &x1, &y1);
+    x100t_fx_vignette[2] = (unsigned int)(x1 - x0) | (unsigned int)(y1 - y0) << 16;
+    x100t_fx_vignette[0] = 3;
+    start = view + (unsigned int)y0 * pitch + 2u * (unsigned int)x0;
+    if ((start & 3u) || (pitch & 3u) || ((x1 - x0) & 1))
+        return;
+    x100t_fx_vignette[0] = 4;
+    mark = lease.used;
+    tables = fx_memory_take(&lease, sizeof *tables);
+    settings.vignette = (int)grade;
+    if (tables && x70_tone_prepare(&settings, 0, 0, (unsigned int)(x1 - x0), (unsigned int)(y1 - y0), tables)) {
+        x70_tone_rows(tables, (unsigned char *)start, (unsigned int)(x1 - x0) / 2u, (unsigned int)(y1 - y0), pitch, 0);
+        x100t_fx_vignette[0] = 0;
+        ++x100t_fx_vignette[3];
+    }
+    fx_memory_rewind(&lease, mark);
+}
+
 static void use_native_settings(void)
 {
     static const unsigned char strengths[3] = {0, 1, 3}, sizes[2] = {1, 2};
@@ -410,22 +594,87 @@ static void use_native_settings(void)
             (x100t_fx_values[FX_LEAKS_EXPIRED] < 2 ? x100t_fx_values[FX_LEAKS_EXPIRED] : 0) << 8;
 }
 
+#ifdef X100T_DIAGNOSTIC_BEGIN_LOG
+volatile unsigned int x100t_begin_log[1 + 4 * 16];
+volatile unsigned int x100t_begin_dump[1 + 2 * 128];
+#endif
+
+/* M66 RAW CONVERSION effects. Stock's development (0x1d2dfbc, x100t_raw_develop_entry: once per conversion, never for its
+ * preview or a BACK; M65 runs m65-b-*) marks one conversion pending; the next kind-1 start whose request word 0xc0 is 0
+ * (the conversion's main encode: no synchronized plane packet, runs m66-e-beginlog, m66-e-begindump) arms one pass.
+ * Its plane is request + 0xa8, width and height + 0xa0 and + 0xa4, rows dense (pitch = width * 2: run m66-e-convplane2,
+ * row 1600 found at plane + 1600 * 9792). Only the geometry measured, 4896 x 3264, is processed; another is counted and
+ * left as stock develops it. x100t_fx_raw words: 22 conversions marked; 23 conversion passes run (low half) and
+ * conversions skipped for their geometry (high half). */
+#define RAW_REPORT_MARKED 22u
+#define RAW_REPORT_PASSES 23u
+#define RAW_REPORT_SKIPPED 0x10000u
+#define CONVERSION_WIDTH 4896u
+#define CONVERSION_HEIGHT 3264u
+extern volatile unsigned int x100t_fx_raw[24];
+static struct { unsigned int pending, armed; } conversion;
+
+/* M72: RAW CONVERSION develops with its own HIGHLIGHT / SHADOW TONE (the RAF's, or the conversion menu's), so the
+ * shooting half step must not reach its grid lookup (run m72-c-hl+1.5: one development lookup, key 61, was mixed).
+ * Suspended from development until its main encode starts (x100t_fx_start), X100T_M72_TONE_MENU_INTEGRATION.md. */
+extern volatile unsigned int x100t_fx_tone_suspended;
+
+void x100t_fx_conversion_developing(void)
+{
+    conversion.pending = 1;
+    x100t_fx_tone_suspended = 1;
+    ++x100t_fx_raw[RAW_REPORT_MARKED];
+}
+
 void x100t_fx_begin(unsigned char *state)
 {
     unsigned char *request = *(unsigned char **)(state + 0x28);
     unsigned int *packet = (unsigned int *)(request + 0xa0 + 0x3c);
-    unsigned int plane, width, height, pitch, view, seed, cache;
+    unsigned int plane, width, height, pitch, view, seed, cache, converting;
     ++x100t_fx[FX_BEGINS];
+#ifdef X100T_DIAGNOSTIC_BEGIN_LOG
+    /* M66 development-only: every begin's request kind words, encoded width and plane size (X100T_M66_RAW_CONVERSION_EFFECTS.md). */
+    if (x100t_begin_log[0] < 16u) {
+        unsigned int *row = (unsigned int *)&x100t_begin_log[1 + 4 * x100t_begin_log[0]];
+        row[0] = *(unsigned int *)(request + 0x0c);
+        row[1] = *(unsigned int *)(request + 0xc0);
+        row[2] = *(unsigned int *)(request + 0xa0);
+        row[3] = packet[6] | packet[7] << 16;
+        ++x100t_begin_log[0];
+    }
+    if (*(unsigned int *)(request + 0x0c) == 1) {          /* the request and its state, for each kind-1 begin (two kept) */
+        unsigned int i, slot = x100t_begin_dump[0]++ & 1u;
+        for (i = 0; i < 64u; ++i) {
+            x100t_begin_dump[1 + slot * 128 + i] = ((unsigned int *)request)[i];
+            x100t_begin_dump[1 + slot * 128 + 64 + i] = ((unsigned int *)state)[i];
+        }
+    }
+#endif
     if (x100t_fx[FX_NATIVE])
         use_native_settings();
-    if (*(unsigned int *)(request + 0x0c) != 1 || *(unsigned int *)(request + 0xc0) != 1 || !x100t_fx[FX_ARMED])
-        return;
-    --x100t_fx[FX_ARMED];
-    plane = packet[4];
-    pitch = packet[5] * 2;
+    converting = *(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 0 && conversion.armed;
+    if (converting) {
+        --conversion.armed;
+        plane = *(unsigned int *)(request + 0xa8);
+        width = *(unsigned int *)(request + 0xa0);
+        height = *(unsigned int *)(request + 0xa4);
+        pitch = width * 2u;
+        pass_film = DEVELOPED_FILM;
+        if (width != CONVERSION_WIDTH || height != CONVERSION_HEIGHT) {
+            x100t_fx_raw[RAW_REPORT_PASSES] += RAW_REPORT_SKIPPED;
+            return;
+        }
+    } else {
+        if (*(unsigned int *)(request + 0x0c) != 1 || *(unsigned int *)(request + 0xc0) != 1 || !x100t_fx[FX_ARMED])
+            return;
+        --x100t_fx[FX_ARMED];
+        plane = packet[4];
+        pitch = packet[5] * 2;
+        width = packet[6];
+        height = packet[7];
+        pass_film = LIVE_FILM;
+    }
     x100t_fx[FX_PITCH] = pitch;
-    width = packet[6];
-    height = packet[7];
     if (!width || (width & 1) || width > 4896 || !height || height > 3264 || pitch < width * 2 || pitch > 9888 || !plane || (plane & 15)) {
         ++x100t_fx[FX_SKIPPED];
         return;
@@ -442,8 +691,12 @@ void x100t_fx_begin(unsigned char *state)
             preview.tick = now;
             preview.valid = 1;
         } else {
-            repeat = preview.valid && now - preview.tick < PREVIEW_TICKS && start >= preview.start && end <= preview.end;
+            repeat = !converting && preview.valid && now - preview.tick < PREVIEW_TICKS && start >= preview.start && end <= preview.end;
             preview.valid = 0;
+        }
+        if (encoded != RAF_PREVIEW_WIDTH && x100t_fx_quality[Q_MODE] == 1u && !converting) {    /* M58: the main encode; M66: a shot's */
+            ultra_request = request;
+            ++x100t_fx_quality[Q_ARMED];
         }
         if (row < LOG_ROWS) {
             x100t_fx[FX_LOG + row * 4] = encoded;
@@ -464,8 +717,8 @@ void x100t_fx_begin(unsigned char *state)
         for (i = 0; i < 8u; ++i)
             x100t_fx[FX_LEAK + i] = *(unsigned int *)(request + 0xa0 + 4u * i);
     }
-    /* Taylor's rule: burst frames record without passes. */
-    if (*(volatile unsigned int *)(0xca2704u + 0x0cu) == 1) {
+    /* Taylor's rule: burst frames record without passes. M66: a conversion is never a burst frame. */
+    if (!converting && *(volatile unsigned int *)(0xca2704u + 0x0cu) == 1) {
         ++x100t_fx[FX_CONTINUOUS_SKIPS];
         return;
     }
@@ -489,30 +742,45 @@ void x100t_fx_begin(unsigned char *state)
         __asm__ volatile("mrc p15, 0, %0, c0, c0, 5" : "=r"(core));
         x100t_fx[FX_CORE] = core;
     }
-    if (x100t_fx[FX_HALO] || clarity_amount)
+    if (x100t_fx[FX_HALO] || clarity_amount || x100t_fx_values[FX_VIGNETTE_VALUE])   /* M78: VIGNETTE's tables */
         lease_acquire(plane & ~UNCACHED_ALIAS, (plane & ~UNCACHED_ALIAS) + height * pitch,
                       *(unsigned int *)(request + 0xa0 + 0x0c) & ~UNCACHED_ALIAS, *(unsigned int *)(request + 0xa0 + 0x10));
     maintain(cache);
     clarity(view, width, height, pitch);    /* M47: first, so grain is never sharpened and halation's glow is not structure */
+    /* M78 VIGNETTE after COLOR CHROME and before grain, as FujiMod orders it (still pass order 120); with the grain-first
+     * order (FX_ORDER) it follows both. */
     if (x100t_fx[FX_ORDER]) {
         grain(view, width, height, pitch, seed);
         chrome(view, width, height, pitch);
+        vignette(view, pitch, request, width, height);
     } else {
         chrome(view, width, height, pitch);
+        vignette(view, pitch, request, width, height);
         grain(view, width, height, pitch, seed);
     }
     halation(view, width, height, pitch);
     light_leaks(view, width, height, pitch, seed, request);     /* M54: after halation, so the glow is light on film */
     if (x100t_fx[FX_NATIVE]) {
         struct x100t_border_setup frame;
+        mono_color(view, pitch, request, width, height);              /* M64: before the frame */
         film_borders(view, pitch, request, width, height, &frame);    /* M56 */
-        date_stamp(view, pitch, &frame);                               /* M57: last before the encoder */
+        negative(view, pitch, &frame);                                 /* M58 */
+        if (!converting)                                               /* M66: the stamp's clock is the shot's, not a conversion's */
+            date_stamp(view, pitch, &frame);                           /* M57: last before the encoder */
     }
     maintain(cache);
     lease_finish();
+    /* M58: Taylor's once-per-capture window runs from the end of the RAF preview's pass, not its start, so a long pass
+     * cannot push the main encode of the same plane outside it and process the plane twice. NEGATIVE's pass (about
+     * 1.1 G emulated instructions at L 3:2) did, and negated the RAW+JPEG JPEG twice (run m58-n-raw-l32, batch 2,
+     * reports/m58-prov/attempts/batch2-repeat). */
+    if (preview.valid && *(unsigned int *)(request + 0xa0) == RAF_PREVIEW_WIDTH)
+        preview.tick = TICK_REGISTER;
     if (x100t_fx[FX_STRENGTH])
         raise_request = request;
     ++x100t_fx[FX_RUNS];
+    if (converting)
+        ++x100t_fx_raw[RAW_REPORT_PASSES];
     x100t_fx[FX_EXITED] = x100t_fx[FX_EXITED] + 1;
 }
 
@@ -531,6 +799,11 @@ void x100t_fx_start(unsigned int priority, unsigned char *request, void (*callba
     ++x100t_fx[FX_STARTS];
     if (*(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 1)
         ++x100t_fx[FX_ARMED];
+    else if (*(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 0 && conversion.pending) {
+        conversion.pending = 0;                 /* M66: the conversion's main encode, once */
+        conversion.armed = 1;
+        x100t_fx_tone_suspended = 0;            /* M72 */
+    }
     ((void (*)(unsigned int, unsigned char *, void (*)(int)))START)(priority, request, callback);
 }
 
@@ -549,6 +822,34 @@ void x100t_fx_submit(unsigned char *request)
     }
     raise_request = 0;
     ((void (*)(unsigned char *))SUBMIT)(request);
+}
+
+/* M58: after stock's prepare_tables (0x1cb54c0) in submit (call site 0x1cb5590, x100t_prepare_entry), with the channel
+ * it prepared (request + 0xa0). Only the armed request's first prepare is changed, and only when stock prepared both
+ * tables at their known places this time (channel + 0x24 == 1). */
+void x100t_fx_quality_prepared(unsigned char *channel, unsigned int scale, unsigned int kind)
+{
+    unsigned char *request = channel - 0xa0, *luma, *chroma;
+    unsigned int i;
+    ++x100t_fx_quality[Q_PREPARES];
+    if (!ultra_request || request != ultra_request)
+        return;
+    ultra_request = 0;
+    x100t_fx_quality[Q_CHANNEL] = (unsigned int)channel;
+    x100t_fx_quality[Q_SCALE] = scale;
+    x100t_fx_quality[Q_KIND] = kind;
+    luma = *(unsigned char **)(channel + 0x28);
+    chroma = *(unsigned char **)(channel + 0x2c);
+    if (scale != FINE_SCALE || *(unsigned int *)(channel + 0x24) != 1u || luma != (unsigned char *)TABLE_PRIMARY ||
+        chroma != (unsigned char *)TABLE_SECONDARY) {
+        ++x100t_fx_quality[Q_REFUSED];
+        return;
+    }
+    for (i = 0; i < TABLE_BYTES; ++i) {
+        luma[i] = 1;
+        chroma[i] = 1;
+    }
+    ++x100t_fx_quality[Q_WRITTEN];
 }
 
 /* Division and copies the compiler expects, for a target without udiv. */
@@ -610,9 +911,15 @@ void *memcpy(void *to, const void *from, unsigned int size)
         *a++ = *b++;
     return to;
 }
+#ifdef X100T_FOLD_RUNTIME   /* M72 measurement only (X100T_M72_MEMORY_ACCOUNTING.md): the copies as aliases; not the default build */
+void *__aeabi_memcpy(void *to, const void *from, unsigned int size) __attribute__((alias("memcpy")));
+void *__aeabi_memcpy4(void *to, const void *from, unsigned int size) __attribute__((alias("memcpy")));
+void *__aeabi_memcpy8(void *to, const void *from, unsigned int size) __attribute__((alias("memcpy")));
+#else
 void *__aeabi_memcpy(void *to, const void *from, unsigned int size) { return memcpy(to, from, size); }
 void *__aeabi_memcpy4(void *to, const void *from, unsigned int size) { return memcpy(to, from, size); }
 void *__aeabi_memcpy8(void *to, const void *from, unsigned int size) { return memcpy(to, from, size); }
+#endif
 void *memset(void *to, int value, unsigned int size)
 {
     unsigned char *a = to;
@@ -621,5 +928,10 @@ void *memset(void *to, int value, unsigned int size)
     return to;
 }
 void __aeabi_memclr(void *to, unsigned int size) { memset(to, 0, size); }
+#ifdef X100T_FOLD_RUNTIME
+void __aeabi_memclr4(void *to, unsigned int size) __attribute__((alias("__aeabi_memclr")));
+void __aeabi_memclr8(void *to, unsigned int size) __attribute__((alias("__aeabi_memclr")));
+#else
 void __aeabi_memclr4(void *to, unsigned int size) { memset(to, 0, size); }
 void __aeabi_memclr8(void *to, unsigned int size) { memset(to, 0, size); }
+#endif

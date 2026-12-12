@@ -15,7 +15,11 @@
  *                  the holes. The sides are never touched.
  * Our choices where FujiMod's text is silent: the holes are near black; the frame number counts framed shots since
  * power-on on a 36-frame roll (not saved); without a known film the edge reads FUJIFILM X100T. The font is this
- * file's own 5 x 7 dot matrix. */
+ * file's own 5 x 7 dot matrix.
+ * M58 NEGATIVE (FujiMod: the frame is drawn on the negative): the 35MM NEGATIVE rebate is clear film base, so it is drawn
+ * black and the window's negation turns it into the base; the edge print and every other style are drawn as they are and
+ * negated with the picture, so standard inversion returns them; the perforations are drawn after the negation as empty
+ * film, near white, in the ink the caller gives (x100t_film_borders_holes). */
 #include "x100t_film_borders.h"
 
 /* Rows top to bottom, five bits each, bit 4 leftmost. Index: ' ' 0, '.' 1, '>' 2, '0'-'9' 3-12, 'A'-'Z' 13-38. */
@@ -45,7 +49,8 @@ static int glyph(char c)
 /* Full-range BT.601 colours (Y, Cb, Cr). */
 struct ink { unsigned char y, cb, cr; };
 static const struct ink rebate_negative = {56, 109, 158}, print_negative = {139, 77, 192}, black = {10, 128, 128},
-                        white = {245, 128, 128}, cream = {236, 116, 133};
+                        white = {245, 128, 128}, cream = {236, 116, 133},
+                        clear_base = {0, 128, 128};   /* M58: the positive's black; negation makes it the clear base */
 
 static unsigned char *plane_;
 static unsigned int pitch_;
@@ -162,24 +167,34 @@ static int thin_side(int shorter) { int t = shorter * 12 / 1000; return t < 2 ? 
 static int conversion_in(int shorter) { return shorter * 200 / 3500; }
 static int conversion_hole(int shorter) { return shorter * 198 / 3500; }
 
+/* The strip's sprocket holes; returns how many. */
+static unsigned int strip_holes(const struct x100t_border_setup *s, struct ink c)
+{
+    int w = s->x1 - s->x0, band = strip_band(s->y1 - s->y0);
+    int ph = band * 36 / 100, pw = band * 52 / 100, pp = band * 88 / 100, n, start, i, k;
+    n = pp > 0 ? (w - pw) / pp + 1 : 0;
+    start = s->x0 + (w - ((n - 1) * pp + pw)) / 2;
+    for (k = 0; k < 2; ++k) {
+        int top_row = k ? s->y1 - band * 10 / 100 - ph : s->y0 + band * 10 / 100;
+        for (i = 0; i < n; ++i)
+            hole(start + i * pp, top_row, pw, ph, pw / 6, s->y0, s->y1, c);
+    }
+    return n > 0 ? 2u * (unsigned int)n : 0u;
+}
+
 static void strip(const struct x100t_border_setup *s, int slide)
 {
-    int w = s->x1 - s->x0, h = s->y1 - s->y0, band = strip_band(h), side = band / 5;
-    int ph = band * 36 / 100, pw = band * 52 / 100, pp = band * 88 / 100, n, start, i, k, scale, ty;
-    struct ink rebate = slide ? black : rebate_negative, ink = slide ? white : print_negative;
+    int h = s->y1 - s->y0, band = strip_band(h), side = band / 5, i, scale, ty;
+    struct ink rebate = s->negative && !slide ? clear_base : slide ? black : rebate_negative,
+               ink = slide ? white : print_negative;
     char top[8], bottom[48];
     const char *name = film_name(s->film);
     fill(s->x0, s->y0, s->x1, s->y0 + band, rebate);
     fill(s->x0, s->y1 - band, s->x1, s->y1, rebate);
     fill(s->x0, s->y0 + band, s->x0 + side, s->y1 - band, rebate);
     fill(s->x1 - side, s->y0 + band, s->x1, s->y1 - band, rebate);
-    n = pp > 0 ? (w - pw) / pp + 1 : 0;
-    start = s->x0 + (w - ((n - 1) * pp + pw)) / 2;
-    for (k = 0; k < 2; ++k) {
-        int top_row = k ? s->y1 - band * 10 / 100 - ph : s->y0 + band * 10 / 100;
-        for (i = 0; i < n; ++i)
-            hole(start + i * pp, top_row, pw, ph, pw / 6, s->y0, s->y1, black);
-    }
+    if (!s->negative)
+        strip_holes(s, black);
     scale = band * 28 / 100 / 7;
     if (scale < 1)
         scale = 1;
@@ -192,18 +207,28 @@ static void strip(const struct x100t_border_setup *s, int slide)
     repeat(bottom, s->x0 + side, s->x1 - side, s->y1 - ty - 7 * scale, scale, ink, 256);
 }
 
-static void conversion(const struct x100t_border_setup *s)
+/* 35-TO-120's holes; returns how many. */
+static unsigned int conversion_holes(const struct x100t_border_setup *s, struct ink c)
 {
     int w = s->x1 - s->x0, h = s->y1 - s->y0, shorter = w < h ? w : h;
     int hw = shorter * 280 / 3500, hh = conversion_hole(shorter), pitch = shorter * 475 / 3500, in = conversion_in(shorter);
     int r = shorter * 50 / 3500, n = pitch > 0 ? (w - hw) / pitch + 1 : 0, start = s->x0 + (w - ((n - 1) * pitch + hw)) / 2;
+    int i;
+    for (i = 0; i < n; ++i) {
+        hole(start + i * pitch, s->y0 + in, hw, hh, r, s->y0, s->y1, c);
+        hole(start + i * pitch, s->y1 - in - hh, hw, hh, r, s->y0, s->y1, c);
+    }
+    return n > 0 ? 2u * (unsigned int)n : 0u;
+}
+
+static void conversion(const struct x100t_border_setup *s)
+{
+    int w = s->x1 - s->x0, h = s->y1 - s->y0, shorter = w < h ? w : h, in = conversion_in(shorter);
     int i, scale = shorter * 160 / 3500 / 7, y;
     char top[8], bottom[48];
     const char *name = film_name(s->film);
-    for (i = 0; i < n; ++i) {
-        hole(start + i * pitch, s->y0 + in, hw, hh, r, s->y0, s->y1, black);
-        hole(start + i * pitch, s->y1 - in - hh, hw, hh, r, s->y0, s->y1, black);
-    }
+    if (!s->negative)
+        conversion_holes(s, black);
     if (scale < 1)
         scale = 1;
     number(top, s->frame, "", "");
@@ -278,4 +303,21 @@ void x100t_film_borders_clear(const struct x100t_border_setup *setup, int *x0, i
     *x1 = (setup->x1 - side) & ~1;
     *y0 = setup->y0 + top;
     *y1 = setup->y1 - bottom;
+}
+
+unsigned int x100t_film_borders_holes(unsigned char *plane, unsigned int pitch, const struct x100t_border_setup *setup,
+                                      const unsigned char ink[3])
+{
+    int w = setup->x1 - setup->x0, h = setup->y1 - setup->y0;
+    struct ink empty;
+    if (!setup->negative || !setup->borders || setup->style > 4u || w < 64 || h < 64)
+        return 0;
+    empty.y = ink[0];
+    empty.cb = ink[1];
+    empty.cr = ink[2];
+    plane_ = plane;
+    pitch_ = pitch;
+    if (setup->style <= 1u)
+        return strip_holes(setup, empty);
+    return setup->style == 4u ? conversion_holes(setup, empty) : 0u;
 }

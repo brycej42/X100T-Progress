@@ -15,27 +15,55 @@ enum fx_setting {
     FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED,     /* M55 LIGHT LEAKS: FujiMod's light_leaks, _color, _expired */
     FX_BORDERS, FX_BORDERS_STYLE,                   /* M56 FILM BORDERS: film_borders, film_borders_style */
     FX_STAMP, FX_STAMP_STYLE, FX_STAMP_FORMAT, FX_STAMP_CORNER,   /* M57 DATE STAMP: date_stamp, _style, _format, _corner */
+    FX_NEGATIVE,                                    /* M58 NEGATIVE: FujiMod's negative */
+    FX_MONO_WC, FX_MONO_MG,                         /* M64 MONOCHROMATIC COLOR: WARM-COOL, MAGENTA-GREEN (FujiMod's
+                                                     * monochromatic_color "WC n MG n"); stored as CLARITY: 0, 1-9 for
+                                                     * +1..+9, 10-18 for -1..-9 */
+    FX_TONE_HL, FX_TONE_SH,                         /* M72 half-step HIGHLIGHT / SHADOW TONE (x100t_tone.c): 0 none,
+                                                     * 1-4 for -1.5, -0.5, +0.5, +1.5; no setting ID of their own: the
+                                                     * stock rows 0x1a6 / 0x1a7 select them (keys 5-8) */
     FX_EFFECT_COUNT,
-    FX_SETTING_COUNT = FX_EFFECT_COUNT,   /* Live table: every effect (M57: seventeen). */
+    FX_SETTING_COUNT = FX_EFFECT_COUNT,   /* Live table: every effect (M64: twenty; M72: twenty-two). */
     FX_FILE_VALUES = 32     /* M57 file format 3: values per set; values this build does not know survive a save. */
 };
+/* M66 SETTING CONTROL policies: live values 24-31 (see fx_global_values below). */
+#define FX_POLICY_FIRST 24u
+/* M78 VIGNETTE (development only, no menu row): a global setting, as FujiMod's tone-effects section keeps it, so C1-C7
+ * and recipes do not carry it. Stored in the current set's value 22 of FXSETS.BIN (a value past FX_EFFECT_COUNT, which
+ * every earlier build keeps unread across saves); live at x100t_fx_values[22]: 0 OFF, 1-3 WEAK, MEDIUM, STRONG. */
+#define FX_VIGNETTE_VALUE 22u
+#define FX_VIGNETTE_GRADES 4u
+#define FX_POLICY_COUNT 8u
 /* M57: each value's number of choices, in value order (the one table every bounds check reads). */
-#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2}
+#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}
 extern const unsigned char fx_limits[FX_EFFECT_COUNT];
 
+/* M72: stock HIGHLIGHT TONE and SHADOW TONE (stored input 2 - level; picker keys 0-4 are +2..-2, the mod's 5-8 the half
+ * steps). x100t_tone.c. */
+#define FX_TONE_HL_SETTING 0x1a6u
+#define FX_TONE_SH_SETTING 0x1a7u
+void x100t_fx_tone_chosen(unsigned int setting, unsigned int key);
+unsigned int x100t_fx_tone_key(unsigned int key, unsigned int setting);
+
 /* M57: the mod's stock setting IDs, 0x3e0-0x3ff, in one table. Each entry is a value index, or one of the kinds below.
- * Values 0-7 are 0x3e0-0x3e7, 8-12 (LIGHT LEAKS, FILM BORDERS) 0x3f8-0x3fc and 13-16 (DATE STAMP) 0x3ec-0x3ef;
+ * Values 0-7 are 0x3e0-0x3e7, 8-12 (LIGHT LEAKS, FILM BORDERS) 0x3f8-0x3fc, 13-16 (DATE STAMP) 0x3ec-0x3ef and 17
+ * (NEGATIVE, M58) 0x3fd; 18-19 (MONOCHROMATIC COLOR, M64) 0x3fe-0x3ff, the last two free IDs;
  * 0x3e8-0x3eb are the recipe action rows and 0x3f0-0x3f7 the pages. Stock's own IDs end at 0x33d. The entry
  * routines (x100t_still_entry.S) read the same table. */
 #define FX_FIRST_SETTING 0x3e0u
-#define FX_SETTING_SPAN 32u
+#define FX_SETTING_SPAN 128u    /* M65: 0x3e0-0x45f (M64: 48). Stock dispatches only IDs 1-0x33d (read 0x8a35b8, write
+                                 * 0x8a9bb8), 0xa-0x336 (apply 0x10810bc), 5-0x306 (translate 0x108e2b0) and 0-0x345 (value
+                                 * table 0x8b51c0); the four entries take this span first (X100T_M65_SETTING_NAMESPACE.md). */
 enum { FX_SLOT_PAGE = 0xfd, FX_SLOT_ACTION = 0xfe, FX_SLOT_STOCK = 0xff };
 extern const unsigned char x100t_fx_setting_slots[FX_SETTING_SPAN];
-/* Index of an effect setting, or -1. */
+/* Index of an effect setting or (M66) a SETTING CONTROL policy, or -1. */
 static inline int fx_setting_index(unsigned int setting)
 {
-    unsigned int offset = setting - FX_FIRST_SETTING;
-    return offset < FX_SETTING_SPAN && x100t_fx_setting_slots[offset] < FX_EFFECT_COUNT ? x100t_fx_setting_slots[offset] : -1;
+    unsigned int offset = setting - FX_FIRST_SETTING, slot;
+    if (offset >= FX_SETTING_SPAN)
+        return -1;
+    slot = x100t_fx_setting_slots[offset];
+    return slot < FX_EFFECT_COUNT || slot - FX_POLICY_FIRST < FX_POLICY_COUNT ? (int)slot : -1;
 }
 /* M49: the RECIPES row's setting, after the eight effect values. It has no stored value: reads give 0, writes are
  * ignored, and OK on a row applies that recipe (fx_library_apply). */
@@ -45,10 +73,31 @@ static inline int fx_setting_index(unsigned int setting)
 /* M53: DUPLICATE RECIPE and DELETE RECIPE: no stored value either; OK on a recipe opens the confirmation. */
 #define FX_DUPLICATE_SETTING (FX_FIRST_SETTING + 10u)
 #define FX_DELETE_SETTING (FX_FIRST_SETTING + 11u)
+/* M64: UPDATE RECIPE, the same kind of row, at the first ID after the full 0x3e0-0x3ff range. */
+#define FX_UPDATE_SETTING 0x400u
+/* M67: UNSELECT RECIPE and COMPARE WITH CURRENT, rows of the same kind (X100T_M67_ACTIVE_RECIPE.md). */
+#define FX_UNSELECT_SETTING 0x40au
+#define FX_COMPARE_SETTING 0x40bu
+void fx_recipe_active_clear(void);
 int fx_library_apply(unsigned int position);
+/* M58 ULTRAFINE (X100T_M58_JPEG_QUALITY.md): stock IMAGE QUALITY (setting 0x189, value 0-4: FINE, NORMAL, FINE+RAW,
+ * NORMAL+RAW, RAW, the picker's child keys) gains keys 5 ULTRAFINE and 6 ULTRAFINE+RAW. Stock only ever stores 0-4. */
+#define FX_QUALITY_SETTING 0x189u
+extern volatile unsigned int x100t_fx_quality[8];   /* word 0: the mode (1 ULTRAFINE); the still pass reports in 1-7 */
+void x100t_fx_quality_chosen(unsigned int key);
+unsigned int x100t_fx_quality_key(unsigned int key);
+void x100t_fx_aspect_store(unsigned int ratio);     /* M75 */
 #define FX_SET_COUNT 8
-/* M57: page slots (STATE + 0xb00 holds the groups, then their title texts), and page settings 0x3f0-0x3f7. */
-#define FX_PAGE_SLOTS 8
+/* M64/M65: the films MONOCHROMATIC COLOR tones, by live film value: MONOCHROME and its filters (7-10) and the ACROS
+ * films (20-23); not SEPIA (5) or a color film. The still pass (x100t_still_effects.c) and the menu's availability
+ * (x100t_fx_row_disabled) both ask this. */
+static inline int fx_mono_toned_film(unsigned int film)
+{
+    return (film >= 7u && film <= 10u) || (film >= 20u && film <= 23u);
+}
+/* M57: page slots; M65: sixteen, at STATE + 0x1500 (the groups, then their title texts). Page settings are the
+ * FX_SLOT_PAGE entries of x100t_fx_setting_slots (0x3f0-0x3f7 in the default build). */
+#define FX_PAGE_SLOTS 16
 #define FX_CURRENT_SET 7
 
 struct fx_set {
@@ -61,9 +110,16 @@ struct fx_set {
  * knew; a later build adds values up to FX_FILE_VALUES without a new format, and every save keeps values and reserved
  * bytes it does not know. */
 struct fx_settings_file {
-    unsigned int magic, version, generation, bytes, sets_count, set_bytes, values_count, reserved_header;
+    unsigned int magic, version, generation, bytes, sets_count, set_bytes, values_count;
+    unsigned int quality;                  /* M58: 1 ULTRAFINE (IMAGE QUALITY's FINE choices encode with all-ones
+                                            * quantizers), 0 stock. Global: no set, recipe or C1-C7 carries it. M57
+                                            * wrote 0 here and keeps the word as it finds it. */
     struct fx_set sets[FX_SET_COUNT];
-    unsigned char reserved[60];
+    unsigned int policies;                 /* M66 SETTING CONTROL: bit g, group g is GLOBAL. Earlier format 3 builds
+                                            * wrote 0 here (reserved) and keep the word as they find it. */
+    unsigned int aspect;                   /* M75: IMAGE SIZE's added ratio (1 65:24, 2 4:3, 3 5:4; M76: 4 17:6, 5 2.35:1, 6 7:6), 0 stock. Global, as
+                                            * quality. Earlier format 3 builds wrote 0 here (reserved) and keep it. */
+    unsigned char reserved[52];
     unsigned int checksum;
 };
 _Static_assert(sizeof(struct fx_set) == 52, "format 3 set");
@@ -85,7 +141,16 @@ struct fx_recipe {
     unsigned char retained_choices;        /* stock_choices entries kept and not applied: no owner on this body. */
 };
 
-extern volatile unsigned int x100t_fx_values[FX_SETTING_COUNT];
+/* The live block holds FX_FILE_VALUES words: effects 0-19, then (M66) the SETTING CONTROL policies at 24-31. */
+extern volatile unsigned int x100t_fx_values[FX_FILE_VALUES];
+/* M66 SETTING CONTROL (X100T_M66_RECIPE_SETTING_CONTROL.md; FujiMod's EDIT/SAVE CUSTOM SETTING > SETTING CONTROL): per
+ * setting group, FROM CUSTOM SETTING (0, the default: C1-C7 and recipes carry it, as before M66) or GLOBAL (1: no C1-C7
+ * recall or recipe changes it, and saving a slot or updating a recipe keeps that slot's or recipe's own stored value).
+ * Groups in the manual's order, without D RANGE PRIORITY (no X100T setting of the mod's): GRAIN EFFECT, COLOR CHROME,
+ * HALATION, CLARITY, LIGHT LEAKS, FILM BORDERS, NEGATIVE, DATE STAMP. Live at x100t_fx_values[24 + group] (settings
+ * 0x402-0x409); stored as one mask in the settings file (struct fx_settings_file.policies), never in a set or recipe. */
+#define FX_POLICY_SETTING_FIRST 0x402u
+unsigned int fx_global_values(void);       /* bit i: effect value i belongs to a GLOBAL group */
 extern struct fx_settings_file x100t_fx_file;
 
 /* Called often on the UI task. Starts a pending load or save when the card path is idle. */

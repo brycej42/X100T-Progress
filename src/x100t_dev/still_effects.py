@@ -41,6 +41,36 @@ PITCH = 9888
 SLOT, BEGIN = 0x1cbb5dc, 0x1cb57a4
 START_SITES = (0x1cadb54, 0x1cadba4, 0x1cadbd0, 0x1cafbf0, 0x1cb523c)
 SUBMIT_SITE = 0x1cb58a8
+# M58 ULTRAFINE: submit (0x1cb553c) calls prepare_tables (0x1cb54c0) here; the call is replaced by x100t_prepare_entry.
+PREPARE_SITE, PREPARE = 0x1cb5590, 0x1cb54c0
+QUALITY_AT = 0x2ca0     # x100t_fx_quality, 8 words (memory_layout.STATE_BLOCKS)
+# M58 ULTRAFINE: IMAGE QUALITY's key switch (0x1083664, r5 = key) ends at QUALITY_SITE, the call of the routine that
+# composes setting 0x189 from the input fields; the call is replaced by x100t_quality_entry.
+QUALITY_SITE, QUALITY_COMPOSE = 0x10836ec, 0x9150a4
+# M75 SHAPE & ASPECT (X100T_M75_CROP_ARCHITECTURE.md, X100T_M75_XPAN_CAPTURE.md). Installed with the native menu.
+# The encoder-input calls of record_prepare_capture_compression (0x11693bc) and its direct variant (0x1169a14), which
+# match the X70's image_setup_descriptors / stream_initialize_image call sites (reports/m75_tools/match_geometry.py,
+# body_compare.py); record_prepare_capture_output's capture_build_metadata_blocks (0x11c5430, X70 0x11c95c0); and the
+# two setter calls of IMAGE SIZE's case of the key switch (0x10835d0, r5 = key: 0x900aa8 sets ui_input_settings+0x54,
+# 0x900db8 +0x64). site -> (stock target, mod entry). X100T_SHAPE=probe adds the development probe ring.
+SHAPE_PROBE = os.environ.get('X100T_SHAPE', '') == 'probe'
+SHAPE_SETUP, SHAPE_STREAM = 0x1cadd50, 0x1caf310
+SHAPE_SITES = {0x1169848: (SHAPE_SETUP, 'x100t_shape_setup_descriptors'), 0x1169984: (SHAPE_STREAM, 'x100t_shape_initialize_stream'),
+               0x1169de0: (SHAPE_SETUP, 'x100t_shape_setup_descriptors'), 0x1169f28: (SHAPE_STREAM, 'x100t_shape_initialize_stream'),
+               0x116803c: (0x11c5430, 'x100t_shape_build_metadata'),
+               0x10835dc: (0x900aa8, 'x100t_size_entry'), 0x10835e8: (0x900db8, 'x100t_aspect_entry')}
+# exif_select_ifd_table / exif_ifd_table_count (0x1cacdb0 / 0x1cace64: the X70's bodies 0x20000 lower, only the
+# table bases differ; the Exif IFD rules put ExifImageWidth/Height LONGs at offsets 652/656 in both)
+SHAPE_LINKS = {'STOCK_IMAGE_SETUP_DESCRIPTORS': SHAPE_SETUP, 'STOCK_STREAM_INITIALIZE_IMAGE': SHAPE_STREAM,
+               'STOCK_CAPTURE_BUILD_METADATA_BLOCKS': 0x11c5430, 'STOCK_EXIF_SELECT_IFD_TABLE': 0x1cacdb0,
+               'STOCK_EXIF_IFD_TABLE_COUNT': 0x1cace64, 'STOCK_SET_IMAGE_SIZE': 0x900aa8, 'STOCK_SET_ASPECT': 0x900db8,
+               'STOCK_FOOTER_BACK': 0x19e792c}
+# IMAGE SIZE's footer (0x19e769c): the join of its size cases (0x19e7928, mov r0, r5) branches to x100t_footer_entry.
+SHAPE_FOOTER, SHAPE_FOOTER_WORD = 0x19e7928, 0xe1a00005
+# M72 half-step tone (X100T_M72_HALF_STEP_TONE.md): every BL of the tone grid lookup 0x93b4cc(key, out) (reports/m71_tools
+# xrefs: eight sites, all in the capture configuration code 0x109bf18-0x109c7a0) becomes a BL of x100t_tone_lookup_entry.
+TONE_LOOKUP = 0x93b4cc
+TONE_SITES = (0x109bf38, 0x109bf48, 0x109c0bc, 0x109c0d8, 0x109c1f0, 0x109c5c4, 0x109c5f0, 0x109c774)
 CODE, STATE = 0x5a0000, 0x5f0000
 DEV = ROOT / '.tools/x100t-dev'
 TAYLOR = DEV / 'adapted/taylor'
@@ -48,11 +78,23 @@ WORK = DEV / 'reports/grain-arm/build' / str(os.getpid())
 if os.environ.get('X100T_FX_WORK'):
     WORK = WORK.parent / os.environ['X100T_FX_WORK']
 TILE_ICONS = 64   # FX_TILE_ICONS in mod/x100t_fx_recipes.c
-RECIPE_BYTES = 48   # sizeof(struct fx_recipe): 38 since M47, 42 since M55, 44 since M56, 48 since M57 (seventeen values); the array is at STATE + 0x2400
+RECIPE_BYTES = 52   # sizeof(struct fx_recipe): 38 since M47, 42 since M55, 44 since M56, 48 since M57 (seventeen values), 50 since M64 (twenty), 52 since M72 (twenty-two); the array is at STATE + 0x2400
 # M57: the live values (32 words, x100t_fx_values) and the DATE STAMP report (8 words, x100t_fx_stamp), and the settings
 # file's format 3 layout (x100t_fx_settings.h).
 VALUES_AT, STAMP_AT = 0x2c00, 0x2c80
 EFFECT_COUNT, SET_BYTES, SET_VALUES_AT = 17, 52, 36
+# M65: the page table (16 groups, 16 titles) and the row icon table (64 pairs), in the free state gap after UPDATE RECIPE.
+PAGES_AT, ICONS_AT, ICONS_BYTES = 0x1500, 0x1580, 0x200
+# M65 MONOCHROMATIC COLOR availability: stock's row state routine (asked per row as (page setting, key); 2 dims the row)
+# enters the mod first; the rows it dims are listed at STATE + MONO_ROWS_AT (fx_menu TABLE['mono_rows']).
+ROW_STATE, ROW_STATE_WORD, MONO_ROWS_AT = 0x10857a0, 0xe92d49f0, 0x1780
+# M65 RAW CONVERSION added films (fx_menu.raw_conversion_choices): the conversion commit routine, development's color
+# code load and the 0x2d9 slot of the value lookup's jump table enter the mod; x100t_fx_raw lists the films.
+RAW_COMMIT, RAW_COMMIT_WORD = 0x1074668, 0xe92d4878
+RAW_DEVELOP, RAW_DEVELOP_WORD, RAW_DEVELOP_MONO = 0x1d2dfbc, 0xe5943008, 0x1d2e05c
+RAW_VALUE_SLOT, RAW_VALUE_CASE, RAW_VALUE_DONE = 0x108c7a8, 0x108da38, 0x108e2a4
+RAW_TAG, RAW_TAG_WORD, RAW_TAG_DONE = 0x1d0273c, 0xe3e03000, 0x1d02744   # MakerNote FilmMode map, default case (AS SHOT)
+RAW_AT = 0x17a0
 TABLES_BYTES = 4 + 1024 + 1024 + 512 + 512 + 260 + 32768 + 64
 FIELDS = ('armed', 'runs', 'effect', 'blue', 'strength', 'size', 'seed', 'order', 'entered', 'exited', 'chrome_pairs', 'grain_ok', 'cache',
           'plane', 'geometry', 'raise', 'starts', 'begins', 'submits', 'raised_from', 'raised_to', 'prepare', 'skipped', 'last_seed', 'repeats', 'log_count', 'core', 'halo', 'halo_color', 'halo_lit',
@@ -115,7 +157,7 @@ STORAGE_NAME, STORAGE_DRIVE = 0x99ab08, 0x99d228
 # M53: stock's path delete request, located as X70's storage_request_delete_path (0x996bfc): 39 of 40 words equal, the same
 # callees (media ready 0x99b910, current task 0x9c5298, request send 0x99e1cc) and request code 0x2c0a.
 STORAGE_DELETE = 0x99a4a8
-STOCK = dict(menu_title_done=TITLE_DONE, STOCK_OK_OPEN=OK_OPEN, record_object_group=0x11607b0, record_canonical_object_group=0x116089c, record_append_group_object_record=0x11614b4, record_resolve_object_code=0x1161880,
+STOCK = dict(STOCK_TONE_LOOKUP=0x93b4cc, menu_title_done=TITLE_DONE, STOCK_OK_OPEN=OK_OPEN, record_object_group=0x11607b0, record_canonical_object_group=0x116089c, record_append_group_object_record=0x11614b4, record_resolve_object_code=0x1161880,
              dispatch_wait_reserved_timed=0x9c6148, dispatch_signal_reserved_wait=0x9c61e0, dispatch_enter_nested_critical=0x9c4bb8, dispatch_leave_nested_critical=0x9c4c90,
              storage_send_request_packet=0x99e1cc, storage_check_media_ready=0x99b910, dispatch_current_task=0x9c5298, storage_open_file_async=0x99a188, storage_read_async_wrapper=0x99a23c, storage_write_file_async=0x99a29c, storage_entry_async=0x99a2fc, storage_submit_handle=0x99a478,
              storage_submit_name=STORAGE_NAME, storage_current_drive_wrapper=STORAGE_DRIVE, storage_request_delete_path=STORAGE_DELETE,
@@ -126,8 +168,12 @@ DEFAULT_SEED = 0x1234abcd
 OBSERVER_LINKS = ''.join(f'STOCK_{name}_WORD = {word:#x};' + chr(10) + f'STOCK_{name}_BACK = {at + 4:#x};' + chr(10) for _, name, at, word in PROFILE_OBSERVERS)
 
 
-# M51: built with -Os (later flags win over the -O2 in flags): menu, storage and recipe management only.
+# M51: built for size (later flags win over the -O2 in flags): menu, storage and recipe management only; -Oz since M76.
 SIZE_OPTIMIZED = frozenset(('x100t_fx_recipes.c', 'x100t_fx_directory.c', 'x100t_fx_settings.c', 'x100t_fx_profiles.c'))
+# M78 VIGNETTE: Taylor Chapman's tone-effects library with a private upstream change's VIGNETTE (head 4a9cc2f6), unchanged; -Os as
+# upstream's lib.json builds it (its pixel loop is tone_run.S).
+TONE = DEV / 'adapted/upstream-m78/tone-effects'
+UPSTREAM_SIZE = frozenset(('tone_fx.c',))
 # M51 experiment only (X100T_FX_SPILL=1, X100T_M51_ADDITIONAL_REGION.md): the still pass's zero-initialized state
 # (Taylor's grain buffers and the Color Chrome and halation tables) is linked NOLOAD at upstream's claimed spill range;
 # nothing loads there and nothing else moves. Off by default.
@@ -139,27 +185,28 @@ def build():
     adapter_symbols = {name: int(value, 0) for name, value in json.loads((BUILD / 'manifest.json').read_text())['symbols'].items()}
     WORK.mkdir(parents=True, exist_ok=True)
     run = lambda *argv: subprocess.run([str(a) for a in argv], check=True, capture_output=True, text=True)
-    defines = [f'-D{name}' for name in os.environ.get('X100T_FX_DEFINES', '').split()] + [f'-DFILM_CARDS={film_assets.CARD_COUNT}']
+    defines = [f'-D{name}' for name in os.environ.get('X100T_FX_DEFINES', '').split()] + (['-DX100T_SHAPE_PROBE'] if SHAPE_PROBE else []) + [f'-DFILM_CARDS={film_assets.CARD_COUNT}']
     chrome, grain, halo = TAYLOR / 'color-chrome', TAYLOR / 'grain', DEV / 'adapted/x100t/halation'
     lease = DEV / 'adapted/jake/record-memory'
     flags = ['--target=armv7r-none-eabi', '-mcpu=cortex-r4', '-marm', '-mfloat-abi=soft', '-O2', '-fno-strict-aliasing', '-ffreestanding', '-fno-builtin',
-             '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast', '-I', chrome / 'include', '-I', grain / 'include', '-I', grain, '-I', halo / 'include', '-I', lease / 'include', '-I', DEV / 'adapted/x100t/shim', '-I', DEV / 'mod', '-I', ROOT / 'decomp/mods/lib/settings/generated']
+             '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast', '-I', chrome / 'include', '-I', grain / 'include', '-I', grain, '-I', halo / 'include', '-I', lease / 'include', '-I', TONE / 'include', '-I', DEV / 'adapted/x100t/shim', '-I', DEV / 'mod', '-I', ROOT / 'decomp/mods/lib/settings/generated']
     from . import film_sources
     generated = WORK / 'film-sources.gen.c'
     generated.write_text(film_sources.source_text(film_sources.all_rows()))
     objects = []
     for source in (chrome / 'color_chrome.c', chrome / 'setting.c', chrome / 'row.S', grain / 'grain.c', grain / 'grain_row.S',
-                   halo / 'halation.c', halo / 'setting.c', halo / 'extract_row.S', lease / 'record_memory.c', generated, DEV / 'mod/x100t_fx_memory.c', DEV / 'mod/x100t_fx_directory.c', DEV / 'mod/x100t_fx_profiles.c', DEV / 'mod/x100t_fx_recipes.c', DEV / 'mod/x100t_fx_settings.c', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_light_leaks.c', DEV / 'mod/x100t_film_borders.c', DEV / 'mod/x100t_date_stamp.c', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_still_entry.S'):
+                   halo / 'halation.c', halo / 'setting.c', halo / 'extract_row.S', lease / 'record_memory.c', TONE / 'tone_fx.c', TONE / 'tone_run.S', generated, DEV / 'mod/x100t_fx_memory.c', DEV / 'mod/x100t_fx_directory.c', DEV / 'mod/x100t_fx_profiles.c', DEV / 'mod/x100t_fx_recipes.c', DEV / 'mod/x100t_fx_settings.c', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_light_leaks.c', DEV / 'mod/x100t_film_borders.c', DEV / 'mod/x100t_date_stamp.c', DEV / 'mod/x100t_negative.c', DEV / 'mod/x100t_mono_color.c', DEV / 'mod/x100t_tone.c', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_still_entry.S', DEV / 'mod/x100t_shape.c', DEV / 'mod/x100t_text_entry.c'):
         target = WORK / f'{source.parent.name}-{source.name}.o'
         # M51: menu, storage and recipe management are built for size; the still pass (effects, clarity, Taylor's
-        # engines) keeps -O2 for speed. -Os on those four files saves 23 KB (X100T_M51_MEMORY_BUDGET.md).
-        level = ['-Os'] if source.name in SIZE_OPTIMIZED else []
+        # engines) keeps -O2 for speed. -Os on those four files saved 23 KB (X100T_M51_MEMORY_BUDGET.md); M76 builds
+        # them with -Oz, a further 8.7 KB of code (X100T_M76_MEMORY_OPTIMIZATION.md). Photographic code is unchanged.
+        level = ['-Oz'] if source.name in SIZE_OPTIMIZED else ['-Os'] if source.name in UPSTREAM_SIZE else []
         run(LLVM / 'clang.exe', *flags, *level, *defines, '-c', source, '-o', target)
         objects.append(target)
     sections = SPILL_SECTIONS if os.environ.get('X100T_FX_SPILL') else '.bss : {{ *(.bss*) *(COMMON) }}'
     sections += ' .state_bss {state_bss:#x} (NOLOAD) : {{ *(.state_bss) }}'     # M57: memory_layout.STATE_BSS
     (WORK / 'fx.ld').write_text(f'SECTIONS {{ . = {CODE:#x}; .text : {{ *(.text.entry) *(.text*) *(.rodata*) }} .data : {{ *(.data*) }} ' + sections.format(spill=memory_layout.SPILL['start'], state_bss=memory_layout.STATE_BSS['start']).replace('{{', '{').replace('}}', '}') + f' }}\n'
-                                f'x100t_fx = {STATE:#x};\nx100t_fx_file = {STATE + 0xc00:#x};\nx100t_fx_readback = {STATE + 0xea0:#x};\nx100t_fx_recipes = {STATE + 0x2400:#x};\nx100t_fx_recipe_result = {STATE + 0x2000:#x};\nx100t_fx_diagnostics = {STATE + 0x2020:#x};\nx100t_fx_auto_readback = {STATE + 0x2040:#x};\nx100t_fx_directory = {STATE + 0x2200:#x};\nx100t_fx_recipe_status = {STATE + 0xe80:#x};\nx100t_fx_tile_icons = {STATE + 0x2300:#x};\nx100t_fx_tile_pending = {STATE + 0xac0:#x};\nx100t_fx_card_plan = {STATE + 0x1000:#x};\nx100t_film_card_recipes = {adapter_symbols['film_card_recipes']:#x};\nx100t_film_card_valid = {adapter_symbols['film_card_valid']:#x};\nSTOCK_SETTING_FILM = {SETTING_FILM:#x};\nx100t_fx_profile_counts = {STATE + 0xa20:#x};\n{OBSERVER_LINKS}STOCK_COPY_WORD = {PROFILE_COPY_WORD:#x};\nSTOCK_COPY_BACK = {PROFILE_COPY + 4:#x};\nSTOCK_TRANSLATE_WORD = {TRANSLATE_WORD:#x};\nSTOCK_TRANSLATE_BACK = {TRANSLATE + 4:#x};\nx100t_fx_row_icons = {STATE + 0x980:#x};\nx100t_fx_tab_column = {STATE + 0xae0:#x};\nx100t_fx_pages = {STATE + 0xb00:#x};\nx100t_fx_clarity_state = {STATE + 0xb40:#x};\nx100t_fx_reset = {STATE + 0xb60:#x};\nx100t_fx_library = {STATE + 0x2600:#x};\nx100t_fx_library_plan = {STATE + 0x2640:#x};\nx100t_fx_actions = {STATE + 0x27c0:#x};\nx100t_fx_manage = {STATE + 0x2a00:#x};\nx100t_fx_menu_state = {STATE + 0xa00:#x};\nx100t_fx_reports = {STATE + 0x600:#x};\nx100t_fx_words = {STATE + 0x400:#x};\nx100t_fx_values = {STATE + VALUES_AT:#x};\nx100t_fx_stamp = {STATE + STAMP_AT:#x};\nx100t_fx_store = {STATE + 0x540:#x};\nSTOCK_READ_WORD = {SETTING_WORDS[SETTING_READ]:#x};\nSTOCK_READ_BACK = {SETTING_READ + 4:#x};\nSTOCK_WRITE_WORD = {SETTING_WORDS[SETTING_WRITE]:#x};\nSTOCK_WRITE_BACK = {SETTING_WRITE + 4:#x};\nSTOCK_APPLY_WORD = {SETTING_WORDS[SETTING_APPLY]:#x};\nSTOCK_APPLY_BACK = {SETTING_APPLY + 4:#x};\nSTOCK_REGISTERS_BACK = {REGISTERS + 4:#x};\nSTOCK_REGISTERS_WORD = {REGISTERS_WORD:#x};\n' + ''.join(f'{name} = {address:#x};\n' for name, address in STOCK.items()))
+                                f'x100t_fx = {STATE:#x};\nx100t_fx_file = {STATE + 0xc00:#x};\nx100t_fx_readback = {STATE + 0xea0:#x};\nx100t_fx_recipes = {STATE + 0x2400:#x};\nx100t_fx_recipe_result = {STATE + 0x2000:#x};\nx100t_fx_diagnostics = {STATE + 0x2020:#x};\nx100t_fx_auto_readback = {STATE + 0x2040:#x};\nx100t_fx_directory = {STATE + 0x2200:#x};\nx100t_fx_recipe_status = {STATE + 0xe80:#x};\nx100t_fx_tile_icons = {STATE + 0x2300:#x};\nx100t_fx_tile_pending = {STATE + 0xac0:#x};\nx100t_fx_card_plan = {STATE + 0x1000:#x};\nx100t_film_card_recipes = {adapter_symbols['film_card_recipes']:#x};\nx100t_film_card_valid = {adapter_symbols['film_card_valid']:#x};\nSTOCK_SETTING_FILM = {SETTING_FILM:#x};\nx100t_fx_profile_counts = {STATE + 0xa20:#x};\n{OBSERVER_LINKS}STOCK_COPY_WORD = {PROFILE_COPY_WORD:#x};\nSTOCK_COPY_BACK = {PROFILE_COPY + 4:#x};\nSTOCK_TRANSLATE_WORD = {TRANSLATE_WORD:#x};\nSTOCK_TRANSLATE_BACK = {TRANSLATE + 4:#x};\nx100t_fx_row_icons = {STATE + ICONS_AT:#x};\nx100t_fx_tab_column = {STATE + 0xae0:#x};\nx100t_fx_pages = {STATE + PAGES_AT:#x};\nx100t_fx_mono_rows = {STATE + MONO_ROWS_AT:#x};\nx100t_fx_raw = {STATE + RAW_AT:#x};\nSTOCK_RAW_COMMIT_WORD = {RAW_COMMIT_WORD:#x};\nSTOCK_RAW_COMMIT_BACK = {RAW_COMMIT + 4:#x};\nSTOCK_RAW_DEVELOP_NEXT = {RAW_DEVELOP + 4:#x};\nSTOCK_RAW_DEVELOP_MONO = {RAW_DEVELOP_MONO:#x};\nSTOCK_RAW_VALUE_CASE = {RAW_VALUE_CASE:#x};\nSTOCK_RAW_VALUE_DONE = {RAW_VALUE_DONE:#x};\nSTOCK_RAW_TAG_DONE = {RAW_TAG_DONE:#x};\nSTOCK_ROW_STATE_WORD = {ROW_STATE_WORD:#x};\nSTOCK_ROW_STATE_BACK = {ROW_STATE + 4:#x};\nx100t_fx_clarity_state = {STATE + 0xb40:#x};\nx100t_fx_reset = {STATE + 0xb60:#x};\nx100t_fx_library = {STATE + 0x2600:#x};\nx100t_fx_library_plan = {STATE + 0x2640:#x};\nx100t_fx_actions = {STATE + 0x27c0:#x};\nx100t_fx_manage = {STATE + 0x2a00:#x};\nx100t_fx_update = {STATE + 0x1400:#x};\nx100t_fx_select = {STATE + 0x1800:#x};\nx100t_fx_text = {STATE + TEXT_AT:#x};\nx100t_fx_menu_state = {STATE + 0xa00:#x};\nx100t_fx_reports = {STATE + 0x600:#x};\nx100t_fx_words = {STATE + 0x400:#x};\nx100t_fx_values = {STATE + VALUES_AT:#x};\nx100t_fx_stamp = {STATE + STAMP_AT:#x};\nx100t_fx_quality = {STATE + QUALITY_AT:#x};\nSTOCK_PREPARE = {PREPARE:#x};\nSTOCK_QUALITY_COMPOSE = {QUALITY_COMPOSE:#x};\nx100t_fx_store = {STATE + 0x540:#x};\nSTOCK_READ_WORD = {SETTING_WORDS[SETTING_READ]:#x};\nSTOCK_READ_BACK = {SETTING_READ + 4:#x};\nSTOCK_WRITE_WORD = {SETTING_WORDS[SETTING_WRITE]:#x};\nSTOCK_WRITE_BACK = {SETTING_WRITE + 4:#x};\nSTOCK_APPLY_WORD = {SETTING_WORDS[SETTING_APPLY]:#x};\nSTOCK_APPLY_BACK = {SETTING_APPLY + 4:#x};\nSTOCK_REGISTERS_BACK = {REGISTERS + 4:#x};\nSTOCK_REGISTERS_WORD = {REGISTERS_WORD:#x};\n' + ''.join(f'{name} = {address:#x};\n' for name, address in STOCK.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in SHAPE_LINKS.items()))
     run(DEV / 'arm-bin/arm-ld.exe', '-T', WORK / 'fx.ld', *objects, '-o', WORK / 'fx.elf')
     run(LLVM / 'llvm-objcopy.exe', '-O', 'binary', '--set-section-flags', '.bss=alloc,load,contents', WORK / 'fx.elf', WORK / 'fx.bin')
     # M51: the image's sections and largest symbols, checked against its region (memory_layout.LayoutError on overrun).
@@ -223,6 +270,16 @@ def install(board, settings):
     for site in START_SITES:
         board.write_memory(site, bl(site, symbols['x100t_fx_start']))
     board.write_memory(SUBMIT_SITE, bl(SUBMIT_SITE, symbols['x100t_fx_submit']))
+    if u32(board, PREPARE_SITE) != struct.unpack('<I', bl(PREPARE_SITE, PREPARE))[0]:
+        raise ValueError('Table preparation call differs from stock')
+    board.write_memory(PREPARE_SITE, bl(PREPARE_SITE, symbols['x100t_prepare_entry']))
+    if u32(board, QUALITY_SITE) != struct.unpack('<I', bl(QUALITY_SITE, QUALITY_COMPOSE))[0]:
+        raise ValueError('IMAGE QUALITY composition call differs from stock')
+    board.write_memory(QUALITY_SITE, bl(QUALITY_SITE, symbols['x100t_quality_entry']))
+    for site in TONE_SITES:
+        if u32(board, site) != struct.unpack('<I', bl(site, TONE_LOOKUP))[0]:
+            raise ValueError('Tone grid lookup call differs from stock at %#x' % site)
+        board.write_memory(site, bl(site, symbols['x100t_tone_lookup_entry']))
     board.write_memory(SLOT, struct.pack('<I', symbols['x100t_begin_entry']))
     if settings.get('native'):
         board.write_memory(STATE + 0x540, struct.pack('<16I', 1, 0, 0, 0xffffffff, 0xffffffff, 0, 0, 2 if settings.get('corrupt') else 1, *[0] * 8))
@@ -232,9 +289,16 @@ def install(board, settings):
         if u32(board, TRANSLATE) != TRANSLATE_WORD:
             raise ValueError('Setting translation differs from stock')
         board.write_memory(TRANSLATE, struct.pack('<I', 0xea000000 | (((symbols['x100t_translate_entry'] - (TRANSLATE + 8)) >> 2) & 0xffffff)))
-        if len(fx_menu.TABLE['icons']) > 0x80:      # M56: the mod draws at most 16 row and title icons (ROW_ICONS)
-            raise ValueError('more than 16 row and title icons')
-        board.write_memory(STATE + 0x980, fx_menu.TABLE['icons'])
+        for site, (target, entry) in SHAPE_SITES.items():        # M75
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('Shape call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        if u32(board, SHAPE_FOOTER) != SHAPE_FOOTER_WORD:
+            raise ValueError('IMAGE SIZE footer differs from stock')
+        board.write_memory(SHAPE_FOOTER, struct.pack('<I', 0xea000000 | (((symbols['x100t_footer_entry'] - (SHAPE_FOOTER + 8)) >> 2) & 0xffffff)))
+        if len(fx_menu.TABLE['icons']) > ICONS_BYTES:      # M65: at most 64 row and title icon pairs (ROW_ICONS; M56-M64: 16)
+            raise ValueError('more than 64 row and title icons')
+        board.write_memory(STATE + ICONS_AT, fx_menu.TABLE['icons'].ljust(ICONS_BYTES, bytes(1)))
         if u32(board, PROFILE_COPY) != PROFILE_COPY_WORD:
             raise ValueError('Profile copy differs from stock')
         board.write_memory(PROFILE_COPY, struct.pack('<I', 0xea000000 | (((symbols['x100t_copy_entry'] - (PROFILE_COPY + 8)) >> 2) & 0xffffff)))
@@ -272,13 +336,16 @@ def install(board, settings):
         board.write_memory(VALUE_SITE, bl(VALUE_SITE, symbols['x100t_fx_row_value']))
         column = fx_menu.TABLE.get('tab_column')
         board.write_memory(STATE + 0xae0, column or bytes(32))
-        board.write_memory(STATE + 0xb00, fx_menu.TABLE.get('pages') or bytes(4 * 2 * fx_menu.PAGE_SLOTS))
+        board.write_memory(STATE + PAGES_AT, fx_menu.TABLE.get('pages') or bytes(4 * 2 * fx_menu.PAGE_SLOTS))
         board.write_memory(STATE + 0xb40, bytes(16))
         board.write_memory(STATE + 0xb60, fx_menu.TABLE.get('reset') or bytes(128))
         board.write_memory(STATE + 0x2600, bytes(0x40))
         board.write_memory(STATE + 0x2640, library_plan(film_menu.CARD_PLAN.get('menu')))
         board.write_memory(STATE + 0x27c0, actions_plan(film_menu.CARD_PLAN.get('menu')))
         board.write_memory(STATE + 0x2a00, manage_plan(film_menu.CARD_PLAN.get('menu')))
+        board.write_memory(STATE + 0x1400, update_plan(film_menu.CARD_PLAN.get('menu')))
+        board.write_memory(STATE + 0x1800, select_plan(film_menu.CARD_PLAN.get('menu')))
+        board.write_memory(STATE + TEXT_AT, text_plan(film_menu.CARD_PLAN.get('menu')))     # M76
         if column:
             for site, (word, sixth) in TAB_COUNT_SITES.items():
                 if u32(board, site) != word:
@@ -306,6 +373,19 @@ def install(board, settings):
             if u32(board, OK_POPUP_SITE) != OK_POPUP_WORD or u32(board, OK_OPEN) != 0xe3a00010:
                 raise ValueError('Generic OK handler differs from stock')
             board.write_memory(OK_POPUP_SITE, bl(OK_POPUP_SITE, symbols['x100t_ok_entry']))
+            board.write_memory(STATE + MONO_ROWS_AT, fx_menu.TABLE.get('mono_rows') or bytes(0x20))
+            if u32(board, ROW_STATE) != ROW_STATE_WORD:
+                raise ValueError('Menu row state routine differs from stock')
+            board.write_memory(ROW_STATE, struct.pack('<I', 0xea000000 | (((symbols['x100t_row_state_entry'] - (ROW_STATE + 8)) >> 2) & 0xffffff)))
+            raw = fx_menu.TABLE.get('raw')
+            board.write_memory(STATE + RAW_AT, raw or bytes(0x60))
+            if raw:
+                if u32(board, RAW_COMMIT) != RAW_COMMIT_WORD or u32(board, RAW_DEVELOP) != RAW_DEVELOP_WORD or u32(board, RAW_VALUE_SLOT) != RAW_VALUE_CASE or u32(board, RAW_TAG) != RAW_TAG_WORD:
+                    raise ValueError('RAW CONVERSION routines differ from stock')
+                board.write_memory(RAW_COMMIT, struct.pack('<I', 0xea000000 | (((symbols['x100t_raw_commit_entry'] - (RAW_COMMIT + 8)) >> 2) & 0xffffff)))
+                board.write_memory(RAW_DEVELOP, struct.pack('<I', 0xea000000 | (((symbols['x100t_raw_develop_entry'] - (RAW_DEVELOP + 8)) >> 2) & 0xffffff)))
+                board.write_memory(RAW_VALUE_SLOT, struct.pack('<I', symbols['x100t_raw_value_entry']))
+                board.write_memory(RAW_TAG, struct.pack('<I', 0xea000000 | (((symbols['x100t_raw_tag_entry'] - (RAW_TAG + 8)) >> 2) & 0xffffff)))
             if fx_menu.TABLE.get('reset'):
                 if u32(board, TEXT_GRID_SITE) != struct.unpack('<I', bl(TEXT_GRID_SITE, TEXT_GRID_DRAW))[0]:
                     raise ValueError('Text grid draw site differs from stock')
@@ -430,6 +510,29 @@ def plane_digest(board):
     return hashlib.sha256(bytes(board.inspect_memory(PLANE, PITCH * HEIGHT))).hexdigest()
 
 
+# M76 text entry (x100t_fx_text, STATE + 0x1a00, 64 words; mod/x100t_text_entry.h): the page's group, the NAME row's two
+# reserved texts' addresses, the length limit, the first row setting, the SHOOTING pair (words 5-6) and record (24-31)
+# of its row, RENAME RECIPE's RECIPE setting (7) and children (8); the development-only TEXT ENTRY page also gets the
+# set text (words 48-63) and its length (10): the prefill TEXT_PREFILL. All zero in a build without the page.
+TEXT_AT, TEXT_WORDS, TEXT_PREFILL = 0x1a00, 64, b'X100T'
+
+
+def text_plan(menu):
+    table = fx_menu.TABLE.get('text')
+    if not table or menu is None:
+        return bytes(4 * TEXT_WORDS)
+    stride, base = film_menu.TEXT_STRIDE, menu.text_base
+    address = lambda ident: base + (ident - film_menu.TEXT_LAST - 1) * stride
+    words = [0] * TEXT_WORDS
+    words[0:9] = [table['group'], address(table['row_text']), address(table['list_text']), fx_menu.TEXT_MAX,
+                  fx_menu.TEXT_FIRST_SETTING, *table['pair'], table['recipe_setting'], table['recipe_children']]
+    words[24:24 + film_menu.RECORD_WORDS] = table['record']
+    if fx_menu.TEXT_ENTRY_DIAGNOSTIC:
+        words[10] = len(TEXT_PREFILL)
+        words[48:64] = struct.unpack('<16I', TEXT_PREFILL.ljust(64, b'\0'))
+    return struct.pack(f'<{TEXT_WORDS}I', *words)
+
+
 # M49 RECIPES: what the mod needs to list the card's recipes (x100t_fx_library_plan, STATE + 0x2640, 88 words):
 # the RECIPES node's children and records, the SHOOTING list's RECIPES pair and record and the terminator record that
 # replaces it while the library is empty, each reserved choice's two text addresses, then the first and last text ID.
@@ -515,28 +618,60 @@ def actions_plan(menu):
 # node, its title, question and note text addresses, its confirmation text pairs (4-23), its SHOOTING list pair (24, 25)
 # and record (26-33), its choice list (34); the mod's report from word 40 (zero here).
 MANAGE_WORDS = 128
+UPDATE_WORDS = 64      # M64: UPDATE RECIPE's block at STATE + 0x1400, the same 64-word layout as one manage row
+
+
+def manage_block(row, menu):
+    """One action row's 48 words: node, title, question and note texts, up to ten text pairs, list pair, record,
+    children."""
+    address = lambda ident: menu.text_base + (ident - film_menu.TEXT_LAST - 1) * film_menu.TEXT_STRIDE
+    pairs = list(row['pairs'])
+    if len(pairs) > 20:
+        raise ValueError('at most ten texts per action')
+    block = [row['node'], address(row['title']), address(row['question']), address(row['note'])]
+    block += pairs + [0] * (20 - len(pairs)) + list(row['pair']) + list(row['record']) + [row['children']]
+    if len(block) != 35:
+        raise ValueError('manage plan size')
+    return block + [0] * (48 - len(block))
 
 
 def manage_plan(menu):
+    """DUPLICATE RECIPE and DELETE RECIPE (M53), 64 words each at STATE + 0x2a00."""
     manage = fx_menu.TABLE.get('manage')
     if not manage or menu is None:
         return bytes(4 * MANAGE_WORDS)
-    address = lambda ident: menu.text_base + (ident - film_menu.TEXT_LAST - 1) * film_menu.TEXT_STRIDE
     words = []
-    for row in manage:
-        pairs = list(row['pairs'])
-        if len(pairs) > 20:
-            raise ValueError('at most ten texts per action')
-        block = [row['node'], address(row['title']), address(row['question']), address(row['note'])]
-        block += pairs + [0] * (20 - len(pairs)) + list(row['pair']) + list(row['record']) + [row['children']]
-        if len(block) != 35:
-            raise ValueError('manage plan size')
-        block += [0] * (48 - len(block))
+    for row in manage[:2]:
+        block = manage_block(row, menu)
         creative = fx_menu.TABLE.get('creative')
         if not words and creative:      # M56: CREATIVE EFFECTS' list pair and record, words 48-57 (the mod lists it last)
             block += list(creative['pair']) + list(creative['record'])
         words += block + [0] * (64 - len(block))
     return struct.pack(f'<{MANAGE_WORDS}I', *words, *[0] * (MANAGE_WORDS - len(words)))
+
+
+def update_plan(menu):
+    """M64 UPDATE RECIPE's row, the third manage row, in its own 64 words at STATE + 0x1400."""
+    manage = fx_menu.TABLE.get('manage')
+    if not manage or len(manage) < 3 or menu is None:
+        return bytes(4 * UPDATE_WORDS)
+    block = manage_block(manage[2], menu)
+    return struct.pack(f'<{UPDATE_WORDS}I', *block, *[0] * (UPDATE_WORDS - len(block)))
+
+
+SELECT_WORDS = 128     # M67: UNSELECT RECIPE (words 0-63) and COMPARE WITH CURRENT (64-127) at STATE + 0x1800
+
+
+def select_plan(menu):
+    """M67 UNSELECT RECIPE and COMPARE WITH CURRENT, the manage layout, 64 words each at STATE + 0x1800."""
+    select = fx_menu.TABLE.get('select')
+    if not select or menu is None:
+        return bytes(4 * SELECT_WORDS)
+    words = []
+    for row in select:
+        block = manage_block(row, menu)
+        words += block + [0] * (64 - len(block))
+    return struct.pack(f'<{SELECT_WORDS}I', *words, *[0] * (SELECT_WORDS - len(words)))
 
 
 def install_layout(code_bytes):
@@ -727,7 +862,29 @@ def card_for(args):
         card_bytes = filled_card(1024 * 1024 * 1024, 400_000)[0]
     if args.full_card:
         card_bytes = filled_card(0, 400_000)[0]
+    if args.card_budget is not None:
+        card_bytes = rebind_card_budget(card_bytes, args.card_budget)
     return card_bytes
+
+
+def rebind_card_budget(card_bytes, sectors):
+    """M60 (X100T_M60_RAW_CARD_PERSISTENCE.md): the same medium with another sparse allocation budget.
+
+    The budget is the host's limit on nonzero sectors it keeps in memory, recorded in the saved medium as `max_dirty`.
+    It is not the card's capacity, partition or free space, which stay unchanged, as do every sector and the
+    revision (FujiMod's Card::set_allocation_limit). The emulator re-validates the result: a budget outside
+    1..2^21 sectors or smaller than the retained data is refused, and writes past the card's sectors stay refused."""
+    from fujimod._native import emulator as native
+    saved = json.loads(card_bytes)
+    if set(saved) != {'sectors', 'max_dirty', 'data', 'revision'} or len(saved['data']) > sectors:
+        raise ValueError('card budget: not a saved sparse medium, or smaller than its retained data')
+    before = native.CardMedium.restored(card_bytes)
+    saved['max_dirty'] = sectors
+    rebound = json.dumps(saved, separators=(',', ':')).encode()
+    after = native.CardMedium.restored(rebound)
+    if after.tree() != before.tree() or after.revision != before.revision or after.sectors != before.sectors:
+        raise ValueError('card budget: the rebound medium differs')
+    return rebound
 
 
 def settings_for(args):
@@ -873,6 +1030,9 @@ def drive(rec, card, report, script):
             hold(board, 1)
         elif key.startswith('SWAPRB'):
             swap_film_matrix(board, int(key[6:]))
+        elif key.startswith('ULTRA'):
+            # M58 test control: x100t_fx_quality word 0 (1 arms ULTRAFINE for the next primaries, 0 stock)
+            board.write_memory(STATE + QUALITY_AT, struct.pack('<I', int(key[5:], 0)))
         elif key.startswith('LEAKS'):
             # M54 test control: the LIGHT LEAKS setting word (leaks | color << 4 | expired << 8), x100t_fx word 120
             board.write_memory(STATE + 4 * 120, struct.pack('<I', int(key[5:], 0) | 0x80000000))   # M55: an override
@@ -898,6 +1058,11 @@ def drive(rec, card, report, script):
             except NativeError as error:
                 report['eject'] = str(error)
                 return
+        elif key == 'LOCK':
+            # Test (M64): the card's write-protect contact set while it stays inserted (an external input, as
+            # --locked-card sets it at boot, where stock's menu then does not open: run m50-save-locked).
+            board._native.card_contacts(card.name, True, True)
+            hold(board, 1.0)
         elif key.startswith('CUT'):
             report['cut'] = cut_save(rec, int(key[3:]))
         elif key.startswith('RCUT'):
@@ -909,6 +1074,16 @@ def drive(rec, card, report, script):
             hold(board, 0.6)
             contact(rec, S1, RELEASED)
             hold(board, 1.0)
+        elif key.startswith('BURST'):
+            # M59: a continuous-drive shot: half press, then the full press held for the given seconds, then 14 s to
+            # let the card writes finish. Native contacts only; nothing is read back into emulation.
+            contact(rec, S1, PRESSED)
+            hold(board, 2.5)
+            contact(rec, S2, PRESSED)
+            hold(board, float(key[5:]))
+            contact(rec, S2, RELEASED)
+            contact(rec, S1, RELEASED)
+            hold(board, 14)
         else:
             rec.tap(key, 0.8)
 
@@ -938,6 +1113,7 @@ def make_parser():
     parser.add_argument('--dial', action='store_true', help='the provisional command dial of dial_probe')
     parser.add_argument('--locked-card', action='store_true')
     parser.add_argument('--card-from', type=Path, help='this media card, with the camera memory of --media')
+    parser.add_argument('--card-budget', type=int, help='sparse allocation budget in sectors for the starting card (M60)')
     parser.add_argument('--corrupt', action='store_true', help='test: damage the loaded record')
     parser.add_argument('--save-media', action='store_true')
     parser.add_argument('--native', action='store_true', help='native rows and card settings, with the film menu')

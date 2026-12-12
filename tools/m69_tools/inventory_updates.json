@@ -1,0 +1,13 @@
+{
+ "features": {
+  "DATE FOLDERS / FORMAT CARD NAME": {
+   "limitations_m69": "date-folders contract not established for X100T 1.11: of the seven stock routines the X70 mod hooks, four are shape-paired only and unverified (dcfu_format_channel_bounds_text 0x11ef2fc, storage_file_complete_create_named 0x98f0c4, fs_catalog_rebuild 0x99790c, fs_catalog_choose_name_pair 0x993e50) and three are unmapped (system_build_capture_basename, file_open_output, storage_execute_file_open); no hook offset or instruction byte verified; not implemented, no control exposed (X100T_M69_STORAGE_FEATURES.md)"
+  },
+  "BACK UP INTERNAL DATA (BACKUP folder)": {
+   "limitations_m69": "assessed: no backup or export path beyond the mod's own UPDATE RECIPE backup file; PC AUTO SAVE export blocked (no virtual destination PC, X100T_M69_PC_AUTO_SAVE.md); -47/-48/-49 NOT EXERCISED (X100T_M69_STORAGE_FEATURES.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m69": "MT5931 module initialization verified on the experimental emulator (stock firmware download of 136,640 bytes, 15 configuration commands, module ready) from both native wireless menus; no network service, no AUTO-UPDATE, no real network (X100T_M69_VIRTUAL_WIFI.md)"
+  }
+ }
+}

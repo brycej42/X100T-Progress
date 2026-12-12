@@ -1,0 +1,32 @@
+{
+ "features": {
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m67": "UNSELECT RECIPE and COMPARE WITH CURRENT are implemented as native CREATIVE EFFECTS rows over a session-only active recipe (set by RECIPES apply; cleared by UNSELECT, deleting its file, a card load, a C1-C7 recall and cold boot); 12 of 12 approved-emulator runs (X100T_M67_ACTIVE_RECIPE.md, X100T_M67_RECIPE_COMPARISON.md). The active recipe is not persisted across power cycles",
+   "evidence": "approved emulator (M49-M67), host"
+  },
+  "AUTO-UPDATE CURRENT / SAVE ALL / SAVE CURRENT AS NEW": {
+   "limitations_m67": "still deferred: an active recipe now exists (session only), but automatic file replacement is not made safe by it; UPDATE RECIPE keeps its explicit confirmation and its statuses -47, -48, -49 remain not exercised (X100T_M67_ACTIVE_RECIPE.md)"
+  },
+  "RAW CONVERSION additions": {
+   "limitations_m67": "stock conversion always encodes 4896 x 3264 (L 3:2) whatever the shot's IMAGE SIZE (9 of 9 sizes, X100T_M67_RAW_CONVERSION_GEOMETRY.md), so the pass covers every conversion. Effects one by one: GRAIN, LIGHT LEAKS, FILM BORDERS applied; DATE STAMP not applied by design; HALATION not applied (lease unusable in the conversion pass); CLARITY not applied; COLOR CHROME and FX BLUE not demonstrated (neutral scene); EXPIRED, NEGATIVE, MONOCHROMATIC COLOR and combined not written before the emulated stock auto power-off (X100T_M67_RAW_CONVERSION_EFFECTS.md); experimental emulator only"
+  },
+  "Card films (films on SD card)": {
+   "limitations_m67": "the RAF records the card slot (FilmMode 0xf10a + slot), not the film: a replaced slot develops the new film under the same record; an emptied or unreadable slot develops stock PROVIA, shown only when FILM SIMULATION is opened (silent on RAW CONVERSION's list; open). Explicit card picks and duplicate names behave correctly (X100T_M67_CARD_FILM_IDENTITY.md)"
+  },
+  "HALATION (STRENGTH, COLOR)": {
+   "limitations_m67": "not applied in RAW CONVERSION: the conversion pass finds the effect lease unusable and skips it (x100t_fx word 37; X100T_M67_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "CLARITY": {
+   "limitations_m67": "not applied in RAW CONVERSION (the converted JPEG equals the plain conversion; cause not established; X100T_M67_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "LIGHT LEAKS (incl. EXPIRED)": {
+   "limitations_m67": "LIGHT LEAKS applied in RAW CONVERSION; EXPIRED's conversion was not written before the emulated stock auto power-off (X100T_M67_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "FILM BORDERS": {
+   "limitations_m67": "applied in RAW CONVERSION; equal to the shot of the film except the edge print, which carries the file's frame number (X100T_M67_RAW_CONVERSION_EFFECTS.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m67": "investigated: stock crops the encode through the request window (+0xa0/+0xa4) from a 4896 x 3264 packet; the brief's upstream-reported addresses exist with the shapes described but their semantics are unverified; allocations, EXIF, preview, playback and conversion of an off-table size are not established, so 65:24 is not implemented (X100T_M67_SHAPE_ASPECT.md)"
+  }
+ }
+}

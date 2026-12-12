@@ -1,7 +1,7 @@
 {
  "schema": "x100t-feature-inventory-1",
- "milestone": "M57",
- "base": "reports/m56-prov/feature_inventory.generated.json",
+ "milestone": "M78",
+ "base": "reports/m77-prov/feature_inventory.generated.json",
  "units": {
   "note": "Three different counts describe different units and are not interchangeable.",
   "documented_features": "56 features in the FujiMod 0.2.0 manual inventory (M39/M40), plus the FujiMod 0.2.2 additions listed in 'added' here",
@@ -9,15 +9,26 @@
   "tracker": "the M37 tracker's entries (4 EMULATOR_ONLY, 52 NOT_IMPLEMENTED at M37) predate this inventory and are superseded by it"
  },
  "counts": {
-  "NOT IMPLEMENTED": 29,
+  "NOT IMPLEMENTED": 23,
   "BLOCKED": 15,
   "HOST ONLY": 3,
-  "EMULATOR PARTIAL": 7,
-  "EMULATOR VERIFIED": 11,
+  "EMULATOR PARTIAL": 8,
+  "EMULATOR VERIFIED": 16,
   "HARDWARE VERIFIED": 0,
   "HARDWARE LIMITATION": 0
  },
  "total": 65,
+ "changes": [],
+ "updated": [
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)",
+  "CHECK FOR UPDATES (Wi-Fi)",
+  "FILM SIMULATION (refined and added films)",
+  "GRAIN EFFECT",
+  "GRAIN TEXTURE",
+  "NOISE REDUCTION modes",
+  "RAW CONVERSION additions",
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7"
+ ],
  "features": [
   {
    "name": "FILM SIMULATION (refined and added films)",
@@ -30,7 +41,7 @@
    "permission": "ours",
    "image_output": "M45: camera-side reference scene (test_chart.film_scene) with PROVIA, Velvia, ASTIA, ETERNA, CLASSIC Neg., ACROS and card film 200, each confirmed at the shot; differences against PROVIA in reports/m45-prov/results.json",
    "persistence": "stored film value; C1-C7",
-   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated; M52: ETERNA, Bleach Bypass, Nostalgic Neg. and REALA ACE carried from X100VI relative to PROVIA (film_transfer.py), removing X100VI's toe and sensor correction; the method reproduces X100T's own five shared stock films (model mean dE76 2.3 vs 7.6 direct; emulator Velvia 3.4 vs 7.8, Classic Chrome 3.1 vs 9.0); still original approximations, no X100T or X100VI photograph compared; stock films pixel-identical (X100T_M52_FILM_SIMULATION_ACCURACY.md)"
+   "limitations": "the emulated still model uses borrowed X-E2 sensor data, so comparisons show films differing, not X100T or X100VI color accuracy; a private upstream change's calibrated route not integrated; M52: ETERNA, Bleach Bypass, Nostalgic Neg. and REALA ACE carried from X100VI relative to PROVIA (film_transfer.py), removing X100VI's toe and sensor correction; the method reproduces X100T's own five shared stock films (model mean dE76 2.3 vs 7.6 direct; emulator Velvia 3.4 vs 7.8, Classic Chrome 3.1 vs 9.0); still original approximations, no X100T or X100VI photograph compared; stock films pixel-identical (X100T_M52_FILM_SIMULATION_ACCURACY.md) M70: revalidated on two held-out sensor-side scenes (m70-tone, m70-nature), 12 films: every film field read back correct; plan-loaded PROVIA pixel-identical to stock; REALA ACE tone wedge equal to PROVIA's; ACROS zero chroma; no reference photograph, so no table changed (X100T_M70_FILM_ACCURACY.md) M78: a private upstream change (itsties, draft) proposes X100T rows for ETERNA, BLEACH BYPASS, NOSTALGIC NEG. and REALA ACE by the same relative-to-PROVIA method family; compared only: segments equal, matrices differ by up to 130/1024, tone points by up to 991/16383; neither has a camera reference, nothing changed (X100T_M78_FILM_CALIBRATION.md)"
   },
   {
    "name": "Hide Films",
@@ -48,11 +59,11 @@
    "name": "FILM SIMULATION BKT",
    "category": "Film simulations",
    "source": "https://fujimod.com/docs/manual/film-simulation/",
-   "status": "EMULATOR PARTIAL",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED: stock bracket exists (X100T_BRACKET_REPORT); three chosen films not wired",
    "physical": "not verified",
    "implementation": "stock, with our three per-mode slots extended (film_menu.py)",
-   "limitations": "bracket capture needs the declared face-result model (X100T_BRACKET_REPORT.md)"
+   "limitations": "bracket capture needs the declared face-result model (X100T_BRACKET_REPORT.md) M74: native FILM SIMULATION BKT verified on experimental build 4 for all 20 plan-f picker films, each frame pixel-identical to the single shot of its film, with half-step tone and Color Chrome, and across a power cycle; it completes only with the emulator's declared empty face results, whose latency is an X-E2S measurement (X100T unmeasured); card films not offered; physical behavior not verified (X100T_M74_FILM_BRACKETING.md)"
   },
   {
    "name": "FILM ICONS",
@@ -68,9 +79,18 @@
    "name": "COLOR NEGATIVE / NEGATIVE",
    "category": "Film simulations",
    "source": "https://fujimod.com/docs/manual/film-effects/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M58: native SHOOTING MENU 6 > CREATIVE EFFECTS > NEGATIVE (OFF/ON, default OFF), its own control after FILM BORDERS (not a border style), value 17 (setting 0x3fd) in settings format 3, FujiMod recipe key negative (off/on), C1-C7, FILM EFFECTS RESET, cold boot (X100T_M58_NEGATIVE.md). Original approximation of FujiMod's documented behavior: an unconverted C-41 negative on an orange base (236, 170, 118), low contrast (GAMMA 0.60 over 2.2 decades), recoverable by standard inversion with the film's own levels; not FujiMod's algorithm or parameters. Frames on the negative: 35MM NEGATIVE rebate is the clear base, perforations near white (252, 250, 246); DATE STAMP drawn after it. OFF is byte-identical to M57. RAF unchanged; the RAF's embedded preview shows the negative. About 1.1 G emulated board instructions per L 3:2 shot. Not checked against Negative Lab Pro itself. Hardware not verified M68: applied once in RAW CONVERSION: the conversion equals the shot to max |d| 2 (X100T_M68_RAW_CONVERSION_EFFECTS.md)",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: every NEGATIVE check in reports/m58-prov/check.json passed on the final M58 build; host tests test_m58_negative.py",
+    "completeness": "the one FujiMod row and both choices; recipe key; all nine sizes, all five border styles, RAW+JPEG at L 3:2 and S 1:1, color and monochrome films, every effect together",
+    "algorithm_equivalence": "not claimed: FujiMod's model and parameter table were not used; the X100T model is original",
+    "accuracy": "standard inversion with the film's levels returns the positive within (1.92, 2.59, 3.65) codes mean per channel on the emulator chart; model round trip within 5.6 codes (host)",
+    "provenance": "original code (src/x100t_dev/negative_model.py, mod/x100t_negative.c); definition from fujimod.com/docs/manual/film-effects/ and FujiMod's film-borders README, read only",
+    "physical": "not verified; no camera execution"
+   }
   },
   {
    "name": "Card films (films on SD card)",
@@ -82,7 +102,8 @@
    "implementation": "ours",
    "permission": "ours",
    "image_output": "card film 200 decodes identical to ETERNA, 203 to CLASSIC Neg.; a missing card film falls back to PROVIA",
-   "limitations": "M50: base-only card films (200 classic-chrome, 201 pro-neg-hi, 203 eterna, 204 classic-neg) are pixel-identical to their base on the camera-side scene; M49's 'renders as PROVIA' was the bounded chart, written after film processing; M52: bases eterna and classic-neg still equal their films after the change; malformed and unknown-base files refused in every picker"
+   "limitations": "M50: base-only card films (200 classic-chrome, 201 pro-neg-hi, 203 eterna, 204 classic-neg) are pixel-identical to their base on the camera-side scene; M49's 'renders as PROVIA' was the bounded chart, written after film processing; M52: bases eterna and classic-neg still equal their films after the change; malformed and unknown-base files refused in every picker M66: card films are offered in PLAYBACK > RAW CONVERSION > FILM SIMULATION after the twenty built-in films (rows published at each card load) and AS SHOT develops a card film shot through its slot (FilmMode 0xf10a + slot) while the slot holds a valid film; 7 of 7 experimental checks pixel-identical to the camera's shots (X100T_M66_CARD_FILM_RAW_CONVERSION.md). Before M66 a card film's seventh picker label was silently left unwritten (six written); all seven are now written. AS SHOT follows the slot, so a slot changed after the shot develops the new film M67: the RAF records the card slot (FilmMode 0xf10a + slot), not the film: a replaced slot develops the new film under the same record; an emptied or unreadable slot develops stock PROVIA, shown only when FILM SIMULATION is opened (silent on RAW CONVERSION's list; open). Explicit card picks and duplicate names behave correctly (X100T_M67_CARD_FILM_IDENTITY.md) M68: the fallback is located: stock's FilmMode map default (0x1d0273c) stores -1 for an unanswered card FilmMode, so an unavailable slot develops PROVIA with JPEG FilmMode 0 (correctly labeled); no visible refusal was installed, none being established safe (X100T_M68_CARD_FILM_FALLBACK.md)",
+   "evidence": "approved emulator (shooting, M40-M65); experimental emulator (RAW CONVERSION, M66)"
   },
   {
    "name": "FILM EDITOR",
@@ -114,7 +135,7 @@
    "image_output": "camera JPEG changes: luma SD 1.18 WEAK / 3.37 STRONG on the M44 chart; by tone 4.2 shadow, 3.9 mid, 2.5 highlight; chroma unchanged",
    "persistence": "power-off and C1-C7 recall (M43); M45: with no fixed seed the pass seeds from stock's clock (0xd6ce34), so the first shot after each power-on differs on a camera; fixed-seed validation unchanged",
    "recipe": "grain_roughness, grain_size",
-   "limitations": "TEXTURE not implemented; not Fujifilm's algorithm; hardware not verified. The M44 menu defects are resolved in M46"
+   "limitations": "TEXTURE not implemented; not Fujifilm's algorithm; hardware not verified. The M44 menu defects are resolved in M46 M66: RAW CONVERSION now applies the live grain once per conversion (L 3:2 only; experimental emulator, X100T_M66_RAW_CONVERSION_EFFECTS.md) M78: within FILM SIMULATION BKT every frame takes the live strength and size; upstream's AUTO and ACROS term (each frame's own film's grain) are not implemented; upstream lib/grain (two textures, new engine) not integrated because it would change every grain photograph (X100T_M78_GRAIN_BRACKETING.md, X100T_M78_GRAIN_TEXTURE.md)"
   },
   {
    "name": "CLARITY",
@@ -128,7 +149,7 @@
    "implementation": "original approximation written for this project (mod/x100t_clarity.c): 16 px cell means minus a ~64 px smoothed mean, added with a midtone weight; luma only. M48: the same arithmetic restructured (per-cell register sums, linear interpolation steps, zero spans skipped), bit-identical to M47 (X100T_M48_PERFORMANCE.md)",
    "image_output": "M47 chart: 0 bit-identical to OFF; the 64 px grating x1.315 at +5 and x0.693 at -5 while 2-32 px detail is unchanged; chroma unchanged; protected highlights and shadows (reports/m47-prov/clarity.json); all nine IMAGE SIZEs; RAW CFA data unchanged. M48: every chart JPEG and RAW+JPEG RAF byte-identical to M47; host comparison of every amount on full planes bit-identical (reports/m48-prov/compare-clarity.json)",
    "persistence": "settings file (new key 7; earlier files read 0); C1-C7; cold boot; recipe integer clarity -5..+5 (M47)",
-   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 0.54 billion board instructions per shot on the chart (M47: 1.04 billion), 0.59 billion on the camera-side scene; 377,088 bytes from the halation lease (peak unchanged); hardware not verified"
+   "limitations": "not FujiMod's or Fujifilm's algorithm; emulated cost about 0.54 billion board instructions per shot on the chart (M47: 1.04 billion), 0.59 billion on the camera-side scene; 377,088 bytes from the halation lease (peak unchanged); hardware not verified M67: not applied in RAW CONVERSION (the converted JPEG equals the plain conversion; cause not established; X100T_M67_RAW_CONVERSION_EFFECTS.md) M68: blocked in RAW CONVERSION for the same reason as HALATION (shared lease; X100T_M68_CONVERSION_MEMORY.md); applied at capture"
   },
   {
    "name": "COLOR CHROME / FX BLUE",
@@ -144,15 +165,16 @@
    "image_output": "X100T_M44_NATIVE_EFFECTS.md: saturated colors darken with saturation, hue and chroma held, neutrals unchanged; M46: values set through the FILM EFFECTS pages give a JPEG pixel-identical to M44's persist-a (reports/m46-prov/results.json)",
    "persistence": "settings file: set through the pages, restored after a cold boot with a pixel-identical shot (M46); C1-C7 recall verified in M43-M44, not re-run in M46",
    "recipe": "color_chrome_effect, color_chrome_fx_blue",
-   "limitations": "law fitted to the X100VI; hardware not verified"
+   "limitations": "law fitted to the X100VI; hardware not verified M68: demonstrated in RAW CONVERSION on a spatial scene RAF: COLOR CHROME deepens saturated colors (red L* -9.8 STRONG), FX BLUE only blue-side hues; neutrals unchanged (X100T_M68_RAW_CONVERSION_EFFECTS.md)"
   },
   {
    "name": "MONOCHROMATIC COLOR (WARM-COOL, MAGENTA-GREEN -9..+9)",
    "category": "JPEG effects",
    "source": "https://fujimod.com/docs/manual/color/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED (stock X100T has no such row)",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M64: native SHOOTING MENU 6 > CREATIVE EFFECTS > MONOCHROMATIC COLOR page (WARM-COOL, MAGENTA-GREEN, -9..+9 each, default 0), values 18 and 19 (settings 0x3fe, 0x3ff) in settings format 3, recipe key monochromatic_color (\"WC +2 MG -1\"), C1-C7, FILM EFFECTS RESET, cold boot. Toning is Taylor Chapman's tone_fx MONOCHROMATIC COLOR stage adapted locally (word-exact against upstream on the host for all 361 settings); applied to MONOCHROME, its filters and the ACROS films only, chroma only (decoded Y identical), RAF unchanged; 95 of 95 emulator checks (X100T_M64_MONOCHROMATIC_COLOR.md). M65: the row is dimmed and skipped by stock's own row state for every color film and SEPIA, available for MONOCHROME, its filters and the four ACROS films; stored values are kept (33 of 33 approved-emulator checks, X100T_M65_MONOCHROMATIC_AVAILABILITY.md). Not camera verified. M68: applied in RAW CONVERSION on ACROS: equal to the shot to max |d| 6 on 0.02 % of pixels; on the scene RAF, neutrals toned to C* 4-7 (X100T_M68_RAW_CONVERSION_EFFECTS.md)"
   },
   {
    "name": "HALATION (STRENGTH, COLOR)",
@@ -168,7 +190,7 @@
    "image_output": "M47 chart: REALISTIC and OFF pixel-identical to M45; glow radius (<5 luma, dark ground) 245/333/426 px for REALISTIC/MEDIUM/LARGE; ULTRA +25% ring luma over STRONG with no new clipping (reports/m47-prov/halation.json); LARGE at all nine IMAGE SIZEs; RAW CFA data unchanged",
    "persistence": "settings file (new key 6; earlier files read REALISTIC); C1-C7 recall; cold boot; recipes halation_size and Ultra (M47)",
    "recipe": "halation_strength, halation_color",
-   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified; M51: the mod image (code, constants and zero-initialized tables) is 299,428 of 327,680 bytes (headroom 28,252), checked at build and install by memory_layout.py; upstream's 0x2488000 spill range UNKNOWN for hardware, emulator experiment only"
+   "limitations": "ULTRA and SIZE are original extensions, not FujiMod's or Fujifilm's algorithm; large white areas flood adjacent dark regions by engine design; memory: a 503,168-byte lease from stock's resource group 0x22 (unchanged by SIZE), tables in the unverified candidate region; hardware not verified; M51: the mod image (code, constants and zero-initialized tables) is 299,428 of 327,680 bytes (headroom 28,252), checked at build and install by memory_layout.py; upstream's 0x2488000 spill range UNKNOWN for hardware, emulator experiment only M67: not applied in RAW CONVERSION: the conversion pass finds the effect lease unusable and skips it (x100t_fx word 37; X100T_M67_RAW_CONVERSION_EFFECTS.md) M68: blocked in RAW CONVERSION: the record group there has one slot, reserved and holding the conversion's output; no verified scratch exists and none is taken (X100T_M68_CONVERSION_MEMORY.md)"
   },
   {
    "name": "LIGHT LEAKS (incl. EXPIRED)",
@@ -177,7 +199,7 @@
    "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
    "physical": "not verified",
-   "limitations": "M55: native FILM EFFECTS > LIGHT LEAKS page (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON; defaults OFF, WARM, OFF), persisted values 8-10 (settings 0x3f8-0x3fa), FujiMod recipe keys light_leaks, light_leaks_color, light_leaks_expired, C1-C7, FILM EFFECTS RESET, restart; emulator-verified (X100T_M55_NATIVE_LIGHT_LEAKS.md). Algorithm: original approximation of FujiMod's documented behavior, not an exact match; monochrome leaks are brightness-only by our choice; hardware not verified"
+   "limitations": "M55: native FILM EFFECTS > LIGHT LEAKS page (LEAKS OFF/SUBTLE/STRONG, COLOR WARM/RED/RAINBOW, EXPIRED OFF/ON; defaults OFF, WARM, OFF), persisted values 8-10 (settings 0x3f8-0x3fa), FujiMod recipe keys light_leaks, light_leaks_color, light_leaks_expired, C1-C7, FILM EFFECTS RESET, restart; emulator-verified (X100T_M55_NATIVE_LIGHT_LEAKS.md). Algorithm: original approximation of FujiMod's documented behavior, not an exact match; monochrome leaks are brightness-only by our choice; hardware not verified M67: LIGHT LEAKS applied in RAW CONVERSION; EXPIRED's conversion was not written before the emulated stock auto power-off (X100T_M67_RAW_CONVERSION_EFFECTS.md) M68: EXPIRED applied in RAW CONVERSION (written with the corrected harness; X100T_M68_RAW_CONVERSION_EFFECTS.md)"
   },
   {
    "name": "FILM BORDERS",
@@ -186,7 +208,7 @@
    "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
    "physical": "not verified",
-   "limitations": "M56: native SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS OFF/ON, STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; defaults OFF, 35MM NEGATIVE), values 11-12 (settings 0x3fb-0x3fc), FujiMod recipe keys film_borders and film_borders_style, C1-C7, FILM EFFECTS RESET, restart; drawn in place in the saved window at every size (X100T_M56_FILM_BORDERS.md). Original implementation of FujiMod's documented proportions and wording, not an exact match: own 5x7 font, square-dot edge print (no anti-aliased glyphs), frame number not saved across power-off, holes near black; NEGATIVE (C-41 inversion) not implemented; hardware not verified. M57 review: NEGATIVE belongs to this entry (FujiMod lists it on the FILM BORDERS page) but has its own recipe key (negative: off, on); the entry stays EMULATOR VERIFIED for the frames, with completeness recorded as incomplete. NEGATIVE's requirements are in X100T_M57_HANDOFF.md; it was not implemented in M57",
+   "limitations": "M56: native SHOOTING MENU 6 > CREATIVE EFFECTS > FILM BORDERS (BORDERS OFF/ON, STYLE 35MM NEGATIVE, 35MM SLIDE, INSTANT, THIN BLACK, 35-TO-120; defaults OFF, 35MM NEGATIVE), values 11-12 (settings 0x3fb-0x3fc), FujiMod recipe keys film_borders and film_borders_style, C1-C7, FILM EFFECTS RESET, restart; drawn in place in the saved window at every size (X100T_M56_FILM_BORDERS.md). Original implementation of FujiMod's documented proportions and wording, not an exact match: own 5x7 font, square-dot edge print (no anti-aliased glyphs), frame number not saved across power-off, holes near black; NEGATIVE (C-41 inversion) not implemented; hardware not verified. M57 review: NEGATIVE belongs to this entry (FujiMod lists it on the FILM BORDERS page) but has its own recipe key (negative: off, on); the entry stays EMULATOR VERIFIED for the frames, with completeness recorded as incomplete. NEGATIVE's requirements are in X100T_M57_HANDOFF.md; it was not implemented in M57 M67: applied in RAW CONVERSION; equal to the shot of the film except the edge print, which carries the file's frame number (X100T_M67_RAW_CONVERSION_EFFECTS.md)",
    "records": {
     "implementation": "EMULATOR VERIFIED for the five frame styles (M56); unchanged in M57 except the shared clear-area helper",
     "completeness": "incomplete: the NEGATIVE row (C-41 inversion, recipe key negative) is not implemented",
@@ -219,16 +241,17 @@
    "source": "https://fujimod.com/docs/manual/tone/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "EMULATOR (stock range): stock highlight/shadow tone recalled by recipes; extended half-steps NOT IMPLEMENTED (tracker F20, F21)",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M70: stock HIGHLIGHT and SHADOW TONE characterized on sensor-side scenes at every value (1/125 and 1/500, deterministic: repeat byte-identical); their first processing representation is the still gain table FFF44108-FFF44130 (SHADOW: FFF44108-11C; HIGHLIGHT: FFF44120-130 and the high half of FFF44108), all ten values recorded; no FujiMod TONE CURVE control implemented (X100T_M70_EXTENDED_TONE.md) M71: stock path traced end to end: settings select a grid key at shot time; HL +2 changes only FFF44108/120-130 of 1,008 still-engine addresses written (X100T_M71_REGISTER_WRITERS.md) M72: stock integers re-checked under the M72 mod: stage-A and stage-G photographs at -2, -1, 0, +1, +2 decode identically (max difference 0); the maker note records HIGHLIGHT/SHADOW as -16 per +1 level (X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md)"
   },
   {
    "name": "Extended tone and color steps (half-steps; COLOR beyond ±2)",
    "category": "Image quality",
    "source": "https://fujimod.com/docs/manual/tone/",
-   "status": "NOT IMPLEMENTED",
-   "m40_state": "NOT IMPLEMENTED",
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "M72: HIGHLIGHT and SHADOW TONE half steps (-1.5, -0.5, +0.5, +1.5) native in the emulator mod; COLOR beyond ±2 NOT IMPLEMENTED",
    "physical": "not verified",
-   "limitations": "M48: not implemented. Half steps through stock's tone registers were shown only at H+0.5 on PROVIA and the words depend on film and the other tone control; there is no stock or other established reference beyond ±2, so no extension was implemented (X100T_M48_EXTENDED_SETTINGS.md)"
+   "limitations": "M48: not implemented. Half steps through stock's tone registers were shown only at H+0.5 on PROVIA and the words depend on film and the other tone control; there is no stock or other established reference beyond ±2, so no extension was implemented (X100T_M48_EXTENDED_SETTINGS.md) M66: still not implemented. Static trace: the setting apply dispatcher 0x107df0c case 0x50 (0x107e100) caches HIGHLIGHT 0x1a6 at 0x152f3f4 and SHADOW 0x1a7 at 0x152f420 as indexes; their consumer and curve tables are not traced, so no half-step contract exists (X100T_M66_EXTENDED_TONE.md) M68: stock's tone enums hold 5 values; values outside them would enter at the setters' conversion (0x8a1600), whose output was not traced (X100T_M68_EXTENDED_TONE_NR.md) M70: the setters only store the enum; stock programs gain-table control values per level, unevenly spaced (e.g. FFF44124 steps 0x2c, 0x3e, 0x54, 0x6a); FujiMod's definition of the -1.5/-0.5/+0.5/+1.5 values is not documented in any source read, so no half step is implemented and none is invented (X100T_M70_EXTENDED_TONE.md) M71: the tone grid and its reader are decoded (0x93b4cc, 0xb6289c: 236 keyed entries of 22 u16 gains; keys HL*20+SH*4+variant) and stock's own per-field blend 0x109bf18 is located; an original half-step contract (that blend at t=64 between adjacent integer levels) passes range, betweenness, monotonicity and endpoint checks on the decoded fields; no native control was built, so no pixel was rendered with it (X100T_M71_EXTENDED_TONE.md) M72: half-step HIGHLIGHT / SHADOW TONE built: stock pickers (SHOOTING MENU 2, EDIT/SAVE CUSTOM SETTING) list the four half values, Q displays them, capture mixes adjacent grid entries with stock's blend rule at t=64 (bilinear for both) via the 8 lookup call sites, at every tone-indexed grid key (0-224: three ranges, so Velvia's second key block and the 200-224 lookups are covered; plan-b missed Velvia, fixed in plan-c/d); integer levels pixel-identical to stock; every validly navigated stage-G gain table equals the independent definition (PROVIA, CLASSIC CHROME, ACROS, Velvia); every half value lies between its neighbors on the step wedge (0 of 168 outside); RAW samples unchanged; RAW CONVERSION develops at the RAF's integer (half step suspended); recipes accept x.5 values, settings format unchanged. The half-step mathematics are an original definition, not FujiMod's; COLOR beyond ±2 not built; Q selection by dial not executed; maker note records the anchor (X100T_M72_HALF_STEP_TONE.md, X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md, X100T_M72_TONE_MENU_INTEGRATION.md) M73: half-step tone qualified on plan-d at DR AUTO / 200% / 400% (variants 1-3 = development DR, maker tag 0x1403), ISO 400-3200 and all 20 built-in films (63 film runs; ASTIA and PRO Neg. use keys 100-199), every gain table equal to the definition; key layout decoded from the firmware's own tables (keys 200-224 program live view at S-press); Q selection by the command dial verified (11 runs, display = capture); recipes and stale-half clearing re-verified; RAW CFA identical across half steps on plan-d; CL burst frames all carry the half step; card films, variant 0 and physical behavior not verified; COLOR beyond ±2 still not built (X100T_M73_TONE_QUALIFICATION.md, X100T_M73_TONE_TABLE_VARIANTS.md, X100T_M73_Q_FN_INTEGRATION.md) M74: half steps survive stock power-off and a cold power-on with the anchor rule (a native change after the restore wins); C2 saves and recalls +1.5 across a cycle; COLOR beyond ±2 still not built; RAW CONVERSION fractional selection not implemented (X100T_M74_TONE_PERSISTENCE.md, X100T_M74_TONE_RAW_CONVERSION.md)"
   },
   {
    "name": "D RANGE PRIORITY",
@@ -245,15 +268,24 @@
    "status": "BLOCKED",
    "m40_state": "NOT IMPLEMENTED (stock NR only)",
    "physical": "not verified",
-   "limitations": "M48: blocked on evidence. The emulator does not model noise-reduction pixel processing: stock NR -2, 0 and +2 JPEGs are pixel-identical under emulation (X100T_TONE_AND_NR.md), so no extended or OFF mode can be validated; stock -2 already sets the identified strength field to 0 (X100T_M48_EXTENDED_SETTINGS.md)"
+   "limitations": "M48: blocked on evidence. The emulator does not model noise-reduction pixel processing: stock NR -2, 0 and +2 JPEGs are pixel-identical under emulation (X100T_TONE_AND_NR.md), so no extended or OFF mode can be validated; stock -2 already sets the identified strength field to 0 (X100T_M48_EXTENDED_SETTINGS.md) M66: still blocked. NR setting 0x16e is cached at 0x152f424 by 0x107df0c case 0x50; the NR stage parameters are not traced and the emulator still does not model NR pixel processing; a private upstream change not available locally, permission unknown; SMOOTH SKIN not documented, not implemented (X100T_M66_NOISE_REDUCTION.md) M68: stock NR (field +0x48c) set through stock's menu; during a whole shot no code reads it or HIGHLIGHT TONE, so imaging consumes the setters' converted values (X100T_M68_EXTENDED_TONE_NR.md) M70: X100T still engine carries the documented FujiMod NR-mode register contract at the same addresses (luma texture FFF44010-28, demosaic FFF44228, wide chroma FFF4462C/34/38, modes FFF44500); stock NR scales FFF44010 (-2 = 0, +2 = 253/150 = 1.69x) and +2 clears FFF44300 bit 16; the emulator does not model spatial filtering (NR -2..+2 JPEG pixels bit-identical, ISO 200 and 3200), the words are assembled at shot time and their writer is not located, so no mode is implemented (X100T_M70_NOISE_REDUCTION.md) M71: X100T writer located (group 0x93df08, table 0xb5f614, shadow 0x15328f0, copied by 0x97dff4 at shot time); the emulator retains the spatial-filter words and does not apply them, so no mode can be pixel-validated (X100T_M71_NOISE_REDUCTION.md) M72: the three prepared M71 bus watches ran: at the shot NR 0 -> +2 changes exactly FFF44010, FFF44014 and bit 16 of FFF44300; an NR setting change writes nothing until the shot; no named mode exposed (X100T_M72_NOISE_REDUCTION.md) M73: stock NR -2..+2 traced at ISO 200 / 800 / 3200 (strength halfwords FFF44010/14, dither bit FFF44300.16; Levels 1-3 for stock); the X70 named-mode stage words are all programmed on the X100T and its ISO 3200 second color pass matches the X70 note; no named mode implemented or exposed; Level 4 blocked: the experimental still model retains but does not apply spatial-filter words 0x04-0x34 (X100T_M73_NOISE_REDUCTION.md) M78: a private upstream change (tho160, draft) records the X100T NR menu nodes (0xaad404 REC/31, 0xa8e5e0 QUICK/31, setting 366, 5 rows) by static analysis; not integrated: a level below -2 cannot be checked while B-02 holds (X100T_M78_NOISE_REDUCTION.md)"
   },
   {
    "name": "ULTRAFINE+RAW / JPEG quality",
    "category": "Image quality",
    "source": "https://fujimod.com/docs/manual/image-size-and-image-quality/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR VERIFIED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M58: stock IMAGE QUALITY (SHOOTING MENU 1) gains ULTRAFINE and ULTRAFINE+RAW after RAW; FINE, NORMAL, FINE+RAW, NORMAL+RAW and RAW stay stock (X100T_M58_JPEG_QUALITY.md). The main JPEG's quantizers are all 1 when stock FINE's first encode is prepared (scale 31); if that encode does not fit FINE's destination (11,985,408 bytes), stock's retry ladder continues with stock tables, so the output never exceeds stock FINE's bound. Global setting (format 3 header word); no recipe, set or C1-C7 carries it. Not lossless (4:2:2, 8-bit). About +15 % bytes over FINE on smooth and detailed scenes; identical to FINE on high-entropy scenes. EXIF and MakerNote record FINE; the SHOOTING row shows the label as text; Q and Fn IMAGE QUALITY are not extended. RAW and the RAF preview unchanged. Hardware not verified, including the encoder's behavior with all-ones tables",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: every ULTRAFINE check in reports/m58-prov/check.json passed on the final M58 build; host tests test_m58_quality.py",
+    "completeness": "both FujiMod choices, chosen in the native picker; persistence across power-off",
+    "algorithm_equivalence": "not claimed: FujiMod's ULTRAFINE tables were not read; all-ones quantizers are the X100T definition",
+    "accuracy": "measured sizes, tables and image differences in reports/m58-prov/quality.json",
+    "provenance": "original code (mod/x100t_still_effects.c, mod/x100t_fx_settings.c, src/x100t_dev/fx_menu.py); stock encoder and picker paths established by emulator traces m58-j-*, m58-q-trace, m58-q-clamp-trace*",
+    "physical": "not verified; no camera execution"
+   }
   },
   {
    "name": "PIXEL MAPPING (FUJIMOD/HOTPIX.TXT)",
@@ -267,9 +299,11 @@
    "name": "RAW CONVERSION additions",
    "category": "Image quality",
    "source": "https://fujimod.com/docs/manual/raw-conversion/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR PARTIAL",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M65: PLAYBACK > RAW CONVERSION > FILM SIMULATION lists the nine added films (ETERNA, CLASSIC NEG., ETERNA BLEACH BYPASS, NOSTALGIC NEG., REALA ACE, ACROS, ACROS+Ye, ACROS+R, ACROS+G) after stock's eleven, with their picker icons and labels; MENU/OK commits 0x100 | film to the conversion block, development processes that film through the film adapter, and AS SHOT develops a shot's added film from its MakerNote FilmMode. 21 of 21 experimental checks: every conversion pixel-identical to the camera's own shot with that film, FilmMode as the shot's, RAF unchanged, shooting film unchanged, Cancel and BACK, power cycle (X100T_M65_RAW_CONVERSION.md). Hidden Neutral and card films are not offered; MONOCHROMATIC COLOR is not a conversion parameter. Not camera verified. M66: card films offered and AS SHOT resolved (7 of 7); WB SHIFT verified on PROVIA, the stock picker's second film, ETERNA and ACROS (MakerNote 0x100a = shift x 20, ACROS stays monochrome); the mod's live effects applied once per conversion on the developed film (4 of 4: grain, MONOCHROMATIC COLOR on ACROS, DATE STAMP not applied, all off), L 3:2 only; FujiMod's per-conversion effect rows not implemented; experimental emulator only (X100T_M66_CARD_FILM_RAW_CONVERSION.md, X100T_M66_RAW_CONVERSION_EFFECTS.md) M67: stock conversion always encodes 4896 x 3264 (L 3:2) whatever the shot's IMAGE SIZE (9 of 9 sizes, X100T_M67_RAW_CONVERSION_GEOMETRY.md), so the pass covers every conversion. Effects one by one: GRAIN, LIGHT LEAKS, FILM BORDERS applied; DATE STAMP not applied by design; HALATION not applied (lease unusable in the conversion pass); CLARITY not applied; COLOR CHROME and FX BLUE not demonstrated (neutral scene); EXPIRED, NEGATIVE, MONOCHROMATIC COLOR and combined not written before the emulated stock auto power-off (X100T_M67_RAW_CONVERSION_EFFECTS.md); experimental emulator only M68: M67's power-offs were a lost STORE key followed by stock AUTO POWER OFF, not unfinished conversions (X100T_M68_RAW_CONVERSION_COMPLETION.md). With the corrected harness all 36 runs wrote their converted JPEG (4896 x 3264, one pass, RAF CFA unchanged). Applied in a conversion: GRAIN, LIGHT LEAKS, EXPIRED, FILM BORDERS, NEGATIVE (once), MONOCHROMATIC COLOR, COLOR CHROME, FX BLUE (spatial scene RAF); DATE STAMP not applied by design; HALATION and CLARITY blocked: RAW CONVERSION's record group has one slot and it is reserved (X100T_M68_RAW_CONVERSION_EFFECTS.md, X100T_M68_CONVERSION_MEMORY.md); experimental emulator only M72: half steps are not offered in RAW CONVERSION (no field records a converted half value); development of a RAF runs at its recorded integer, with the live half step suspended: converted +1.5 and +1 RAFs are pixel-identical (X100T_M72_TONE_MENU_INTEGRATION.md) M73: half-step tone in RAW CONVERSION still develops the RAF's integer; explicit fractional selection during development (a conversion-only half value) investigated and feasible in outline, not implemented (X100T_M73_TONE_RAW_CONVERSION.md) M78: on an L 65:24 FINE+RAW frame stock greys RAW CONVERSION (and refuses RESIZE and CROP) although the RAF is stock geometry; 3:2 converts; cause not located, no fix (X100T_M78_PLAYBACK_GEOMETRY.md)",
+   "evidence": "experimental emulator (M65-M68), approved emulator (M64-M67)"
   },
   {
    "name": "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7",
@@ -279,9 +313,10 @@
    "m40_state": "EMULATOR: C1-C7 recipes from card files recalled (tracker F34); HOST: M39 library (255 recipes, 7 favorites) and M40 browser/editor (create, edit, duplicate, delete with confirmation, pin/unpin, missing card films, import/export incl. x100t-card-exchange-1)",
    "physical": "not verified",
    "implementation": "ours: C1-C7 native (emulator, SETTINGS.JSN assignments); M49 native library of the card's FUJIMOD/RECIPES files (mod/x100t_fx_recipes.c, x100t_fx_directory.c); 255-recipe library, editor and exchange on the host (recipe_library.py, recipe_browser.py, card_exchange.py)",
-   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified; M51: management code compiled for size (-Os), same files and behavior; M53: native DUPLICATE RECIPE (a byte-identical new RECnnnnn.JSN through the verified save route) and DELETE RECIPE (stock's path delete 0x99a4a8, verified gone; refused while a favorite names the recipe) on SHOOTING 6; native naming and editing still absent (X100T_M53_NATIVE_RECIPE_EDITOR.md, X100T_M53_RECIPE_NAMING.md)",
+   "limitations": "native: at most 32 recipes, the first by file name; saved recipes take default names RECnnnnn (no native text entry); favorites assign the recipe last applied; no native edit, duplicate, delete, rename, import or export (the card is the exchange with the host tools); host: 255 recipes; hardware not verified; M51: management code compiled for size (-Os), same files and behavior; M53: native DUPLICATE RECIPE (a byte-identical new RECnnnnn.JSN through the verified save route) and DELETE RECIPE (stock's path delete 0x99a4a8, verified gone; refused while a favorite names the recipe) on SHOOTING 6; native naming and editing still absent (X100T_M53_NATIVE_RECIPE_EDITOR.md, X100T_M53_RECIPE_NAMING.md) M64: UPDATE RECIPE (SHOOTING MENU 6, after DELETE RECIPE) rewrites a library recipe with the live settings, keeping its file name and display name, through a verified UPDATE.BAK backup and a verified replace; favorites follow; 14 of 14 emulator checks; the write-failure path is an emulator boundary (X100T_M64_RECIPE_UPDATE.md). M65: opt-in experimental fault injection at UPDATE's replace phase: one to eight data CRC failures of the replace write are retried by stock's SD driver and the update completes verified; a ninth reaches stock's error handling, which build 4 refuses, so the -47, -48 and -49 recovery paths remain NOT EXERCISED (11 of 11 checks, X100T_M65_RECIPE_RECOVERY.md). M66: SETTING CONTROL (CREATIVE EFFECTS > SETTING CONTROL): each of eight effect groups FROM CUSTOM SETTING or GLOBAL, stored in settings format 3's first reserved word; GLOBAL values survive C1-C7 recall and RECIPES apply and are not written by C1-C7 save or UPDATE RECIPE; 9 of 9 approved-emulator runs (X100T_M66_RECIPE_SETTING_CONTROL.md). UNSELECT and COMPARE WITH CURRENT not implemented (X100T_M66_RECIPE_MANAGEMENT.md) M67: UNSELECT RECIPE and COMPARE WITH CURRENT are implemented as native CREATIVE EFFECTS rows over a session-only active recipe (set by RECIPES apply; cleared by UNSELECT, deleting its file, a card load, a C1-C7 recall and cold boot); 12 of 12 approved-emulator runs (X100T_M67_ACTIVE_RECIPE.md, X100T_M67_RECIPE_COMPARISON.md). The active recipe is not persisted across power cycles M71: recipe naming still waits on a text-entry host; the M62 keyboard engine stores only into settings 0xb0/0xb1 and no direct reference to the field buffers 0xcbc608/0xcbc62e exists (X100T_M71_NATIVE_KEYBOARD.md) M72: highlight/shadow accept the half steps -1.5, -0.5, 0.5, 1.5 (other fractions refused, never rounded); SAVE / UPDATE RECIPE write them only while in effect; recipe record 52 bytes; C1-C7 carry the half values in format-3 sets (X100T_M72_TONE_RECIPE_COMPATIBILITY.md) M73: RECIPES now opens on the active recipe (FujiMod's documented 'Opening RECIPES selects the loaded recipe'; plan-f, x100t_fx_action_value through the setting-to-key translation; 6 emulator runs; failed attempt plan-e kept); read only, session only (X100T_M73_RECIPE_IMPROVEMENTS.md) M74: EDIT/SAVE CUSTOM SETTING and SELECT CUSTOM SETTING carry half-step tone (CUSTOM 2 photographed, CUSTOM 7 unsaved recalls 0); C1 and C3-C6 not photographed (X100T_M74_TONE_PERSISTENCE.md) M76: RENAME RECIPE (RECIPES page, plan-final): a native text-entry page (CHARACTER list A-Z 0-9 - . space, DELETE LAST/ALL, SET NAME, up to 24 characters) renames a library recipe through the M64 UPDATE transaction, changing only the name string's bytes (or inserting a name member), refreshing the list row and C1-C7 labels; names with characters outside the set are never opened (-63), empty (-61), edge spaces (-62) and no recipe (-60) are refused with the file unchanged; 7 walkthroughs on a card; naming at SAVE CURRENT SETTINGS not implemented (rename after saving); C1-C7 custom setting names deferred (settings format 3 has 52 spare bytes, B-17); recovery statuses -47, -48, -49 not exercised (X100T_M76_RECIPE_NAMING.md, X100T_M76_NATIVE_KEYBOARD.md) M77: NAME RECIPE (plan-name2): the RECIPES text-entry page now lists NEW RECIPE first; SET NAME there saves the live settings as the next RECnnnnn.JSN with the typed name through the M50 save route (never an existing file); a name equal to any library recipe's displayed name is refused (-64) at NAME and at rename, empty (-61), edge spaces (-62), characters outside the set (-63) and the 25th character are refused; cancel writes nothing; two named saves in one session get consecutive numbers (the M50 numbering fixed to count this session's saves); C1-C7 custom setting names still deferred (B-17); -47/-48/-49 not exercised (X100T_M77_RECIPE_INTEGRATION.md) M78: duplicate-name rule corrected (plan-m78): a recipe whose own name another file also holds (DUPLICATE copies the name; imported duplicates) may be set to its unchanged name, which M77 refused with -64; changed or new names equal to another recipe's are still refused; identity stays the file name (X100T_M78_RECIPE_STORAGE.md)",
    "x100t_menu": "SHOOTING MENU 6 > RECIPES (M49: apply); SAVE CURRENT SETTINGS (M50: a new RECnnnnn.JSN from the live settings); FAVORITE RECIPES (M50: C1-C7 assign, replace, remove)",
-   "image_output": "M49: recipe-applied charts pixel-identical to the same settings chosen by hand (stock, added and card film, every effect), RAW+JPEG JPEG and CFA identical; restart keeps them (reports/m49-prov/library.json)"
+   "image_output": "M49: recipe-applied charts pixel-identical to the same settings chosen by hand (stock, added and card film, every effect), RAW+JPEG JPEG and CFA identical; restart keeps them (reports/m49-prov/library.json)",
+   "evidence": "approved emulator (M49-M67), host"
   },
   {
    "name": "Recipe browsing: BY NAME, BY FILM SIMULATION, BY AUTHOR, ANY COLOR, ANY MONOCHROME, USES CUSTOM FILM, HIDDEN",
@@ -307,7 +342,8 @@
    "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED in camera; the host browser can create and edit recipes (not the same feature)",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M66: deferred: there is no current-recipe selection to update (RECIPES apply copies values once); not silently enabled (X100T_M66_RECIPE_MANAGEMENT.md) M67: still deferred: an active recipe now exists (session only), but automatic file replacement is not made safe by it; UPDATE RECIPE keeps its explicit confirmation and its statuses -47, -48, -49 remain not exercised (X100T_M67_ACTIVE_RECIPE.md) M77: SAVE CURRENT AS NEW with a name is provided by NAME RECIPE's NEW RECIPE row (X100T_M77_RECIPE_INTEGRATION.md); AUTO-UPDATE CURRENT and SAVE ALL remain deferred, so the entry's class is unchanged"
   },
   {
    "name": "Q menu recipe switching / command dial from BASE",
@@ -315,7 +351,8 @@
    "source": "https://fujimod.com/docs/manual/edit-save-custom-setting/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M73: the command dial is now driven in the experimental emulator (ROT, a genuine encoder input; B-11 was a harness gap); stock SELECT CUSTOM SETTING steps C1.. / wraps to C7 by dial; recipe switching by dial is still not implemented (X100T_M73_COMMAND_DIAL.md)"
   },
   {
    "name": "RECIPE IN EXIF",
@@ -347,9 +384,10 @@
    "name": "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)",
    "category": "Framing and aspect ratios",
    "source": "https://fujimod.com/docs/manual/shape-aspect/",
-   "status": "NOT IMPLEMENTED",
+   "status": "EMULATOR PARTIAL",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M67: investigated: stock crops the encode through the request window (+0xa0/+0xa4) from a 4896 x 3264 packet; the brief's upstream-reported addresses exist with the shapes described but their semantics are unverified; allocations, EXIF, preview, playback and conversion of an off-table size are not established, so 65:24 is not implemented (X100T_M67_SHAPE_ASPECT.md) M71: the X70 reference contract (encoder crop of the 3:2 buffer at the stock image-warp descriptor, Exif dimensions, quality profile, width alignment) is recorded; the X100T warp-descriptor site is not located; 65:24 (4896x1808) remains a candidate (X100T_M71_SHAPE_ASPECT.md) M75: IMAGE SIZE offers 65:24, 4:3 and 5:4 at L, M and S (nine added choices beside stock's nine) through the native picker on experimental build 4: each is an exactly centered crop of the stock 3:2 encode (4896x1808, 3456x1280, 2496x920; 4352/3072/2224 x 3264/2304/1664; 4080/2880/2080 x 3264/2304/1664), Exif equal to the encoded size for every image (the RAF preview defect of the interrupted build fixed and kept as a reproducer), footer dimensions native, RAW never cropped, the ratio persists across a power cycle; not implemented: 17:6 and other ratios, custom ratios, hide; the remaining-frames figure stays the size's 3:2 figure; Q cycles the nine stock choices only and shows L 3:2 while an added ratio is active; no live-view framing boundary (B-15); physical behavior not verified (X100T_M75_ASPECT_RATIOS.md, X100T_M75_PREVIEW_METADATA_CORRECTION.md) M76: IMAGE SIZE adds 17:6, 2.35:1 and 7:6 at L, M and S (27 choices): exactly centered crops (4896x1728, 4896x2080, 3808x3264; 3456x1216, 3456x1472, 2688x2304; 2496x880, 2496x1064, 1936x1664), Exif consistent, persistence and playback checked; Q now cycles all 27 choices and shows the active added ratio (the M75 Q discrepancy is corrected; 2.35:1 is labeled L2.35 in Q to fit); custom ratios and hide not implemented; remaining-frames figure stays the size's 3:2 figure (B-16); no live-view boundary (B-15); physical behavior not verified (X100T_M76_Q_ASPECT.md, X100T_M76_ADDITIONAL_ASPECTS.md) M78: playback after L 65:24 FINE+RAW: RAW CONVERSION greyed, RESIZE CANNOT EXECUTE, CROP returns to playback; nothing written; 3:2 RESIZE (S 2496x1664) and CROP (3456x2304) complete (X100T_M78_PLAYBACK_GEOMETRY.md)"
   },
   {
    "name": "SURROUND VIEW / DESQUEEZE / DESQUEEZE JPEG",
@@ -357,7 +395,8 @@
    "source": "https://fujimod.com/docs/manual/shape-aspect/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M75: investigated, not implemented: the X100T has matches for the live-view scale routines (0x96b078 from 0x1204fd8) but none for the overlay canvas-packet routine (B-15); DESQUEEZE JPEG would need a resampling pass (X100T_M75_SURROUND_VIEW_DESQUEEZE.md)"
   },
   {
    "name": "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)",
@@ -365,7 +404,8 @@
    "source": "https://fujimod.com/docs/manual/shape-aspect/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M64: stock FRAMING GUIDELINE (GRID 9, GRID 24, HD FRAMING) is selectable and stored natively in the experimental emulator; the live-view overlay was not observed; golden ratio, spiral and dynamic symmetry not implemented (X100T_M64_FRAMING.md). M65: the choice is the byte at set base 0xc97ae4 + 0x1710 x set + 0xcd (live 0xc97bb1), written by 0x8af8b8; its apply stores it and posts event 0x50; in live view no stock code reads it, only block copies (0x9c3034), so the overlay contract is not established and GOLDEN RATIO is not implemented (X100T_M65_FRAMING.md). M66: the 'event 0x50' is the setting apply dispatcher 0x107df0c (called as 0x107df0c(0x50, setting) from 0x1084c08 after 0x8a090c stores the value); its case 0x50 (0x107e100) caches imaging settings and returns for every other ID, FRAMING 0xe2 included. Of 195 `mov r0, #0xe2` sites only 0x1075b1c reaches the settings store (an unset sentinel in a batch) and no getter is called with 0xe2, so no consumer of the stored choice is known; GOLDEN RATIO not added (X100T_M66_HANDOFF.md, Track E) M75: no 65:24 / 4:3 / 5:4 boundary in live view: the X70 framing library's drawing routines have no X100T byte match (B-15); nothing drawn host-side (X100T_M75_FRAMING_GUIDELINES.md)"
   },
   {
    "name": "DIGITAL FOCAL LENGTH / RAW TELECONVERTER",
@@ -389,7 +429,8 @@
    "source": "https://fujimod.com/docs/manual/focus/",
    "status": "BLOCKED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M68: the focus ring's native input moves stock's MF distance (0.1 m to ~3 m) on the experimental emulator (X100T_M68_FOCUS_ND_VIEW_MODE.md); no snap or zone focus"
   },
   {
    "name": "Focus/Exposure Lock changes",
@@ -405,7 +446,8 @@
    "source": "https://fujimod.com/docs/manual/software-nd/",
    "status": "BLOCKED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M68: the X100T's own optical ND FILTER (SHOOTING MENU 2) is verified on the experimental emulator: field 0 -> 1, picture darker, EXIF unchanged (X100T_M68_FOCUS_ND_VIEW_MODE.md); no software ND"
   },
   {
    "name": "INTERVAL TIMER (∞)",
@@ -493,7 +535,8 @@
    "source": "https://fujimod.com/docs/manual/check-for-updates/",
    "status": "BLOCKED",
    "m40_state": "BLOCKED: Wi-Fi NOT-EXERCISED; no network or updater work allowed",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M69: MT5931 module initialization verified on the experimental emulator (stock firmware download of 136,640 bytes, 15 configuration commands, module ready) from both native wireless menus; no network service, no AUTO-UPDATE, no real network (X100T_M69_VIRTUAL_WIFI.md) M78: candidate build 7 (P14) attaches a synthetic phone through open_camera; stock still never hosts (0x16 mode 3, no 0x1c beacon), so no association; the browser-camera overlay is refused for X100T at fujimod 4ecd0dcc and 22341bb0 (X100T_M78_VIRTUAL_PHONE.md)"
   },
   {
    "name": "BACK UP INTERNAL DATA (BACKUP folder)",
@@ -501,7 +544,8 @@
    "source": "https://fujimod.com/docs/manual/about-this-version/",
    "status": "BLOCKED",
    "m40_state": "BLOCKED: camera data access",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M69: assessed: no backup or export path beyond the mod's own UPDATE RECIPE backup file; PC AUTO SAVE export blocked (no virtual destination PC, X100T_M69_PC_AUTO_SAVE.md); -47/-48/-49 NOT EXERCISED (X100T_M69_STORAGE_FEATURES.md)"
   },
   {
    "name": "BOOT SETUP / boot resilience (SD dual boot)",
@@ -533,7 +577,8 @@
    "source": "https://fujimod.com/docs/manual/sd-card-folders-and-names/",
    "status": "NOT IMPLEMENTED",
    "m40_state": "NOT IMPLEMENTED",
-   "physical": "not verified"
+   "physical": "not verified",
+   "limitations": "M69: date-folders contract not established for X100T 1.11: of the seven stock routines the X70 mod hooks, four are shape-paired only and unverified (dcfu_format_channel_bounds_text 0x11ef2fc, storage_file_complete_create_named 0x98f0c4, fs_catalog_rebuild 0x99790c, fs_catalog_choose_name_pair 0x993e50) and three are unmapped (system_build_capture_basename, file_open_output, storage_execute_file_open); no hook offset or instruction byte verified; not implemented, no control exposed (X100T_M69_STORAGE_FEATURES.md)"
   },
   {
    "name": "FUJIMOD SET-UP info (FIRMWARE, MODS, BUILT, COMMIT)",
@@ -549,7 +594,7 @@
    "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
    "physical": "not verified",
    "status": "BLOCKED",
-   "limitations": "the FujiMod manual (grain-effect-and-clarity page, read 2026-11-29) names TEXTURE but lists no options; Taylor's grain engine exposes only strength and size; no option names are invented"
+   "limitations": "the FujiMod manual (grain-effect-and-clarity page, read 2026-11-29) names TEXTURE but lists no options; Taylor's grain engine exposes only strength and size; no option names are invented M70: still no documented values or definition; not implemented (X100T_M70_GRAIN_TEXTURE.md) M78: upstream at `<private rev>` defines texture as an engine constant (FUJIMOD 3x3 / X100VI five-tap, feature key 311) and rejects a saved \"texture\" setting as unknown, so there is still no user option to expose (X100T_M78_GRAIN_TEXTURE.md)"
   },
   {
    "name": "HALATION SIZE (REALISTIC, MEDIUM, LARGE)",
@@ -612,8 +657,8 @@
    "category": "Image processing",
    "source": "FujiMod 0.2.2 (supplied review, 2026-11-24)",
    "physical": "not verified",
-   "status": "EMULATOR PARTIAL",
-   "limitations": "the pass skips burst frames by code (mod/x100t_still_effects.c, ui_input_settings +0x0c == 1); not exercised with a burst in M44"
+   "status": "EMULATOR VERIFIED",
+   "limitations": "the pass skips burst frames by code (mod/x100t_still_effects.c, ui_input_settings +0x0c == 1); not exercised with a burst in M44 M72: stock CL with a held press saves 70 JPEGs in experimental build 4 (stage A, no mod; about 2.8 frames/s by EXIF); the first divergence from a single shot is a live-view bank reprogramming before each still programming; the mod's burst skip is still not exercised (X100T_M72_MULTIFRAME_CAPTURE.md) M73: with the mod (plan-f) a held CL press gave 15 JPEGs, each pixel-identical to the single HL +1.5 shot: the half-step mixing runs on every frame (experimental build 4; approved emulator not rerun) (X100T_M73_MULTIFRAME_CAPTURE.md) M74: photographed: a held CL press with Color Chrome STRONG gives frames equal to the neutral single shot (passes skipped); FILM SIMULATION BKT frames carry the effect; tone holds in CL, CH and brackets; the skip is not shown to the user (X100T_M74_BURST_EFFECTS.md)"
   }
  ]
 }

@@ -1,0 +1,19 @@
+{
+ "features": {
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations_m71": "the tone grid and its reader are decoded (0x93b4cc, 0xb6289c: 236 keyed entries of 22 u16 gains; keys HL*20+SH*4+variant) and stock's own per-field blend 0x109bf18 is located; an original half-step contract (that blend at t=64 between adjacent integer levels) passes range, betweenness, monotonicity and endpoint checks on the decoded fields; no native control was built, so no pixel was rendered with it (X100T_M71_EXTENDED_TONE.md)"
+  },
+  "TONE CURVE (HIGHLIGHTS/SHADOWS -2..+2)": {
+   "limitations_m71": "stock path traced end to end: settings select a grid key at shot time; HL +2 changes only FFF44108/120-130 of 1,008 still-engine addresses written (X100T_M71_REGISTER_WRITERS.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m71": "X100T writer located (group 0x93df08, table 0xb5f614, shadow 0x15328f0, copied by 0x97dff4 at shot time); the emulator retains the spatial-filter words and does not apply them, so no mode can be pixel-validated (X100T_M71_NOISE_REDUCTION.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m71": "the X70 reference contract (encoder crop of the 3:2 buffer at the stock image-warp descriptor, Exif dimensions, quality profile, width alignment) is recorded; the X100T warp-descriptor site is not located; 65:24 (4896x1808) remains a candidate (X100T_M71_SHAPE_ASPECT.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m71": "recipe naming still waits on a text-entry host; the M62 keyboard engine stores only into settings 0xb0/0xb1 and no direct reference to the field buffers 0xcbc608/0xcbc62e exists (X100T_M71_NATIVE_KEYBOARD.md)"
+  }
+ }
+}

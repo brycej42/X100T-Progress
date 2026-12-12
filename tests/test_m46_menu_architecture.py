@@ -60,8 +60,13 @@ def test_page_settings_are_outside_the_effect_values():
     # M55 correction: four pages, and effect values are now 0x3e0-0x3e7 and 0x3f8-0x3fa (LIGHT LEAKS); no page setting is one.
     # M56 correction: six pages (CREATIVE EFFECTS, FILM BORDERS); effect values reach 0x3fc (FILM BORDERS).
     # M57 correction: seven pages (+ DATE STAMP); DATE STAMP's values are 0x3ec-0x3ef.
-    effects = set(range(fx_menu.FIRST_SETTING, fx_menu.FIRST_SETTING + 8)) | set(range(0x3f8, 0x3fd)) | set(range(0x3ec, 0x3f0))
-    assert not effects & set(fx_menu.PAGE_SETTINGS) and len(set(fx_menu.PAGE_SETTINGS)) == 7
+    # M64 correction: eight pages (+ MONOCHROMATIC COLOR, setting 0x3f7); effect values reach 0x3ff (NEGATIVE 0x3fd,
+    # MONOCHROMATIC COLOR 0x3fe-0x3ff), so every page setting is checked against every effect value.
+    # M66 correction: nine pages (+ SETTING CONTROL, setting 0x401); its policies are 0x402-0x409.
+    effects = (set(range(fx_menu.FIRST_SETTING, fx_menu.FIRST_SETTING + 8)) | set(range(0x3f8, 0x400)) | set(range(0x3ec, 0x3f0)) |
+               set(range(0x402, 0x40a)))
+    # M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): + its page setting 0x410.
+    assert not effects & set(fx_menu.PAGE_SETTINGS) and len(set(fx_menu.PAGE_SETTINGS)) == 10
 
 
 # ---------------- tab 6 icons: stock artwork only ----------------

@@ -1,0 +1,10 @@
+{
+ "features": {
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m77": "NAME RECIPE (plan-name2): the RECIPES text-entry page now lists NEW RECIPE first; SET NAME there saves the live settings as the next RECnnnnn.JSN with the typed name through the M50 save route (never an existing file); a name equal to any library recipe's displayed name is refused (-64) at NAME and at rename, empty (-61), edge spaces (-62), characters outside the set (-63) and the 25th character are refused; cancel writes nothing; two named saves in one session get consecutive numbers (the M50 numbering fixed to count this session's saves); C1-C7 custom setting names still deferred (B-17); -47/-48/-49 not exercised (X100T_M77_RECIPE_INTEGRATION.md)"
+  },
+  "AUTO-UPDATE CURRENT / SAVE ALL / SAVE CURRENT AS NEW": {
+   "limitations_m77": "SAVE CURRENT AS NEW with a name is provided by NAME RECIPE's NEW RECIPE row (X100T_M77_RECIPE_INTEGRATION.md); AUTO-UPDATE CURRENT and SAVE ALL remain deferred, so the entry's class is unchanged"
+  }
+ }
+}

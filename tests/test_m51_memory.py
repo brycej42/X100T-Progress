@@ -32,7 +32,7 @@ def test_state_blocks_fit_and_do_not_overlap():
     # M53 correction: x100t_fx_manage (DUPLICATE and DELETE RECIPE, +0x2a00, 0x200 bytes) is the last block now; M51's
     # 26 blocks still end at 0x29c0.
     # M57 correction: the live values moved to +0x2c00 (32 words reserved) and the DATE STAMP report follows (+0x2ca0).
-    assert ml.check_state_blocks() == 0x2ca0
+    assert ml.check_state_blocks() == 0x2cc0     # M58 correction: x100t_fx_quality follows (+0x2ca0, 0x20)
     m51 = [b for b in ml.STATE_BLOCKS if b[0] < 0x29c0]
     assert ml.check_state_blocks(m51) == 0x29c0
 
@@ -70,7 +70,10 @@ def test_every_region_is_candidate_not_verified():
 def test_only_management_sources_are_size_optimized():
     source = (DEV / 'src/x100t_dev/still_effects.py').read_text()
     assert "SIZE_OPTIMIZED = frozenset(('x100t_fx_recipes.c', 'x100t_fx_directory.c', 'x100t_fx_settings.c', 'x100t_fx_profiles.c'))" in source
-    assert "level = ['-Os'] if source.name in SIZE_OPTIMIZED else []" in source
+    # M76 correction (2026-12-11, X100T_M76_MEMORY_OPTIMIZATION.md): the same four files are built with -Oz.
+    # M78: the copied upstream tone-effects library (VIGNETTE) is built -Os as upstream's lib.json builds it; nothing else.
+    assert "level = ['-Oz'] if source.name in SIZE_OPTIMIZED else ['-Os'] if source.name in UPSTREAM_SIZE else []" in source
+    assert "UPSTREAM_SIZE = frozenset(('tone_fx.c',))" in source
     assert 'install_layout(len(code))' in source
 
 

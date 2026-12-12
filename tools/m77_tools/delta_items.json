@@ -1,0 +1,269 @@
+{
+ "cutoff": {
+  "the private upstream repository": {
+   "ref": "origin/HEAD",
+   "commit": "<private rev>",
+   "date": "2026-12-11T16:41:22-05:00"
+  },
+  "fujimod": {
+   "ref": "origin/HEAD",
+   "commit": "4ecd0dcc63c47dd1249c8b021db488aa3cf725a7",
+   "date": "2026-12-11T16:42:55-05:00"
+  },
+  "method": "isolated read-only clones in Fuji-X100T/upstream-m77 (the private upstream repository blob:none); PR heads fetched as refs/pr/N; ancestry by git merge-base --is-ancestor"
+ },
+ "items": [
+  {
+   "id": "a private upstream change",
+   "subject": "X100T 1.11 release (landed as <private rev> in main)",
+   "class": "RESEARCH ONLY",
+   "detail": "Upstream mod targets, walkthroughs and facts for X100T. Our implementation is independent; we copy no source. The view-mode and wi-fi walkthroughs give the eye-sensor and wireless input methods.",
+   "next": "Use the eye-sensor and wireless methods in the M77 runs (EYE_SENSOR, SMARTPHONE reports)."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X100T-Progress research: AUTO ISO bindings, AF-area and kind4 misbindings, ABI",
+   "class": "RESEARCH ONLY",
+   "detail": "All eight commits are in main. Our mod references neither ui_input_set_af_area_size_y nor ov48_query_kind4_code_9a, so the corrected misbindings do not affect it.",
+   "next": "None. Use the AUTO ISO getters if AUTO ISO recipe values are taken up."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "Image boot: forward the still-capture face result profile",
+   "class": "SUPERSEDED",
+   "detail": "Closed without merge. M74 runs use the emulator's declared empty face results (--face-results empty).",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X100T stock walkthroughs (view-mode, focus-ring, wi-fi, playback, sd)",
+   "class": "ADAPTABLE",
+   "detail": "Merged. The eye sensor is byte 1 bit 0 of the status frame of control bus 0's register/status target (serial_status_input). It is not a GPIO, which explains M69's failure.",
+   "next": "Drive the eye sensor through the same status input on build 5."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "lib/text-entry: fix stock keyboard on OTA JOIN NETWORK",
+   "class": "RESEARCH ONLY",
+   "detail": "Open. Our text entry deliberately does not use stock's keyboard engine (X100T_M76_NATIVE_KEYBOARD.md).",
+   "next": "None for the mod. Revisit only if the stock keyboard is adopted."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "recipes: WB SHIFT blue as its own row; picker index fix",
+   "class": "ADAPTABLE",
+   "detail": "Open, upstream recipe library UI. Our recipe file keeps both WB shift axes in one value.",
+   "next": "Compare the picker-index bug with our list code before M78."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "Recipes: an unreadable hidden list no longer stops the load",
+   "class": "ADAPTABLE",
+   "detail": "Closed without merge. Our loader refuses per file; we have not exercised a hidden-list failure.",
+   "next": "Add a card run with an unreadable hidden list."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "recipes/edit: read SHARPNESS per body in COMPARE WITH CURRENT",
+   "class": "ALREADY EQUIVALENT",
+   "detail": "Merged. Our COMPARE is X100T-only and reads X100T's own sharpness setting, so no per-body table is needed (static).",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "Wire stock-settings on the X100T and X30",
+   "class": "RESEARCH ONLY",
+   "detail": "Merged into upstream's library structure, which our mod does not share.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X100T: port aspect-ratio and noise-reduction",
+   "class": "SUPERSEDED",
+   "detail": "Open. M75/M76 provide native aspect ratios (nine per size). The NR part is tracked under \u00a731.",
+   "next": "Compare NR words with M73 NR."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "ui_input_settings through per-body layout constants",
+   "class": "RESEARCH ONLY",
+   "detail": "Open proposal. We already read ui_input_settings at 0xca2704 directly.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X100T approved film rows: ETERNA, BLEACH BYPASS, NOSTALGIC NEG., REALA ACE",
+   "class": "ADAPTABLE",
+   "detail": "Open. Our film rows come from M70's held-out checks; the upstream rows are a second source to compare against.",
+   "next": "Compare row values with M70's records (FILM accuracy, M78)."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X-T10: OTA UPDATE and SMOOTH SKIN",
+   "class": "INCOMPATIBLE",
+   "detail": "Closed, for a different body and processor generation.",
+   "next": "Research SMOOTH SKIN on EXR II separately."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "VIGNETTE on EXR II FILM EFFECTS",
+   "class": "ADAPTABLE",
+   "detail": "Open, for X70 and X-E2S (EXR II). We copy no source while the PR is unmerged and its license or permission for our use is unrecorded.",
+   "next": "Implement it independently in the X100T effect pipeline (M78 candidate)."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "GRAIN: plane pitch, timer reload and uncached alias from target fields",
+   "class": "ALREADY EQUIVALENT",
+   "detail": "Open. Our still-effect limits (4896 x 3264, pitch 9888) equal the upstream X100T target's fields.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "MULTIPLE EXPOSURE CONTROL",
+   "class": "RESEARCH ONLY",
+   "detail": "Closed without merge.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "DISPOSABLE: PLAYBACK locked from the first key",
+   "class": "ADAPTABLE",
+   "detail": "Merged upstream. Our mod has no DISPOSABLE mode.",
+   "next": "Consider for M78."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X-Pro3: NO PLAYBACK",
+   "class": "INCOMPATIBLE",
+   "detail": "Open, for a different platform.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "Timer task stack headroom: JSON and settings frames shrink",
+   "class": "ADAPTABLE",
+   "detail": "Open. Our settings tick also parses JSON on the timer task.",
+   "next": "Measure our deepest frame (MEMORY_ACCOUNTING)."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "effect-arena: one slice layout for every body",
+   "class": "INCOMPATIBLE",
+   "detail": "Open. It would add a shared arena; we keep 327,680 bytes and no new regions or buffers.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "Mod target declares EXR II fields carried by hand",
+   "class": "RESEARCH ONLY",
+   "detail": "Open. Upstream build-system refactor.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X-E2S performance pass",
+   "class": "RESEARCH ONLY",
+   "detail": "Merged, for a different body.",
+   "next": "None."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X100T: SD boot v2 triggers and release pass",
+   "class": "RESEARCH ONLY",
+   "detail": "Open. \u00a737: research only; no installation package.",
+   "next": "Summarize in BOOT_RECOVERY_RESEARCH."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "EXR II held-button SD recovery for stage-1 NAND",
+   "class": "RESEARCH ONLY",
+   "detail": "Closed without merge.",
+   "next": "Summarize in BOOT_RECOVERY_RESEARCH."
+  },
+  {
+   "id": "a private upstream change",
+   "subject": "X-E2s playback bugs (film sim + RAW conversion)",
+   "class": "RESEARCH ONLY",
+   "detail": "Open issue on another body. It motivates our \u00a724 non-3:2 playback checks.",
+   "next": "Run RAW CONVERSION after a non-3:2 FINE+RAW shot."
+  },
+  {
+   "id": "justjake/fujimod#1279",
+   "subject": "EXR II output banks keep still readout latency",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "In fujimod main, so in build 5 unchanged.",
+   "next": "Integrated through build 5 (opt-in)."
+  },
+  {
+   "id": "justjake/fujimod#1303",
+   "subject": "EXR II completed transfer no longer blocks the next frame edge",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "In main, so in build 5.",
+   "next": "Integrated through build 5; check CL/CH in the qualification."
+  },
+  {
+   "id": "justjake/fujimod#1187",
+   "subject": "X100T still image-input readback outputs and parameter bank",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "The PR closed, but its content landed as 4b18c739 in main.",
+   "next": "Integrated through build 5."
+  },
+  {
+   "id": "justjake/fujimod#1320",
+   "subject": "CI with downloaded X70/X100T firmware",
+   "class": "RESEARCH ONLY",
+   "detail": "Open CI change; not applicable locally.",
+   "next": "None."
+  },
+  {
+   "id": "justjake/fujimod#1122",
+   "subject": "MT5931 virtual phone joins the camera's access point",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "The PR closed, but the phone (emulator-parts-wifi-network/src/phone.rs) is in main, so in build 5. Board.open_camera, the X100T camera builder path, has no phone option; only Board.from_inputs takes one.",
+   "next": "Smartphone end to end needs the phone on the camera-builder path (BLOCKED for open_camera); access point exercised."
+  },
+  {
+   "id": "justjake/fujimod#1148",
+   "subject": "MT5931 virtual PC for PC AUTO SAVE",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "Merged; in build 5.",
+   "next": "Run PC AUTO SAVE on build 5."
+  },
+  {
+   "id": "justjake/fujimod#1325",
+   "subject": "fujimod-fuji-wireless: Wi-Fi connections and PC AUTO SAVE imports",
+   "class": "BLOCKED BY DEPENDENCY",
+   "detail": "Open. The host import client is not in main; build 5 does not contain it.",
+   "next": "Build the PR head in a separate tree when it merges."
+  },
+  {
+   "id": "justjake/fujimod#1034",
+   "subject": "EXR II declared movie inputs",
+   "class": "SUPERSEDED",
+   "detail": "Closed; replaced by a private upstream change.",
+   "next": "None."
+  },
+  {
+   "id": "justjake/fujimod#1245",
+   "subject": "EXR II USB endpoints and HDMI display",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "Merged; in build 5.",
+   "next": "Movie/HDMI checks on build 5 (\u00a734)."
+  },
+  {
+   "id": "justjake/fujimod@2a8647d38",
+   "subject": "I2C register/status target: two-byte status frame as host input (frogboy33b)",
+   "class": "DIRECTLY INTEGRATABLE",
+   "detail": "In fujimod main (2026-11-13), so in build 5. It is the eye-sensor input.",
+   "next": "Eye-sensor runs on build 5."
+  },
+  {
+   "id": "justjake/fujimod@4ecd0dcc:catalog/firmware/x100t/1.11/firmware.json",
+   "subject": "X100T configuration pointer (cfgdata_location) absent in main",
+   "class": "ADAPTABLE",
+   "detail": "Without it every X100T ADC-ladder control is unsupported on build 5. P12 (M62) re-applied as build 5's only local change; the value is main's own card-files configuration_pointer 12453704.",
+   "next": "Keep P12 locally (B-19); drop it when upstream declares the fact."
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "features": {
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations_m73": "half-step tone qualified on plan-d at DR AUTO / 200% / 400% (variants 1-3 = development DR, maker tag 0x1403), ISO 400-3200 and all 20 built-in films (63 film runs; ASTIA and PRO Neg. use keys 100-199), every gain table equal to the definition; key layout decoded from the firmware's own tables (keys 200-224 program live view at S-press); Q selection by the command dial verified (11 runs, display = capture); recipes and stale-half clearing re-verified; RAW CFA identical across half steps on plan-d; CL burst frames all carry the half step; card films, variant 0 and physical behavior not verified; COLOR beyond ±2 still not built (X100T_M73_TONE_QUALIFICATION.md, X100T_M73_TONE_TABLE_VARIANTS.md, X100T_M73_Q_FN_INTEGRATION.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m73": "stock NR -2..+2 traced at ISO 200 / 800 / 3200 (strength halfwords FFF44010/14, dither bit FFF44300.16; Levels 1-3 for stock); the X70 named-mode stage words are all programmed on the X100T and its ISO 3200 second color pass matches the X70 note; no named mode implemented or exposed; Level 4 blocked: the experimental still model retains but does not apply spatial-filter words 0x04-0x34 (X100T_M73_NOISE_REDUCTION.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m73": "RECIPES now opens on the active recipe (FujiMod's documented 'Opening RECIPES selects the loaded recipe'; plan-f, x100t_fx_action_value through the setting-to-key translation; 6 emulator runs; failed attempt plan-e kept); read only, session only (X100T_M73_RECIPE_IMPROVEMENTS.md)"
+  },
+  "Continuous-burst limitation of still passes": {
+   "limitations_m73": "with the mod (plan-f) a held CL press gave 15 JPEGs, each pixel-identical to the single HL +1.5 shot: the half-step mixing runs on every frame (experimental build 4; approved emulator not rerun) (X100T_M73_MULTIFRAME_CAPTURE.md)"
+  },
+  "RAW CONVERSION additions": {
+   "limitations_m73": "half-step tone in RAW CONVERSION still develops the RAF's integer; explicit fractional selection during development (a conversion-only half value) investigated and feasible in outline, not implemented (X100T_M73_TONE_RAW_CONVERSION.md)"
+  },
+  "Q menu recipe switching / command dial from BASE": {
+   "limitations_m73": "the command dial is now driven in the experimental emulator (ROT, a genuine encoder input; B-11 was a harness gap); stock SELECT CUSTOM SETTING steps C1.. / wraps to C7 by dial; recipe switching by dial is still not implemented (X100T_M73_COMMAND_DIAL.md)"
+  }
+ }
+}

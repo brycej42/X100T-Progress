@@ -1,0 +1,19 @@
+{
+ "features": {
+  "TONE CURVE (HIGHLIGHTS/SHADOWS -2..+2)": {
+   "limitations_m70": "stock HIGHLIGHT and SHADOW TONE characterized on sensor-side scenes at every value (1/125 and 1/500, deterministic: repeat byte-identical); their first processing representation is the still gain table FFF44108-FFF44130 (SHADOW: FFF44108-11C; HIGHLIGHT: FFF44120-130 and the high half of FFF44108), all ten values recorded; no FujiMod TONE CURVE control implemented (X100T_M70_EXTENDED_TONE.md)"
+  },
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations_m70": "the setters only store the enum; stock programs gain-table control values per level, unevenly spaced (e.g. FFF44124 steps 0x2c, 0x3e, 0x54, 0x6a); FujiMod's definition of the -1.5/-0.5/+0.5/+1.5 values is not documented in any source read, so no half step is implemented and none is invented (X100T_M70_EXTENDED_TONE.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m70": "X100T still engine carries the documented FujiMod NR-mode register contract at the same addresses (luma texture FFF44010-28, demosaic FFF44228, wide chroma FFF4462C/34/38, modes FFF44500); stock NR scales FFF44010 (-2 = 0, +2 = 253/150 = 1.69x) and +2 clears FFF44300 bit 16; the emulator does not model spatial filtering (NR -2..+2 JPEG pixels bit-identical, ISO 200 and 3200), the words are assembled at shot time and their writer is not located, so no mode is implemented (X100T_M70_NOISE_REDUCTION.md)"
+  },
+  "GRAIN TEXTURE": {
+   "limitations_m70": "still no documented values or definition; not implemented (X100T_M70_GRAIN_TEXTURE.md)"
+  },
+  "FILM SIMULATION (refined and added films)": {
+   "limitations_m70": "revalidated on two held-out sensor-side scenes (m70-tone, m70-nature), 12 films: every film field read back correct; plan-loaded PROVIA pixel-identical to stock; REALA ACE tone wedge equal to PROVIA's; ACROS zero chroma; no reference photograph, so no table changed (X100T_M70_FILM_ACCURACY.md)"
+  }
+ }
+}

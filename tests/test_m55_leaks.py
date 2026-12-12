@@ -61,7 +61,8 @@ def test_setting_ids_and_page():
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
     # M57 correction: one setting table replaces the range constants; LIGHT LEAKS keeps 0x3f8-0x3fa.
     assert 'FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED' in header and 'P, P, P, P, P, P, P, P, FX_LEAKS, FX_LEAKS_COLOR, FX_LEAKS_EXPIRED,' in (DEV / 'mod/x100t_fx_settings.c').read_text()
-    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2}' in (DEV / 'mod/x100t_fx_settings.h').read_text()
+    # M58 correction: NEGATIVE adds an eighteenth limit (2).
+    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M72 correction (2026-12-08): + half-step tone
     assert (DEV / 'mod/x100t_still_entry.S').read_text().count('    SLOT r') == 4
 
 
@@ -74,8 +75,8 @@ def test_state_blocks_grew_in_place():
     blocks = {b[2].split(' ')[0]: (b[0], b[1]) for b in ml.STATE_BLOCKS}
     # M56 correction: the C1-C7 recipe array grew again (7 x 44 bytes); the values block is M55's.
     # M57 correction: values moved to +0x2c00 (32 words) and recipes grew to 7 x 48 in place.
-    assert blocks['x100t_fx_values'] == (0x2c00, 0x80) and blocks['x100t_fx_recipes'] == (0x2400, 0x150)
-    assert ml.check_state_blocks() == 0x2ca0
+    assert blocks['x100t_fx_values'] == (0x2c00, 0x80) and blocks['x100t_fx_recipes'] == (0x2400, 0x170)     # M64 correction: 7 x 50; M72 correction (2026-12-08): 7 x 52 in 0x170
+    assert ml.check_state_blocks() == 0x2cc0     # M58 correction: x100t_fx_quality follows (+0x2ca0, 0x20)
 
 
 # ---------------- recorded evidence ----------------

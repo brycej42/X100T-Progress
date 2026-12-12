@@ -54,8 +54,28 @@ EFFECTS = {
     # M57 DATE STAMP, FujiMod's schema enums; absent means off, orange, year_month_day, right
     'date_stamp': ('off', 'on'), 'date_stamp_style': ('orange', 'white', 'yellow'),
     'date_stamp_format': ('year_month_day', 'day_month_year', 'month_day_year', 'time'), 'date_stamp_corner': ('right', 'left'),
+    'negative': ('off', 'on'),      # M58 NEGATIVE, FujiMod's schema enum; absent means off
+    'monochromatic_color': None,    # M64 MONOCHROMATIC COLOR: MONO_TEXTS, filled below; absent or "" means WC 0 MG 0
 }
+
+
+def mono_text(wc, mg):
+    """FujiMod's monochromatic_color text for WC and MG (-9..+9), as upstream's tone_text formats it: "WC +2 MG -1",
+    "" when both are 0."""
+    step = lambda v: '%+d' % v if v else '0'
+    return 'WC %s MG %s' % (step(wc), step(mg)) if wc or mg else ''
+
+
+# The editor writes and accepts the canonical texts only (the camera's parser also reads upstream's other spellings).
+MONO_TEXTS = tuple(mono_text(wc, mg) for wc in range(-9, 10) for mg in range(-9, 10))
+EFFECTS['monochromatic_color'] = MONO_TEXTS
 TONE_KEYS = ('highlight', 'shadow', 'color', 'sharpness', 'high_iso_nr')     # integers -2..+2
+HALF_STEP_KEYS = ('highlight', 'shadow')     # M72: also -1.5, -0.5, +0.5, +1.5 (X100T_M72_TONE_RECIPE_COMPATIBILITY.md)
+
+
+def is_half_step(v):
+    """-1.5, -0.5, 0.5 or 1.5 exactly; integers (and 1.0) are not half steps."""
+    return isinstance(v, float) and v in (-1.5, -0.5, 0.5, 1.5)
 TEXT_LIMITS = {'name': 63, 'author': 127, 'description': 511}
 FILE_NAME = re.compile(r'^[A-Za-z0-9_.\-]{1,47}$')
 # M34: a card film is named by its card file name, as the mod's loaded_card() matches it (letter case aside). The mod's
@@ -133,8 +153,12 @@ class Recipe:
                 problems.append('%s must be an integer -9..+9' % key)
         for key in TONE_KEYS:
             v = getattr(self, key)
+            if key in HALF_STEP_KEYS and is_half_step(v):       # M72: the mod's half steps (x100t_tone.c)
+                if native_only:
+                    problems.append('%s %s is an emulator-mod half step, not a native X100T value' % (key, v))
+                continue
             if not isinstance(v, int) or isinstance(v, bool) or not -2 <= v <= 2:
-                problems.append('%s must be an integer -2..+2' % key)
+                problems.append('%s must be an integer -2..+2%s' % (key, ' or a half step' if key in HALF_STEP_KEYS else ''))
         if self.iso is not None and self.iso not in ISOS:
             problems.append('iso must be one of the stock ISO menu values')
         ec = self.exposure_compensation_thirds
@@ -143,6 +167,8 @@ class Recipe:
         for key, value in self.effects.items():
             if key not in EFFECTS:
                 problems.append('unknown effect %r' % key)
+            elif key == 'monochromatic_color' and value not in MONO_TEXTS:
+                problems.append('monochromatic_color must be "WC n MG n" with n -9..+9 (+n, -n or 0), or "" for none')
             elif isinstance(value, bool) or value not in EFFECTS[key]:
                 problems.append('%s must be one of %s' % (key, EFFECTS[key]))
             elif native_only:

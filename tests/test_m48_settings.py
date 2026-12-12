@@ -91,7 +91,7 @@ def test_reset_writes_only_the_live_effect_values():
     body = source[source.index('int x100t_fx_confirm_ok('):source.index('int x100t_fx_confirm_back(')]
     assert 'fx_settings_changed(i, 0)' in body and 'for (i = 0; i < FX_SETTING_COUNT; ++i)' in body
     assert 'sets[' not in body and 'recipe' not in body             # C1-C7 and recipes are other stores
-    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M55-M57 corrections: + LIGHT LEAKS, FILM BORDERS, DATE STAMP; 0 is in each
+    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M72 correction (2026-12-08): + half-step tone; M55-M57 corrections: + LIGHT LEAKS, FILM BORDERS, DATE STAMP; 0 is in each; M58 correction: + NEGATIVE
 
 
 def test_reset_only_acts_on_our_row():

@@ -22,8 +22,10 @@ ENTRY = (DEV / 'mod/x100t_still_entry.S').read_text()
 
 # ---------------- the operations ----------------
 def test_two_rows_with_their_own_settings():
-    assert [row[:2] for row in fx_menu.MANAGE_ROWS] == [('DUPLICATE RECIPE', 'DUPLICATE RECIPE OK?'), ('DELETE RECIPE', 'DELETE RECIPE OK?')]
-    assert [row[2] for row in fx_menu.MANAGE_ROWS] == [fx_menu.FIRST_SETTING + 10, fx_menu.FIRST_SETTING + 11]
+    # M64 correction: UPDATE RECIPE is a third row (setting 0x400, tests/test_m64_recipe_update.py); these two are unchanged.
+    assert [row[:2] for row in fx_menu.MANAGE_ROWS[:2]] == [('DUPLICATE RECIPE', 'DUPLICATE RECIPE OK?'), ('DELETE RECIPE', 'DELETE RECIPE OK?')]
+    assert [row[2] for row in fx_menu.MANAGE_ROWS[:2]] == [fx_menu.FIRST_SETTING + 10, fx_menu.FIRST_SETTING + 11]
+    assert [row[0] for row in fx_menu.MANAGE_ROWS] == ['DUPLICATE RECIPE', 'DELETE RECIPE', 'UPDATE RECIPE']
     # M57 correction: the entries look the action rows up in one table (x100t_fx_setting_slots, A at 0x3e8-0x3eb).
     assert ENTRY.count('    SLOT r') == 4 and ENTRY.count('cmp r12, #0xfe') == 4
     assert '0, 1, 2, 3, 4, 5, 6, 7, A, A, A, A,' in SETTINGS
@@ -48,7 +50,7 @@ def test_delete_refuses_a_favorite_and_duplicate_only_reads_the_original():
 
 def test_manage_state_block_fits_and_nothing_overlaps():
     assert (0x2a00, 0x200, 'x100t_fx_manage (duplicate, delete)', 'recipe management', 'boot') in ml.STATE_BLOCKS
-    assert ml.check_state_blocks() == 0x2ca0        # M57 correction: live values and the DATE STAMP report follow
+    assert ml.check_state_blocks() == 0x2cc0        # M57 correction: live values and the DATE STAMP report follow; M58: then x100t_fx_quality
     assert still_effects.MANAGE_WORDS * 4 == 0x200
 
 

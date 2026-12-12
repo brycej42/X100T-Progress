@@ -1,0 +1,175 @@
+{
+ "blockers": [
+  {
+   "id": "B-01",
+   "title": "No safe region verified on hardware",
+   "blocks": [
+    "every physical feature",
+    "camera execution"
+   ],
+   "evidence": "X100T_HARDWARE_SAFETY_CASE.md; M13-M21 safety cases",
+   "unblock": "a verified safe region and an approved physical test plan",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-02",
+   "title": "Emulator does not model spatial filtering or NR",
+   "blocks": [
+    "NOISE REDUCTION modes",
+    "SMOOTH SKIN",
+    "GRAIN TEXTURE"
+   ],
+   "evidence": "experimental still.rs header and test spatial_filter_configuration_is_retained_and_its_gap_still_refuses (X100T_M71_NOISE_REDUCTION.md); M72: the three M71 bus watches show NR touches only FFF44010/14 and one FFF44300 bit, at the shot (X100T_M72_NOISE_REDUCTION.md); M73: stock NR -2..+2 at ISO 200/800/3200 traced, and every X70 named-mode word is programmed on the X100T; the experimental still model retains but does not apply words 0x04-0x34 (X100T_M73_NOISE_REDUCTION.md)",
+   "unblock": "a still-engine spatial filter model in an experimental-only build whose output follows these words, or camera evidence",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-03",
+   "title": "Half-step tone needed mod-owned half values and a lookup hook",
+   "blocks": [
+    "Extended tone and color steps (half-steps; COLOR beyond ±2)"
+   ],
+   "evidence": "M71 contract (X100T_M71_EXTENDED_TONE.md); M72 build: values 20/21 in the unchanged format-3 file, hooks at the 8 lookup call sites, native pickers; emulator photographs (X100T_M72_HALF_STEP_TONE.md, X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md); M73: qualified across DR, ISO, all 20 built-in films, Q, recipes and CL (X100T_M73_TONE_QUALIFICATION.md)",
+   "unblock": "done in the emulator mod; camera evidence needs B-01. COLOR beyond ±2 remains separate, unbuilt work",
+   "status": "RESOLVED IN EMULATOR (camera not exercised: B-01)"
+  },
+  {
+   "id": "B-04",
+   "title": "No text-entry host with a caller buffer",
+   "blocks": [
+    "recipe naming",
+    "C1-C7 names",
+    "ADD RATIO custom aspect entry"
+   ],
+   "evidence": "X100T_M62_NATIVE_KEYBOARD.md; X100T_M71_NATIVE_KEYBOARD.md",
+   "unblock": "the screen owning fields 0xcbc608/0xcbc62e, found by a write watch",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-05",
+   "title": "X100T encoder-crop sites not located",
+   "blocks": [
+    "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)"
+   ],
+   "evidence": "X100T_M71_SHAPE_ASPECT.md; X100T_M67_SHAPE_ASPECT.md; M75: the encoder input and packet sites 0x1169848/0x1169984/0x1169de0/0x1169f28, the Exif block builder 0x116803c and the IMAGE SIZE setters located and hooked; nine added choices photographed with Exif equal to each image (X100T_M75_CROP_ARCHITECTURE.md)",
+   "unblock": "camera evidence (B-01)",
+   "status": "RESOLVED IN EMULATOR (camera not exercised: B-01)"
+  },
+  {
+   "id": "B-06",
+   "title": "Sensor-scene colors are not colorimetric",
+   "blocks": [
+    "film accuracy claims beyond relative comparisons"
+   ],
+   "evidence": "X100T_M70_SENSOR_SCENE_VALIDATION.md; first oversaturating stage not isolated in M71",
+   "unblock": "stage-by-stage scene calibration against a reference",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-07",
+   "title": "Shutter model wraps outside 1/60-1/500",
+   "blocks": [
+    "photographic comparisons outside that range"
+   ],
+   "evidence": "X100T_M70_SHUTTER_MODEL.md",
+   "unblock": "an emulator integration-time model change (not in scope)",
+   "status": "OPEN (worked around by range)"
+  },
+  {
+   "id": "B-08",
+   "title": "Other EXR II bodies' firmware not materialized",
+   "blocks": [
+    "byte-level cross-body matching beyond the X70"
+   ],
+   "evidence": "133-byte LFS pointers (X100T_EXR2_RESEARCH_INDEX.md)",
+   "unblock": "the owner materializing them; the private upstream repository is read only here",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-09",
+   "title": "563 historical seal entries unrecovered",
+   "blocks": [
+    "full historical integrity claims"
+   ],
+   "evidence": "X100T_M69_HISTORICAL_INTEGRITY.md",
+   "unblock": "none known",
+   "status": "OPEN (disclosed)"
+  },
+  {
+   "id": "B-10",
+   "title": "Wi-Fi, HDMI, movie and USB debugging paths unmodeled or refused",
+   "blocks": [
+    "CHECK FOR UPDATES (Wi-Fi)",
+    "HDMI OUTPUT",
+    "F-LOG RECORDING / movie film simulation",
+    "USB DEBUGGING / BUG REPORTS"
+   ],
+   "evidence": "M35-M37, M69 reports",
+   "unblock": "device models or camera evidence",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-11",
+   "title": "Experimental runner has no rear command-dial input",
+   "blocks": [
+    "Q menu value changes (half-step tone in Q)"
+   ],
+   "evidence": "M72 q runs: Q opens and displays half-step tiles; a tile value cannot be stepped (X100T_M72_TONE_MENU_INTEGRATION.md); M73: the X100T catalog declares command_dial (serial_gpio port 3 encoder) and the experimental runner already had ROT; M72 did not use it. 11 Q runs select half steps by dial, display = capture (X100T_M73_COMMAND_DIAL.md)",
+   "unblock": "done: it was a harness-use gap; no emulator change",
+   "status": "RESOLVED (harness gap; emulator unchanged)"
+  },
+  {
+   "id": "B-12",
+   "title": "No stock metadata field for a half-step tone value",
+   "blocks": [
+    "Half-step tone in RAW CONVERSION",
+    "exact half-step metadata in JPEG/RAF"
+   ],
+   "evidence": "M72 maker notes record the anchor integer (-16 per +1 level); RAF records the anchor; inventing fields is not allowed (X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md); M73: conversion-only fractional selection (block 0xcbf34c, commit 0x1074668, x100t_fx_tone_suspended) is feasible in outline but the conversion rows and commit offsets are not traced (X100T_M73_TONE_RAW_CONVERSION.md); M74: unchanged, the conversion rows were not traced (X100T_M74_TONE_RAW_CONVERSION.md)",
+   "unblock": "an established field or contract for a fractional tone value; until then RAW CONVERSION develops at the recorded integer",
+   "status": "OPEN (by design)"
+  },
+  {
+   "id": "B-13",
+   "title": "X100T face-detector result latency unmeasured",
+   "blocks": [
+    "FILM SIMULATION BKT outside the emulator's declared model"
+   ],
+   "evidence": "stock and plan-f brackets save no frame without face results (m74-d-*-fbkt); with the declared empty results (latency 223,200 ticks from X-E2S camera card 67) every bracket completes (X100T_M74_FILM_BRACKETING.md); X100T_BRACKET_REPORT.md found a commit race for results that arrive too early",
+   "unblock": "an X100T camera measurement of the face detector completion latency",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-14",
+   "title": "Burst memory ownership for still passes not established",
+   "blocks": [
+    "mod effects in CONTINUOUS frames"
+   ],
+   "evidence": "the mod skips its passes when the drive word 0xca2704+0x0c is 1 (Taylor's rule); CL frames with Color Chrome equal the neutral single shot (m74-b-g-cl-chrome); lifting the rule needs lease ownership across planes in flight and a per-frame time budget (X100T_M74_BURST_EFFECTS.md)",
+   "unblock": "trace stock's burst buffer ownership and measure per-frame pass cost; decide a disclosure in the UI",
+   "status": "OPEN (policy)"
+  },
+  {
+   "id": "B-15",
+   "title": "X100T overlay drawing routine not located",
+   "blocks": [
+    "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)",
+    "SURROUND VIEW / DESQUEEZE / DESQUEEZE JPEG",
+    "live-view boundary for IMAGE SIZE added ratios"
+   ],
+   "evidence": "the X70 framing library draws through overlay_draw_canvas_packet (X70 0x19cb9bc) from three descriptor-update routines; none has an X100T byte match, while display_apply_scale_layout (0x96b078), s53c_apply_display_buffers (0x1204fd8) and overlay_set_dimensions (0x19ac448) do (X100T_M75_FRAMING_GUIDELINES.md); event 0x50's consumer not found (X100T_M65_FRAMING.md)",
+   "unblock": "locate the X100T canvas-packet routine by its data references (92-byte packet, resource ids) and the per-frame overlay build",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-16",
+   "title": "No native remaining-frames entry for added IMAGE SIZE formats",
+   "blocks": [
+    "exact remaining-frames figure for 65:24, 4:3 and 5:4"
+   ],
+   "evidence": "0x19e7628 reads a per-format table (0x1390fb4) into a count array at *(0xc5de98); the added keys show their size's 3:2 figure (m75-p-list); no area estimate was invented (X100T_M75_ASPECT_RATIOS.md)",
+   "unblock": "trace how stock fills the 0xc5de98 array (free space and a per-format average size)",
+   "status": "OPEN (disclosed: conservative figure shown)"
+  }
+ ]
+}

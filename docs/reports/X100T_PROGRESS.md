@@ -495,3 +495,264 @@ GO/NO-GO: NO-GO.
 - Reports: `X100T_M57_*.md` (5).
 
 **NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 58: NEGATIVE and ULTRAFINE
+
+- **NEGATIVE is a camera feature:** SHOOTING MENU 6 > CREATIVE EFFECTS > NEGATIVE (OFF/ON), its own control after FILM BORDERS. It records an unconverted color negative on an orange base for Negative Lab Pro or similar (an original model). Frames sit on the negative as on film; DATE STAMP stays readable.
+  - Recipes, C1-C7, RESET and restart all work; OFF is unchanged from M57; RAW CFA unchanged.
+- **RAW+JPEG fix:** a long effect pass could run twice in RAW+JPEG; it now runs once.
+- **ULTRAFINE and ULTRAFINE+RAW** in stock IMAGE QUALITY: about 15 % larger than FINE, bounded by FINE's own capacity, global, survives power-off. Not lossless.
+- **Framing guidelines, aspect ratios, surround view, desqueeze:** investigated, deferred (paths not established).
+- **Inventory:** NEGATIVE and ULTRAFINE are EMULATOR VERIFIED (13 / 7 / 3 / 15 / 27).
+- Reports: `X100T_M58_*.md` (8).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 59: emulator qualification
+
+- **Newer FujiMod emulator:** built separately and opt-in, but it cannot start an X100T yet (an upstream data and type gap). Recommendation C: blocked. The approved emulator stays.
+- **Blockers rechecked with stock firmware:**
+  - RAW-card restart fails in the emulator's card model even without the mod;
+  - movie is refused at the scaler as before;
+  - CL burst saves nothing;
+  - Wi-Fi, focus and OVF are still not modeled.
+- **Framing guides:** selection traced; stock's grid is not drawn in the emulator's REC view, so no new guide was added.
+- **Inventory:** unchanged (13 / 7 / 3 / 15 / 27).
+- Reports: `X100T_M59_*.md` (6).
+
+**NO DEEP RESEARCH. NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 60: experimental emulator repair and RAW card capacity
+
+- **Newer FujiMod emulator:** with eleven recorded local corrections (memory-decoder choice, sensor clock, observation facts, startup inputs, lens positions), stock X100T 1.11 boots to REC, shoots a JPEG, plays it back, powers off and cold-boots with the file kept. Its menu keys need the camera's configuration data, so menus, RAW and framing cannot be reached there yet. Recommendation B: opt-in only.
+- **RAW card:** the "restart failure" was the test card's 40 MiB host storage budget. With a justified 160 MiB budget, stock and the mod both take several RAW+JPEG shots, restart and keep every file byte for byte.
+- **Upstream:** FujiMod PR a private upstream change agrees with our corrections; a private upstream change/#2674/#2100 reviewed; their results stay upstream reported.
+- **Inventory:** unchanged (13 / 7 / 3 / 15 / 27).
+- Reports: `X100T_M60_*.md` (7).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 61: upstream integration ledger, stock keyboard and key calibration
+
+- **Integration ledger:** every inventory feature and the community candidates now have one record covering source, revision, license, permission, availability, approach (A–F) and status (78 records). Only public FujiMod is redistributable; Jake's and Taylor's code is local use only; Ties' and tho160's X100T ports are permission unknown and not available here.
+- **Stock keyboard:** the X100T's own keyboard engine is mapped and driven natively (WIRELESS NAME, EDIT FILE NAME): typing, SET, BACK and reentry with the saved name all work. It only runs inside the wireless screens, so it cannot yet be opened from a recipe row.
+- **Recipe naming, RENAME RECIPE, C1–C7 names:** designed (length and character policy, failure-safe rename, name storage), not built. No unfinished control was added.
+- **Experimental menu keys:** the X100T keeps its key calibration at address 0, so the newer emulator wrongly treats it as missing. The fix is recorded, not applied.
+- **Inventory:** unchanged (13 / 7 / 3 / 15 / 27).
+- Reports: `X100T_M61_*.md` (9) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 62: experimental keys repaired and stock RAW CONVERSION
+
+- **Experimental keys:** M61's diagnosis contained a hex error. With the X100T's real configuration pointer added to the newer emulator's catalog, every stock key works there through the camera's own calibration: menus, the selector, Q, the shutter, playback, the dial and power. Nothing was invented or bypassed.
+- **RAW CONVERSION (stock):** in the newer emulator, a RAW+JPEG shot converted with Velvia produced a new JPEG tagged Velvia, and the RAW was kept. The approved emulator refuses this screen. Our added films need the mod in the newer emulator, which cannot load it yet.
+- **Keyboard and naming:** the stock keyboard can only be opened in a way that stores into the wireless and file-name settings. RENAME RECIPE, naming at save and C1–C7 names therefore stay blocked.
+- **WB SHIFT, MONOCHROMATIC COLOR:** not reached. The monochrome registers are entries of a generic register table. GRAIN TEXTURE already exists as our grain size, so no duplicate was added.
+- **Inventory:** unchanged (13 / 7 / 3 / 15 / 27).
+- Reports: `X100T_M62_*.md` (8) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (regenerated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Update 2026-12-05, milestone 63: the mod runs in the newer emulator
+
+- **Mod in the newer emulator:** the existing mod now loads into the newer FujiMod emulator, unchanged and checked byte for byte against what the approved installer does.
+  - Its native menus appear there, in English.
+  - GRAIN set from the native menu changes the photo; with effects off the photo is identical to stock.
+  - Settings survive a power-off and cold boot. RAW+JPEG works. The added films appear in the film picker and shoot.
+- **Intermittent crash:** found to be the same emulator translation-cache defect our approved runtime correction already handles. With that correction the long runs complete.
+- **WB SHIFT:** works with an added film (CLASSIC NEG) as with PROVIA, measured on a bright neutral scene. On ACROS it stays exactly black and white.
+- **RAW CONVERSION:** still shows only the eleven stock films, even with the mod. Where it gets its list is not found yet.
+- **MONOCHROMATIC COLOR:** controls established from the FujiMod manual (WARM-COOL, MAGENTA-GREEN, ±9); a design is recorded, nothing built.
+- **GRAIN TEXTURE:** the manual does not say what it does, so nothing was added.
+- **Inventory:** unchanged (13 / 7 / 3 / 15 / 27). The new results are experimental-emulator evidence.
+- Reports: `X100T_M63_*.md` (8).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Update 2026-12-06, milestone 64: MONOCHROMATIC COLOR, UPDATE RECIPE, WB SHIFT across films
+
+- **MONOCHROMATIC COLOR (new, native):** SHOOTING MENU 6 > CREATIVE EFFECTS > MONOCHROMATIC COLOR, a page with WARM-COOL and MAGENTA-GREEN, −9 to +9.
+  - Tones MONOCHROME, its filters and the ACROS films; the brightness of the picture is untouched.
+  - Saved in settings, C1–C7 and recipes (`monochromatic_color`). Survives power-off.
+  - Built from Taylor Chapman's tone effects, adapted locally.
+  - 95 of 95 emulator checks.
+- **UPDATE RECIPE (new, native):** SHOOTING MENU 6, after DELETE RECIPE. It rewrites a chosen recipe with the current settings and keeps its file and its name.
+  - The original is backed up on the card and checked before the file is replaced. Favorites follow.
+  - 14 of 14 emulator checks. A card write failure cannot be produced in the emulator, so that path is checked in the source only.
+- **WB SHIFT:** works in the right direction on all nine color films tested: PROVIA, ASTIA, CLASSIC CHROME, ETERNA, CLASSIC NEG., ETERNA BLEACH BYPASS, NOSTALGIC NEG., REALA ACE and a card film.
+  - On ACROS it changes brightness like a color filter and stays black and white.
+  - Measured on a color scene; 65 of 65 checks; no code change needed.
+- **RAW CONVERSION:** still the eleven stock films. No stored copy of that list exists, so the picker builds it while running.
+- **Framing guidelines:** stock GRID 9, GRID 24 and HD FRAMING can be chosen and are kept, in the newer emulator. The grid on the live view was not seen yet. GOLDEN RATIO is not added.
+- **Inventory:** 14 / 7 / 3 / 15 / 26 (MONOCHROMATIC COLOR now emulator verified).
+- Reports: `X100T_M64_*.md` (8) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (regenerated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Update 2026-12-06, milestone 65: RAW CONVERSION films, MONOCHROMATIC COLOR availability, room to grow
+
+- **RAW CONVERSION (new films):** the RAW CONVERSION film picker now lists nine added films after SEPIA: ETERNA/CINEMA, CLASSIC NEG., ETERNA BLEACH BYPASS, NOSTALGIC NEG., REALA ACE, ACROS, ACROS+Ye, ACROS+R and ACROS+G (keys 11-19).
+  - Converting a RAW with one of them gives exactly the picture the camera takes with that film.
+  - AS SHOT keeps the added film the RAW was shot with.
+  - The RAW file is never changed. Cancel, BACK and a power cycle behave as stock.
+  - 21 of 21 checks, in the newer emulator only; the approved emulator cannot open that screen.
+- **MONOCHROMATIC COLOR:** the row is grayed out and skipped unless MONOCHROME, ACROS or one of their filters is chosen. Its values are kept for when a black-and-white film is chosen again. 33 of 33 checks.
+- **Room to grow:** the menus can now hold 128 setting IDs (95 free), 13 menu pages (5 free) and 64 row icons. A test-only build used every new page, the last IDs and 21 icons through the camera's own keys. 17 of 17 checks.
+- **UPDATE RECIPE:** with card write errors injected while the recipe is replaced, the camera retries; up to 8 errors, the update still completes and is verified. 11 of 11 checks. The recovery paths after more errors could not be reached in either emulator.
+- **Framing guidelines:** the stored choice is never read in live view; the camera signals a change through an event whose receiver is not found yet. GOLDEN RATIO is not added.
+- **Memory:** +800 bytes of code (303,500 of 327,680); no new image buffer.
+- **Inventory:** 14 / 8 / 3 / 15 / 25 (RAW CONVERSION additions now emulator partial).
+- Reports: `X100T_M65_*.md` (8) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (4 records updated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Update 2026-12-06, milestone 66: card films, WB SHIFT and effects in RAW CONVERSION; SETTING CONTROL
+
+- **RAW CONVERSION, card films:** films loaded from the card (FUJIMOD/FILMS) now follow the twenty built-in films in the RAW CONVERSION film picker.
+  - AS SHOT of a picture taken with a card film develops that film instead of falling back to PROVIA without saying so.
+  - Each result is exactly the picture the camera takes with that film. 7 of 7 checks.
+- **RAW CONVERSION, WB SHIFT:** the shift moves the colors the way the grid says on stock and added films. ACROS stays black and white. The picture's metadata records the shift. 24 of 24 checks.
+- **RAW CONVERSION, effects:** a conversion now gets the mod's current effects once: grain, Color Chrome, halation, clarity, light leaks, film borders, NEGATIVE, and MONOCHROMATIC COLOR when converting to a black-and-white film.
+  - DATE STAMP is left off, since its time would be the conversion's.
+  - Large 3:2 conversions only. 4 of 4 checks: grain, MONOCHROMATIC COLOR, DATE STAMP left off, everything off. The other effects run in the same pass but were not checked one by one in a conversion.
+  - All RAW CONVERSION work is checked in the newer emulator only.
+- **SETTING CONTROL** (CREATIVE EFFECTS > SETTING CONTROL): each effect group can be set to GLOBAL.
+  - A GLOBAL effect keeps its current value when C1–C7 is recalled or a recipe applied, and saving or updating doesn't overwrite it there.
+  - FROM CUSTOM SETTING (the default) works as before. 9 of 9 checks.
+- **Not added:** extra tone half steps, extra noise reduction modes, SMOOTH SKIN, UNSELECT, COMPARE WITH CURRENT. The camera's own behavior for them isn't established yet. AUTO-UPDATE waits for a current-recipe setting.
+- **Framing guidelines:** the "event" found in M65 is the camera's settings dispatcher, and it ignores the guideline setting. The live-view reader is still to be found. GOLDEN RATIO is not added.
+- **Memory:** +1,164 bytes (304,664 of 327,680); no new image buffer. M64's report overstated one memory figure by 1,024 bytes; nothing was lost.
+- **Tests:** 3,369 passed, nothing changed by the run.
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged.
+- **Reports:** `X100T_M66_*.md` (9) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (9 records updated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Update 2026-12-07, milestone 67: RAW conversion sizes and effects, card film identity, UNSELECT and COMPARE WITH CURRENT
+
+- **UNSELECT RECIPE** (CREATIVE EFFECTS, after CREATIVE EFFECTS' row): the camera now remembers which recipe it last applied, for this session.
+  - UNSELECT on that recipe forgets it. On any other recipe, or with none selected, it says so and does nothing.
+  - Deleting the file, recalling C1–C7, changing cards or turning the camera off also forgets it. Changing a setting by hand does not.
+  - 7 of 7 checks.
+- **COMPARE WITH CURRENT:** pick a recipe to see how the current settings differ from it, for example "3 DIFFERENT / GRAIN, CHROME, CLARITY".
+  - Settings set to GLOBAL are counted apart, because applying the recipe would not change them.
+  - Nothing is changed. 5 of 5 checks.
+- **RAW CONVERSION sizes:** the camera always converts to Large 3:2, whatever size the RAW was shot at, so the mod's effects cover every conversion. 9 of 9 sizes checked.
+- **RAW CONVERSION effects, one at a time:**
+  - grain, light leaks and film borders are applied; the film border's frame number is the new file's;
+  - DATE STAMP stays off by design;
+  - halation and clarity are **not** applied in a conversion yet;
+  - Color Chrome and FX Blue could not be shown on the test picture;
+  - expired light leaks, NEGATIVE, MONOCHROMATIC COLOR and everything combined took longer than the emulated camera stayed on.
+- **Card films in RAW CONVERSION:** the RAW records the card slot, not the film. If the film in that slot is replaced, the new film is used. If the slot is emptied, PROVIA is used, and the camera only shows this if you open FILM SIMULATION. That is still open.
+- **SHAPE AND ASPECT:** investigated, not added. How the camera crops its sizes is now known, but what a new shape would need (file sizes, previews, playback) is not.
+- **Memory:** +1,504 bytes (306,168 of 327,680); no new image buffer.
+- **Tests:** 3,375 passed, nothing changed by the run.
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged.
+- **Reports:** `X100T_M67_*.md` (9) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (5 records updated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 68 (2026-12-07): RAW development completed, stock shooting controls verified
+
+- **RAW CONVERSION completes every effect it can:**
+  - M67's "camera powered off before the picture was saved" was a test-harness mistake: the STORE press came too early and was lost, and the camera's 2-minute auto power-off followed.
+  - With that fixed, expired light leaks, NEGATIVE (applied exactly once), MONOCHROMATIC COLOR and everything combined are all saved.
+  - Color Chrome and FX Blue are now shown working on a real test scene: saturated colors deepen, and FX Blue acts only on blues; grays are untouched.
+- **Halation and clarity in RAW CONVERSION:** blocked, honestly. The camera keeps no spare memory during a conversion (its only slot holds the output), and the mod does not borrow unverified memory.
+- **Missing card film:** the camera develops PROVIA and labels it PROVIA. A visible warning is not added yet: no safe way to show one has been found.
+- **Shooting controls (the camera's own, now checked end to end in the emulator):** ISO 100–4000, Auto ISO in manual, Program / Aperture / Shutter / Manual, exposure compensation, ND filter, highlight tone, manual-focus ring and VIEW MODE.
+- **Emulator limits found:** test shots get a uniform gray scene, and shutter speeds above 1/500 render wrongly.
+- **Memory:** unchanged (306,168 of 327,680); 84 setting IDs, 56 persistent bytes and 4 page groups free.
+- **Tests:** 3,375 passed, nothing changed by the run.
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged.
+- **Reports:** `X100T_M68_*.md` (10) and `X100T_UPSTREAM_INTEGRATION_LEDGER.md` (3 records updated).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 69 (2026-12-07): wireless menus and module, a real scene at the sensor, sealed history
+
+- **Seal integrity:** M67's "8 changed files" were not tampering. Seals M19 to M68 stored only hashes of files that later milestones kept editing, so checking an old seal against today's files reports drift. All 8 M67 originals were recovered and verified; from M69 on a seal also archives the files' bytes and verifies on its own.
+- **Wi-Fi in the emulator:** both native wireless menus load and configure the Wi-Fi module (136,640 bytes of module firmware, every command accepted), with or without the mod. Phone pairing and PC AUTO SAVE stop before connecting: the emulator has no phone, no access-point mode, and its access point cannot be given to the X100T boot yet.
+- **Test shots now see a real scene:** a chart fed to the sensor before readout comes out in the JPEG (correlation 0.76), stock and mod alike.
+- **Fast shutter speeds:** 1/1000 and 1/2000 still come out too bright. The cause is now located in the emulator's leaf-shutter timing (a negative interval wraps to a long exposure); 1/15 to 1/500 are valid.
+- **Fn / Q:** Fn1 (movie by default), the Q menu and its editor work in stock. No mod shortcut was added. The eye sensor cannot be simulated until the emulator wires its proximity model.
+- **Storage:** date folders need X100T hooks not yet identified; nothing was added. No AUTO-UPDATE; recipe-restore error paths still not exercised.
+- **Memory:** unchanged (306,168 of 327,680).
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged. No camera.
+
+## Milestone 70 (2026-12-07): stock tone and noise reduction measured at the sensor, films rechecked
+
+- **Test scenes:** six original test scenes (tone ramps, color patches, edges, noise, skin, a composed outdoor scene, a flat field) now enter the emulated camera at the sensor. Results are repeatable to the byte.
+- **Highlight and shadow tone:** the camera's own −2..+2 settings are measured at every value. They are traced to the exact hardware words they change: a ten-word gain table in the still processor, recorded for all ten values.
+- **Half steps (−1.5, −0.5, +0.5, +1.5):** not added. FujiMod's definition of them is not documented anywhere we could read, and the camera's own steps are uneven, so any half step would be guesswork.
+- **Noise reduction:** the X100T's image processor has the same noise-reduction controls FujiMod's named modes use, at the same addresses, and the camera's NR setting scales them as documented. The emulator does not simulate noise-reduction pixels (−2 and +2 give identical pictures). So no named mode was added; one could not be checked.
+- **Smooth skin, grain texture:** not added (no definition, no permitted source).
+- **Films:** all 12 rechecked on new scenes. Stock films are unchanged with the mod loaded, REALA ACE's tone equals PROVIA's, ACROS is fully neutral. No film table changed.
+- **Shutter:** linear RAW data shows the emulator's exposure also folds over at 1/30, not only at 1/1000 and faster. Usable range: 1/60 to 1/500.
+- **Memory:** unchanged (306,168 of 327,680).
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged.
+- Historical limitation (carried): seals m19-end to m68-end were hash-only; 952 entries drifted, 389 were recovered and verified, **563 remain unrecovered and are not verified** (X100T_M69_HISTORICAL_INTEGRITY.md).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 71 (2026-12-07): the camera's tone pipeline traced to its source; cross-body library indexed
+
+- **Where tone comes from:** traced end to end. The camera's highlight and shadow settings pick one entry from a
+  built-in table of 22 gain values, and a single copy routine writes it to the image processor when the picture is
+  taken. Changing the setting in the menu writes nothing to the processor; HIGHLIGHT +2 changes only 6 of the
+  processor's 1,008 words.
+- **Half steps:** the camera already contains a routine that mixes two table entries value by value. M71 defines −1.5,
+  −0.5, +0.5 and +1.5 as that mix at the halfway point. This is our own approximation, not FujiMod's definition. On every
+  table value it stays inside the hardware's range, between its neighbors and in order. It is not built into the menus
+  yet, so no picture has been taken with it.
+- **Noise reduction:** the camera's code that writes it is found. The emulator stores the noise-reduction settings but
+  does not apply them to pixels, so no named mode was added.
+- **Other cameras:** 19 research assets indexed across 13 EXR II bodies. Only the X100T and X70 have firmware bytes
+  here. Matching found the X70's versions of the copy routine and the tone encoder.
+- **Aspect ratio, keyboard:** not added. The X70's crop method is recorded for reference; the X100T's equivalent hook
+  points and a usable text-entry screen are still not found.
+- **Memory:** measured; nothing changed (306,168 of 327,680). The only real saving found is 152 bytes.
+- **Inventory:** 14 / 8 / 3 / 15 / 25, unchanged.
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified** (X100T_M69_HISTORICAL_INTEGRITY.md).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 72 (2026-12-08): half-step highlight and shadow built and photographed in the emulator
+
+- **Half steps (−1.5, −0.5, +0.5, +1.5):** built. The menus offer them for HIGHLIGHT and SHADOW, Q shows them,
+  recipes and custom settings keep them, RESET clears them. Old settings and recipes read exactly as before.
+- **Pictures:** taken in the emulated camera with its own processing. Whole steps are identical to an unmodified
+  camera. Every half step lands between its two neighbors, for PROVIA, Velvia, CLASSIC CHROME and ACROS. RAW data is
+  unchanged.
+- **Mistakes found and fixed:** an early build left Velvia at +1 while the menu said +1.5, and a later one left a few
+  small table lookups at the whole step. Both are fixed and kept on record.
+- **RAW CONVERSION:** develops a file at the whole step its metadata records, since no field can record a half step.
+- **Noise reduction:** no named modes added (still not checkable in the emulator).
+- **Continuous shooting:** works in the experimental emulator; the first point where it differs from a single shot
+  is found.
+- **Memory:** 308,156 of 327,680 bytes. A 128-byte saving was measured but not adopted.
+- **Inventory:** 14 / 9 / 3 / 15 / 24 (half steps moved from not implemented to emulator partial).
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified** (X100T_M69_HISTORICAL_INTEGRITY.md).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 74 (2026-12-10): persistence, custom slots and film bracketing photographed
+
+- **The M73 RAW difference is explained.** Plan-c and plan-d photograph the same scene the same way. In autofocus the lens is still moving when the picture is taken, so a small timing difference changed the focus. With manual focus the RAW files are byte-identical.
+- **Half steps survive turning the camera off and on.** The camera's own shutdown saves them, and pictures afterwards match pictures taken without the restart. Changing the value afterwards works normally.
+- **Custom slots C1–C7 keep half steps.** CUSTOM 2 saved at +1.5 shows +1.5 on its page, and recalling it gives the same picture as setting +1.5 by hand, also after a restart.
+- **FILM SIMULATION bracketing works with every film in the menu: all 20.** One press gives three pictures, each identical to a single shot of that film, also with half-step tone and Color Chrome, and after a restart. The emulator needed a declared face-detection answer for this. Its timing comes from another camera.
+- **Continuous shooting works** (one held press, about 3 frames per second in the emulator). Half-step tone is in every frame, but the mod's effects such as Color Chrome are skipped in continuous frames, as designed. This is now photographed and recorded as a limitation.
+- **Not built:** grain bracketing (no defined meaning) and fractional RAW CONVERSION (its menu rows are not traced).
+- **Memory:** unchanged, 308,284 of 327,680 bytes.
+- **Inventory:** 16 verified, 7 partial, 3 host only, 15 blocked, 24 not implemented.
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified** (X100T_M69_HISTORICAL_INTEGRITY.md).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**

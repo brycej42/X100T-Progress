@@ -42,7 +42,17 @@
   "MM DD 'YY": 687,
   "TIME": 590,
   "BOTTOM RIGHT": 744,
-  "BOTTOM LEFT": 725
+  "BOTTOM LEFT": 725,
+  "+6": 553,
+  "-6": 553,
+  "+7": 553,
+  "-7": 552,
+  "+8": 553,
+  "-8": 553,
+  "+9": 553,
+  "-9": 553,
+  "CUSTOM": 630,
+  "GLOBAL": 628
  },
  "evidence": {
   "run": "reports/custom-run/m46-arch10 (moved to reports/m46-prov/diag/ after use)",
@@ -74,7 +84,17 @@
   "MM DD 'YY": "M57 run m57-u-values2 FORMAT, x 519-687",
   "TIME": "M57 run m57-u-values3 FORMAT, x 519-590",
   "BOTTOM RIGHT": "M57: clipped unshifted (m57-u-values0, x 520-719+); CORNER list m57-u-page drive-24 226 px wide, so 519 + 225 (list rows 1 px wider, M55 RED); confirmed in m57-u-values0-final",
-  "BOTTOM LEFT": "M57: clipped unshifted (m57-u-values1, x 520-719+); CORNER list m57-u-page drive-24 207 px wide, so 519 + 206; confirmed in m57-u-values1-final"
+  "BOTTOM LEFT": "M57: clipped unshifted (m57-u-values1, x 520-719+); CORNER list m57-u-page drive-24 207 px wide, so 519 + 206; confirmed in m57-u-values1-final",
+  "+6": "reports/m64-prov/extents/m64-m-extent6-drive-27-panel.png WARM-COOL, x 520-553",
+  "-6": "reports/m64-prov/extents/m64-m-extent6-drive-27-panel.png MAGENTA-GREEN, x 520-553",
+  "+7": "reports/m64-prov/extents/m64-m-extent7-drive-27-panel.png WARM-COOL, x 520-553",
+  "-7": "reports/m64-prov/extents/m64-m-extent7-drive-27-panel.png MAGENTA-GREEN, x 520-552",
+  "+8": "reports/m64-prov/extents/m64-m-extent8-drive-27-panel.png WARM-COOL, x 520-553",
+  "-8": "reports/m64-prov/extents/m64-m-extent8-drive-27-panel.png MAGENTA-GREEN, x 520-553",
+  "+9": "reports/m64-prov/extents/m64-m-extent9-drive-27-panel.png WARM-COOL, x 520-553",
+  "-9": "reports/m64-prov/extents/m64-m-extent9-drive-27-panel.png MAGENTA-GREEN, x 520-553",
+  "CUSTOM": "M66 run m66-c-page drive-15 GRAIN EFFECT and HALATION, drive-17 NEGATIVE and DATE STAMP (selected), x 519-630, unshifted",
+  "GLOBAL": "M66 run m66-c-page drive-15 COLOR CHROME (gray row), x 519-628, unshifted"
  },
  "unmeasured": []
 }

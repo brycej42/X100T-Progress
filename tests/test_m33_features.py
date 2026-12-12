@@ -38,7 +38,10 @@ def test_recall_calls_rows_follow_after_the_fallback():
 
 def test_base_rows_still_keep_the_current_film_and_never_hide_all():
     src = MOD.read_text()
-    assert '|| (int)key == film' in src and 'if (kept && key < BUILTIN_IDS' in src
+    # M66 correction (2026-12-06): a table whose keys are not film values (RAW CONVERSION's picker,
+    # CARD_TABLE_KEYS_NOT_FILMS) keeps every base row; film tables hide as before.
+    assert '|| (int)key == film' in src and (
+        'if (kept && !(table->flags & CARD_TABLE_KEYS_NOT_FILMS) && key < BUILTIN_IDS && hidden_builtin >> key & 1 &&' in src)
     assert 'film == CARD_FIRST_VALUE + i' in src
 
 

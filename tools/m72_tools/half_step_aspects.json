@@ -1,0 +1,100 @@
+{
+ "aspects": [
+  {
+   "aspect": "Selection in SHOOTING MENU 2 (HIGHLIGHT / SHADOW TONE lists)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "every stage-G run selects there; screenshots reports/m72-prov/menu/"
+  },
+  {
+   "aspect": "Selection in EDIT/SAVE CUSTOM SETTING",
+   "emulator": "NOT EXERCISED",
+   "physical": "NOT EXERCISED",
+   "evidence": "nodes verified and extended by fx_menu.tone_choices; host tests only"
+  },
+  {
+   "aspect": "Q menu display",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "m72-q-hl+1.5-sh-0.5 tiles +1.5 / -0.5 (reports/m72-prov/q/)"
+  },
+  {
+   "aspect": "Q menu value change",
+   "emulator": "BLOCKED",
+   "physical": "NOT EXERCISED",
+   "evidence": "no command-dial input in the runner (B-11)"
+  },
+  {
+   "aspect": "Capture: programmed gain table",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "every validly navigated stage-G run equals the independent definition (bus watch), final plan plan-d"
+  },
+  {
+   "aspect": "Capture: JPEG pixels (half between neighbors, integers exact)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "0 of 168 wedge checks outside; stage A = stage G at integers (max difference 0)"
+  },
+  {
+   "aspect": "Combined HL + SH (bilinear)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "m72-b-* gain tables equal the definition; HL and SH halves act on separate wedge ranges"
+  },
+  {
+   "aspect": "Films: PROVIA, CLASSIC CHROME, ACROS (keys 0-99), Velvia (keys 100-199)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "batches 5-7; plan-b failed Velvia (silent substitution), fixed in plan-c/d"
+  },
+  {
+   "aspect": "Other DR, ISO and grid variants",
+   "emulator": "NOT EXERCISED",
+   "physical": "NOT EXERCISED",
+   "evidence": "DR100, ISO 200 and variant 1 only at a shot"
+  },
+  {
+   "aspect": "RAW+JPEG: RAW samples unchanged",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "CFA identical at +1, +1.5, +2 and at 0, +1, +1.5"
+  },
+  {
+   "aspect": "RAW CONVERSION",
+   "emulator": "NOT IMPLEMENTED (by design)",
+   "physical": "NOT EXERCISED",
+   "evidence": "no field records a converted half value (B-12); development suspended to the RAF's integer, verified"
+  },
+  {
+   "aspect": "Recipes (read, write, compare)",
+   "emulator": "PARTIAL (host verified)",
+   "physical": "NOT EXERCISED",
+   "evidence": "parser/serializer host tests; no emulator recipe run with a half value"
+  },
+  {
+   "aspect": "C1-C7 and settings persistence",
+   "emulator": "PARTIAL (host verified)",
+   "physical": "NOT EXERCISED",
+   "evidence": "format 3 unchanged, values 20/21; host tests; no emulator power cycle with a half value"
+  },
+  {
+   "aspect": "Stale-state rule (display = capture)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "m72-s-* runs: +1.5 then +1 clears; reopen keeps; HL half survives an SH change"
+  },
+  {
+   "aspect": "Metadata",
+   "emulator": "LIMITED",
+   "physical": "NOT EXERCISED",
+   "evidence": "maker note records the anchor integer; no field invented (B-12)"
+  },
+  {
+   "aspect": "Equivalence to FujiMod half steps",
+   "emulator": "NOT CLAIMED",
+   "physical": "NOT EXERCISED",
+   "evidence": "original definition: stock blend rule at t=64"
+  }
+ ]
+}

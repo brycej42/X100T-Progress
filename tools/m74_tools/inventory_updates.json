@@ -1,0 +1,18 @@
+{
+ "features": {
+  "FILM SIMULATION BKT": {
+   "status": "EMULATOR VERIFIED",
+   "limitations_m74": "native FILM SIMULATION BKT verified on experimental build 4 for all 20 plan-f picker films, each frame pixel-identical to the single shot of its film, with half-step tone and Color Chrome, and across a power cycle; it completes only with the emulator's declared empty face results, whose latency is an X-E2S measurement (X100T unmeasured); card films not offered; physical behavior not verified (X100T_M74_FILM_BRACKETING.md)"
+  },
+  "Continuous-burst limitation of still passes": {
+   "status": "EMULATOR VERIFIED",
+   "limitations_m74": "photographed: a held CL press with Color Chrome STRONG gives frames equal to the neutral single shot (passes skipped); FILM SIMULATION BKT frames carry the effect; tone holds in CL, CH and brackets; the skip is not shown to the user (X100T_M74_BURST_EFFECTS.md)"
+  },
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "limitations_m74": "half steps survive stock power-off and a cold power-on with the anchor rule (a native change after the restore wins); C2 saves and recalls +1.5 across a cycle; COLOR beyond ±2 still not built; RAW CONVERSION fractional selection not implemented (X100T_M74_TONE_PERSISTENCE.md, X100T_M74_TONE_RAW_CONVERSION.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m74": "EDIT/SAVE CUSTOM SETTING and SELECT CUSTOM SETTING carry half-step tone (CUSTOM 2 photographed, CUSTOM 7 unsaved recalls 0); C1 and C3-C6 not photographed (X100T_M74_TONE_PERSISTENCE.md)"
+  }
+ }
+}

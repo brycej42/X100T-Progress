@@ -211,11 +211,13 @@ def test_clarity_is_applied_since_m47(host, clarity):
     assert (result['loaded'], result['partial'], result['refused']) == (1, 0, 0)
 
 
+# M72 correction (2026-12-08): 1.5 is a supported half step since M72 (X100T_M72_TONE_RECIPE_COMPATIBILITY.md); 1.25 is
+# this test's unsupported value now.
 def test_override_replaces_an_unsupported_value(host):
-    good = recipe(highlight=1.5, overrides=dict(exr2=dict(highlight=1)))
+    good = recipe(highlight=1.25, overrides=dict(exr2=dict(highlight=1)))
     assert parse(host, 'recipe', good)['loaded'] == 1
-    assert parse(host, 'recipe', recipe(highlight=1.5))['refused'] == 1
-    assert parse(host, 'recipe', recipe(overrides=dict(exr2=dict(highlight=1.5))))['refused'] == 1
+    assert parse(host, 'recipe', recipe(highlight=1.25))['refused'] == 1
+    assert parse(host, 'recipe', recipe(overrides=dict(exr2=dict(highlight=1.25))))['refused'] == 1
 
 
 @pytest.mark.parametrize('body', [

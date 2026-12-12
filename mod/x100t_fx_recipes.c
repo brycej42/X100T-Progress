@@ -16,6 +16,8 @@
 #include "jsmn.h"
 #include "x100t_fx_settings.h"
 #include "x100t_film_processing.h"
+#include "x100t_text_entry.h"
+extern volatile unsigned int x100t_fx_text[64];
 
 #define TEXT_BYTES 4096
 #define TOKENS 384
@@ -23,7 +25,7 @@
 #define SLOTS 7
 #define CARD_FIRST_VALUE (FILM_FIRST + FILM_COUNT)
 #define CARD_TABLES 8
-#define CARD_TEXTS 6
+#define CARD_TEXTS 8          /* M66: the seven picker labels (6 before M66 left the seventh unwritten) and RAW CONVERSION's */
 #define CARD_NAME_CHARS 27
 #define CARD_LINE_CHARS 30
 #define RECORD_WORDS 8
@@ -40,14 +42,17 @@ int storage_current_drive_wrapper(void);
 extern struct fx_recipe x100t_fx_recipes[SLOTS];
 /* M47: seven effect values made a recipe 38 bytes; M55: eleven make it 42; M56: thirteen, 44. The array lives at
  * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */
-_Static_assert(sizeof(struct fx_recipe) == 48, "recipe layout read by still_effects.store");
+_Static_assert(sizeof(struct fx_recipe) == 52, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two */
 extern volatile unsigned int x100t_fx_recipe_status[8];
 extern volatile unsigned int x100t_fx_profile_counts[8];
 #define COUNT_FILM_FALLBACK 7
 enum { RECIPE_ASSIGNED, RECIPE_LOADED, RECIPE_REFUSED, RECIPE_SKIPPED_KEYS, FILMS_LOADED, FILMS_REFUSED, RECIPE_UNAVAILABLE, RECIPE_APPLIED };
 
 /* Written by the host from the film menu's plan. */
-struct card_table { unsigned int *children, *records, count; const unsigned int *rows; };
+/* M66: flags bit 0 (CARD_TABLE_KEYS_NOT_FILMS): the table's keys are not film values (RAW CONVERSION's picker, keys 0-19
+ * then card films 24-39), so built-in hiding, which reads keys as film values, leaves its base rows alone. */
+#define CARD_TABLE_KEYS_NOT_FILMS 1u
+struct card_table { unsigned int *children, *records, count; const unsigned int *rows; unsigned int flags; };
 struct card_slot { unsigned short *text[CARD_TEXTS]; unsigned short *lines[3]; unsigned int icon; };
 struct card_plan { unsigned int tables; struct card_table table[CARD_TABLES]; struct card_slot slot[FILM_CARDS]; };
 extern const struct card_plan x100t_fx_card_plan;
@@ -93,11 +98,68 @@ static const struct key effect_keys[] = {
     {"light_leaks_color", leak_colors, FX_LEAKS_COLOR}, {"light_leaks_expired", leak_expired, FX_LEAKS_EXPIRED},
     {"film_borders", leak_expired, FX_BORDERS}, {"film_borders_style", border_styles, FX_BORDERS_STYLE},
     {"date_stamp", leak_expired, FX_STAMP}, {"date_stamp_style", stamp_styles, FX_STAMP_STYLE},
-    {"date_stamp_format", stamp_formats, FX_STAMP_FORMAT}, {"date_stamp_corner", stamp_corners, FX_STAMP_CORNER}, {0, 0, 0}
+    {"date_stamp_format", stamp_formats, FX_STAMP_FORMAT}, {"date_stamp_corner", stamp_corners, FX_STAMP_CORNER},
+    {"negative", leak_expired, FX_NEGATIVE}, {0, 0, 0}     /* M58 NEGATIVE, FujiMod's schema: off, on */
 };
 
 static char text[TEXT_BYTES] __attribute__((aligned(32)));
 static jsmntok_t tokens[TOKENS];
+
+/* M64 MONOCHROMATIC COLOR: FujiMod's monochromatic_color, "WC +2 MG -1" as Fuji and recipe sites write it, "" for
+ * none (recipe-file.schema.json, 40 characters at most). The grammar is that of Taylor Chapman's tone_text.c,
+ * restricted to WC and MG: words and signed one-digit numbers, separated by anything else; case is ignored; the words
+ * "monochromatic", "color", "toning" and the like are ignored; WC or MG takes the number after it. Any other word,
+ * a number without WC or MG before it, or two digits refuses the text; nothing is guessed. Stored as CLARITY: 0, 1-9
+ * for +1..+9, 10-18 for -1..-9. */
+static int mono_alnum(char c)
+{
+    return (unsigned int)((c | 32) - 'a') < 26u || (unsigned int)(c - '0') < 10u;
+}
+static int mono_word(int start, int length, const char *word)
+{
+    int k;
+    for (k = 0; k < length && word[k] && (text[start + k] | 32) == word[k]; ++k)
+        ;
+    return k == length && !word[k];
+}
+static int mono_text(const jsmntok_t *value, unsigned char *wc, unsigned char *mg)
+{
+    static const char *const ignored[] = {"highlight", "split", "toning", "monochromatic", "color", "colour", "tone",
+                                          "effects", 0};
+    int i, key = 0, steps[2] = {0, 0};
+    if (value->type != JSMN_STRING || value->end - value->start > 40)
+        return 0;
+    for (i = value->start; i < value->end;) {
+        int sign = 0, word, length, k, skip = 0;
+        if (!mono_alnum(text[i]) && text[i] != '+' && text[i] != '-') {
+            ++i;
+            continue;
+        }
+        if (text[i] == '+' || text[i] == '-')
+            sign = text[i++] == '-' ? -1 : 1;
+        for (word = i; i < value->end && mono_alnum(text[i]); ++i)
+            ;
+        length = i - word;
+        if (sign || (length && (unsigned int)(text[word] - '0') < 10u)) {
+            if (length != 1 || (unsigned int)(text[word] - '0') >= 10u || !key)
+                return 0;
+            steps[key - 1] = sign < 0 ? '0' - text[word] : text[word] - '0';
+            key = 0;
+        } else if (mono_word(word, length, "wc")) {
+            key = 1;
+        } else if (mono_word(word, length, "mg")) {
+            key = 2;
+        } else {
+            for (k = 0; ignored[k]; ++k)
+                skip |= mono_word(word, length, ignored[k]);
+            if (!skip)
+                return 0;
+        }
+    }
+    *wc = (unsigned char)(steps[0] >= 0 ? steps[0] : 9 - steps[0]);
+    *mg = (unsigned char)(steps[1] >= 0 ? steps[1] : 9 - steps[1]);
+    return 1;
+}
 static char assigned[SLOTS][NAME_BYTES];
 static char path[48];
 static int handle, slot, read_length, card, cards_published;
@@ -497,24 +559,8 @@ static int native_input(int key, const jsmntok_t *token)
         int input = token->type == JSMN_STRING ? find_exact(token, key == FX_STOCK_DR ? dynamic_ranges : white_balances) : -1;
         return input < 0 ? NO_INPUT : input;
     }
-    if (key == FX_STOCK_HIGHLIGHT || key == FX_STOCK_SHADOW) {
-        /* Tones are numbers in the schema: 1.0 is an integer and 1.5 is unsupported, never rounded. */
-        jsmntok_t whole = *token;
-        for (i = token->start; i < token->end; ++i)
-            if (text[i] == '.') {
-                whole.end = i;
-                if (i + 1 == token->end)
-                    return NO_INPUT;
-                for (++i; i < token->end; ++i)
-                    if (text[i] != '0')
-                        return NO_INPUT;
-            }
-        token = &whole;
-        if (!read_int(token, &value))
-            return NO_INPUT;
-    } else if (!read_int(token, &value)) {
+    if (!read_int(token, &value))
         return NO_INPUT;
-    }
     if (key == FX_STOCK_ISO) {
         const struct iso_value *row = iso_values;
         for (; row->number; ++row)
@@ -534,9 +580,41 @@ static int native_input(int key, const jsmntok_t *token)
         return NO_INPUT;
     if (key == FX_STOCK_COLOR)
         return color_inputs[value + 2];
-    if (key == FX_STOCK_HIGHLIGHT || key == FX_STOCK_SHADOW)
-        return 2 - value;
     return value + 2;
+}
+
+/* M72: HIGHLIGHT and SHADOW are numbers in the schema, -2 to +2 in half steps. 1.0 is the integer 1; 1.5 is a half step
+ * (X100T_M72_TONE_RECIPE_COMPATIBILITY.md), stored as its lower integer neighbor's stock input and the mod's half value
+ * (1-4 for -1.5, -0.5, +0.5, +1.5; 0 for an integer). Any other fraction, an exponent or a value out of range refuses the
+ * file: nothing is rounded or substituted. */
+static int tone_input(const jsmntok_t *token, unsigned char *half)
+{
+    jsmntok_t whole = *token;
+    int i, value, twice, odd = 0;
+    for (i = token->start; i < token->end; ++i)
+        if (text[i] == '.') {
+            whole.end = i;
+            if (i + 1 == token->end)
+                return NO_INPUT;
+            if (text[i + 1] == '5')
+                odd = 1;
+            else if (text[i + 1] != '0')
+                return NO_INPUT;
+            for (i += 2; i < token->end; ++i)
+                if (text[i] != '0')
+                    return NO_INPUT;
+        }
+    if (!read_int(&whole, &value) || value < -2 || value > 2)
+        return NO_INPUT;
+    twice = 2 * value + (odd ? (text[token->start] == '-' ? -1 : 1) : 0);
+    if (twice < -4 || twice > 4)
+        return NO_INPUT;
+    if (!odd) {
+        *half = 0;
+        return 2 - value;
+    }
+    *half = (unsigned char)((twice + 5) / 2);
+    return 2 - (twice - 1) / 2;
 }
 
 
@@ -550,7 +628,7 @@ static const char *const stock_choice_keys[] = { "values", 0 };
 static const char *const stock_choice_fields[] = { "setting", "value", "stock", 0 };
 static const char *const dedicated_fields[] = { "iso", "dynamic_range", "white_balance", "wb_kelvin", "white_balance_red", "white_balance_blue",
     "highlight", "shadow", "color", "sharpness", "high_iso_nr", "exposure_compensation_thirds", "auto_iso1", "auto_iso2", "auto_iso3",
-    "grain_roughness", "grain_size", "color_chrome_effect", "color_chrome_fx_blue", "clarity", "d_range_priority", "stock_choices", 0 };
+    "grain_roughness", "grain_size", "color_chrome_effect", "color_chrome_fx_blue", "clarity", "d_range_priority", "stock_choices", "monochromatic_color", 0 };
 
 /* Entries in a valid stock_choices object, or -1. */
 static int stock_choices_entries(int object, int count)
@@ -656,6 +734,12 @@ static int recipe_layer(struct fx_recipe *candidate, int object, int replacing, 
                 return 0;
             continue;
         }
+        if (exact(key, "monochromatic_color")) {      /* M64 */
+            if (!mono_text(value, &candidate->values[FX_MONO_WC], &candidate->values[FX_MONO_MG]))
+                return 0;
+            found = 1;
+            continue;
+        }
         if (exact(key, "clarity")) {
             if (!read_int(value, &number) || number < -5 || number > 5)
                 return 0;
@@ -711,7 +795,10 @@ static int recipe_layer(struct fx_recipe *candidate, int object, int replacing, 
                     found = 1;
                     continue;
                 }
-                input = native_input(i, value);
+                if (i == FX_STOCK_HIGHLIGHT || i == FX_STOCK_SHADOW)
+                    input = tone_input(value, &candidate->values[i == FX_STOCK_HIGHLIGHT ? FX_TONE_HL : FX_TONE_SH]);
+                else
+                    input = native_input(i, value);
                 if (input == NO_INPUT)
                     return 0;
                 candidate->inputs[i] = (signed char)input;
@@ -1198,12 +1285,36 @@ enum { ACT_SAVE_NODE, ACT_SAVE_NOTE, ACT_SAVE_PAIRS = 2, ACT_SAVES = 22, ACT_SAV
 void fx_directory_scan_library(void (*callback)(int status));
 /* M53: DUPLICATE RECIPE (words 0-63) and DELETE RECIPE (64-127); layout with the operations at the end of this file. */
 extern volatile unsigned int x100t_fx_manage[128];
+/* M64: UPDATE RECIPE's words, one manage block of their own (STATE + 0x1400); layout at the end of this file. */
+extern volatile unsigned int x100t_fx_update[64];
+/* M67: UNSELECT RECIPE (words 0-63) and COMPARE WITH CURRENT (64-127), the same layout (STATE + 0x1800). */
+extern volatile unsigned int x100t_fx_select[128];
 #define MANAGE_LIST_PAIR 24
 #define MANAGE_LIST_RECORD 26
 #define MANAGE_LIST_CHILDREN 34
 #define MANAGE_CREATIVE_PAIR 48    /* M56: CREATIVE EFFECTS' SHOOTING list pair (48, 49) and record (50-57) */
 static struct fx_recipe library[LIBRARY_MAX];
 static char library_files[LIBRARY_MAX][NAME_BYTES];     /* M50: each position's file, for inserting a saved recipe */
+/* M67 (X100T_M67_ACTIVE_RECIPE.md): the recipe RECIPES last applied, by its file name on this card, or empty. Session
+ * only: a cold boot, a card load (insert or replace), deleting that file, UNSELECT RECIPE and any C1-C7 recall clear it;
+ * changing a live setting keeps it (COMPARE WITH CURRENT shows the difference). Mirrored for the host at
+ * x100t_fx_select[ACTIVE_WORDS]. */
+#define ACTIVE_WORDS 48
+static void copy_name(char *to, const char *from);
+static char active_file[NAME_BYTES];
+static void active_set(const char *file)
+{
+    unsigned int i;
+    copy_name(active_file, file);
+    for (i = 0; i < 4u; ++i)
+        x100t_fx_select[ACTIVE_WORDS + i] = (unsigned int)(unsigned char)active_file[i * 4] |
+            (unsigned int)(unsigned char)active_file[i * 4 + 1] << 8 | (unsigned int)(unsigned char)active_file[i * 4 + 2] << 16 |
+            (unsigned int)(unsigned char)(i * 4 + 3 < NAME_BYTES ? active_file[i * 4 + 3] : 0) << 24;
+}
+void fx_recipe_active_clear(void)
+{
+    active_set(0);
+}
 static unsigned int library_count;
 static int library_entry = -1;
 static void next_library(void);
@@ -1305,11 +1416,13 @@ static void publish_base_rows(int film)
         }
         for (i = 0; i < count; ++i) {
             unsigned int key = pristine_children[t][i * 2];
-            kept += !(key < BUILTIN_IDS && hidden_builtin >> key & 1) || (int)key == film || (int)key == also_keep;
+            kept += !(key < BUILTIN_IDS && hidden_builtin >> key & 1) || (int)key == film || (int)key == also_keep ||
+                    table->flags & CARD_TABLE_KEYS_NOT_FILMS;
         }
         for (i = 0, v = 0; i < count; ++i) {
             unsigned int key = pristine_children[t][i * 2];
-            if (kept && key < BUILTIN_IDS && hidden_builtin >> key & 1 && (int)key != film && (int)key != also_keep)
+            if (kept && !(table->flags & CARD_TABLE_KEYS_NOT_FILMS) && key < BUILTIN_IDS && hidden_builtin >> key & 1 &&
+                (int)key != film && (int)key != also_keep)
                 continue;
             table->children[v * 2] = key;
             table->children[v * 2 + 1] = pristine_children[t][i * 2 + 1];
@@ -1453,10 +1566,85 @@ static int same_file(const char *a, const char *b)
     return 1;
 }
 
+/* M73 (X100T_M73_RECIPE_IMPROVEMENTS.md): FujiMod's "opening RECIPES selects the loaded recipe". Stock places an option
+ * list's cursor on the row whose key its setting-to-key translation gives (x100t_translate_entry; the setting read does
+ * not place it, plan-e). RECIPES' keys are library positions,
+ * so its value is the active recipe's position; with none active, or its file no longer listed, 0 (the first row, as
+ * before M73). Every other recipe action row still reads 0. Nothing is applied or written: OK still applies the row
+ * under the cursor (x100t_fx_commit), BACK still leaves everything as it was. */
+unsigned int x100t_fx_action_value(unsigned int setting)
+{
+    unsigned int i;
+    if (fx_text_key(setting, &i))       /* M76: the text-entry page's rows */
+        return i;
+    if (setting != FX_RECIPE_SETTING || !active_file[0])
+        return 0;
+    for (i = 0; i < library_count; ++i)
+        if (same_file(active_file, library_files[i]))
+            return i;
+    return 0;
+}
+
+/* M76 RENAME RECIPE (x100t_text_entry.c): each library row's display name as its file holds it, when every character
+ * is one the text-entry page offers (A-Z, 0-9, '-', '.', space) and it fits RENAME_BYTES - 1; else its length is -1 and
+ * the recipe is not opened for renaming (its name is never truncated or rewritten). A file without a name starts empty. */
+#define RENAME_BYTES 25
+static char rename_names[LIBRARY_MAX][RENAME_BYTES];
+static signed char rename_lengths[LIBRARY_MAX];
+
+static int rename_character(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == ' ';
+}
+
+static void rename_capture(unsigned int position, int token)
+{
+    int n, i;
+    rename_names[position][0] = 0;
+    rename_lengths[position] = 0;
+    if (token < 0)
+        return;
+    n = tokens[token].end - tokens[token].start;
+    if (tokens[token].type != JSMN_STRING || n < 0 || n >= RENAME_BYTES) {
+        rename_lengths[position] = -1;
+        return;
+    }
+    for (i = 0; i < n; ++i) {
+        if (!rename_character(text[tokens[token].start + i])) {
+            rename_names[position][0] = 0;
+            rename_lengths[position] = -1;
+            return;
+        }
+        rename_names[position][i] = text[tokens[token].start + i];
+    }
+    rename_names[position][n] = 0;
+    rename_lengths[position] = (signed char)n;
+}
+
+static void rename_move(unsigned int to, unsigned int from)
+{
+    unsigned int i;
+    for (i = 0; i < RENAME_BYTES; ++i)
+        rename_names[to][i] = rename_names[from][i];
+    rename_lengths[to] = rename_lengths[from];
+}
+
+int fx_rename_name(unsigned int position, char *name, unsigned int limit)
+{
+    int i;
+    if (position >= library_count || rename_lengths[position] < 0 || (unsigned int)rename_lengths[position] > limit)
+        return -1;
+    for (i = 0; i < rename_lengths[position]; ++i)
+        name[i] = rename_names[position][i];
+    name[i] = 0;
+    return rename_lengths[position];
+}
+
 static void library_label(unsigned int position, int count, const char *file)
 {
     unsigned short *first = x100t_fx_library_plan.texts[position][0], *second = x100t_fx_library_plan.texts[position][1];
     int favorite = -1, i, n, name = member(0, count, "name"), limit;
+    rename_capture(position, name);
     for (i = 0; i < SLOTS; ++i)
         if (assigned[i][0] && same_file(assigned[i], file))
             favorite = i;
@@ -1554,8 +1742,8 @@ static void publish_library(void)
         }
         if (library_count) {
             unsigned int k;
-            for (k = 0; k < 2; ++k) {           /* M53: DUPLICATE RECIPE, DELETE RECIPE: the library's rows as choices */
-                volatile unsigned int *manage = &x100t_fx_manage[k * 64];
+            for (k = 0; k < 3; ++k) {           /* M53: DUPLICATE RECIPE, DELETE RECIPE; M64: UPDATE RECIPE: the library's rows as choices */
+                volatile unsigned int *manage = k == 2 ? x100t_fx_update : &x100t_fx_manage[k * 64];
                 unsigned int *children = (unsigned int *)manage[MANAGE_LIST_CHILDREN];
                 if (!manage[MANAGE_LIST_PAIR] || !children)
                     continue;
@@ -1578,6 +1766,46 @@ static void publish_library(void)
             pair[1] = x100t_fx_manage[MANAGE_CREATIVE_PAIR + 1];
             for (w = 0; w < RECORD_WORDS; ++w)
                 record[w] = x100t_fx_manage[MANAGE_CREATIVE_PAIR + 2 + w];
+            pair += 2;
+            record += RECORD_WORDS;
+        }
+        if (library_count) {
+            unsigned int k;
+            for (k = 0; k < 2; ++k) {           /* M67: UNSELECT RECIPE, COMPARE WITH CURRENT, after CREATIVE EFFECTS */
+                volatile unsigned int *manage = &x100t_fx_select[k * 64];
+                unsigned int *children = (unsigned int *)manage[MANAGE_LIST_CHILDREN];
+                if (!manage[MANAGE_LIST_PAIR] || !children)
+                    continue;
+                for (i = 0; i < library_count; ++i) {
+                    children[i * 2] = i;
+                    children[i * 2 + 1] = 0;
+                }
+                children[library_count * 2] = MENU_END;
+                children[library_count * 2 + 1] = 0;
+                pair[0] = manage[MANAGE_LIST_PAIR];
+                pair[1] = manage[MANAGE_LIST_PAIR + 1];
+                for (w = 0; w < RECORD_WORDS; ++w)
+                    record[w] = manage[MANAGE_LIST_RECORD + w];
+                pair += 2;
+                record += RECORD_WORDS;
+            }
+        }
+        /* M76: NAME RECIPE (M77: always listed; its RECIPE row lists NEW RECIPE, key 0, then the library's rows, keys
+         * 1..n), or the development-only TEXT ENTRY page, last */
+        if (x100t_fx_text[TEXT_PAIR + 1]) {
+            unsigned int *children = (unsigned int *)x100t_fx_text[TEXT_RECIPE_CHILDREN];
+            if (children) {
+                for (i = 0; i <= library_count; ++i) {
+                    children[i * 2] = i;
+                    children[i * 2 + 1] = 0;
+                }
+                children[(library_count + 1) * 2] = MENU_END;
+                children[(library_count + 1) * 2 + 1] = 0;
+            }
+            pair[0] = x100t_fx_text[TEXT_PAIR];
+            pair[1] = x100t_fx_text[TEXT_PAIR + 1];
+            for (w = 0; w < RECORD_WORDS; ++w)
+                record[w] = x100t_fx_text[TEXT_RECORD + w];
             pair += 2;
             record += RECORD_WORDS;
         }
@@ -1630,8 +1858,12 @@ int storage_submit_name(done1 callback, const char *name, int zero);
 int storage_check_media_ready(int zero);
 enum { SAVE_IDLE, SAVE_PENDING, SAVE_WRITING };
 enum { SAVE_OK, SAVE_FULL = -20, SAVE_NO_CARD = -21, SAVE_EXISTS = -22, SAVE_SERIALIZE = -23, SAVE_VERIFY = -24,
-       SAVE_PARSE = -25, SAVE_NUMBERS = -26 };
+       SAVE_PARSE = -25, SAVE_NUMBERS = -26, SAVE_BUSY = -27 };
 static char save_text[SAVE_TEXT_BYTES];
+/* M77 naming at creation: the display name of the save the NAME RECIPE page queued (0: an ordinary save, titled
+ * with its file name), and whether the outcome goes back to the page. */
+static char save_name[RENAME_BYTES];
+static int save_named;
 static unsigned int save_length, save_number, save_written;
 static char save_file[NAME_BYTES];
 static void (*save_finished)(void);
@@ -1657,6 +1889,17 @@ static unsigned int put_int(unsigned int at, int value)
     while (n && at < SAVE_TEXT_BYTES - 1)
         save_text[at++] = digits[--n];
     return at;
+}
+
+/* M72: a tone's stock input (2 - level) and half value (1-4 for -1.5, -0.5, +0.5, +1.5); the half step is written only
+ * while stock holds its lower neighbor (input 5 - half), as the menu shows it and capture uses it. */
+static unsigned int put_tone(unsigned int at, int input, unsigned int half)
+{
+    if (half < 1u || half > 4u || input != 5 - (int)half)
+        return put_int(at, 2 - input);
+    at = put(at, half <= 2u ? "-" : "");
+    at = put(at, half == 1u || half == 4u ? "1" : "0");
+    return put(at, ".5");
 }
 
 static unsigned int put_key(unsigned int at, const char *key)
@@ -1709,15 +1952,14 @@ static void file_name(char *out, unsigned int number)
     out[12] = 0;
 }
 
-/* Returns the text length, or 0. */
-static unsigned int serialize(unsigned int number)
+/* Returns the text length, or 0. The display name is the title given (M64: UPDATE RECIPE keeps the recipe's own). */
+/* M66: `keep` (or 0) supplies the values of `keep_mask` instead of the live ones: UPDATE RECIPE keeps the recipe's own
+ * value of every GLOBAL group (SETTING CONTROL). */
+static unsigned int serialize_titled(const char *title, const unsigned char *keep, unsigned int keep_mask)
 {
     unsigned int at, omitted = 0, i;
     int film = profile(FILM_SETTING), wb, input, mode = *(volatile int *)RECORD_MODE_WORD;
     const char *name;
-    char title[NAME_BYTES];
-    file_name(title, number);
-    title[8] = 0;
     at = put(0, "{\n \"v\": 1");
     at = put_string(at, "name", title);
     /* Film: a picker name, or a loaded card film's file. */
@@ -1760,11 +2002,12 @@ static unsigned int serialize(unsigned int number)
     } else {
         ++omitted;
     }
-    /* Tones: input 2 - value; color through its own column; sharpness and NR: value + 2. */
+    /* Tones: input 2 - value, with the mod's half step while it is in effect (M72); color through its own column;
+     * sharpness and NR: value + 2. */
     input = input_of(0x1a6, profile(0x1a6));
-    if (input >= 0 && input <= 4) { at = put_key(at, "highlight"); at = put_int(at, 2 - input); } else ++omitted;
+    if (input >= 0 && input <= 4) { at = put_key(at, "highlight"); at = put_tone(at, input, x100t_fx_values[FX_TONE_HL]); } else ++omitted;
     input = input_of(0x1a7, profile(0x1a7));
-    if (input >= 0 && input <= 4) { at = put_key(at, "shadow"); at = put_int(at, 2 - input); } else ++omitted;
+    if (input >= 0 && input <= 4) { at = put_key(at, "shadow"); at = put_tone(at, input, x100t_fx_values[FX_TONE_SH]); } else ++omitted;
     input = input_of(0x1a4, profile(0x1a4));
     for (i = 0; i < 5 && color_inputs[i] != input; ++i)
         ;
@@ -1784,8 +2027,30 @@ static unsigned int serialize(unsigned int number)
         ++omitted;
     }
     for (i = 0; i < FX_EFFECT_COUNT; ++i) {
-        unsigned int value = x100t_fx_values[i];
+        unsigned int value = keep && keep_mask >> i & 1u ? keep[i] : x100t_fx_values[i];
         const struct key *key = effect_keys;
+        if (i == FX_MONO_WC) {                          /* M64: one key for both values, upstream's canonical text */
+            unsigned int mg = keep && keep_mask >> FX_MONO_MG & 1u ? keep[FX_MONO_MG] : x100t_fx_values[FX_MONO_MG];
+            char mono[16];
+            int k = 0, w = value <= 9 ? (int)value : 9 - (int)value, g = mg <= 9 ? (int)mg : 9 - (int)mg;
+            if (value > 18 || mg > 18) { ++omitted; continue; }
+            if (w || g) {
+                const int both[2] = {w, g};
+                int j;
+                for (j = 0; j < 2; ++j) {
+                    mono[k++] = j ? ' ' : 'W';
+                    if (j) { mono[k++] = 'M'; mono[k++] = 'G'; } else mono[k++] = 'C';
+                    mono[k++] = ' ';
+                    if (both[j]) mono[k++] = both[j] < 0 ? '-' : '+';
+                    mono[k++] = (char)('0' + (both[j] < 0 ? -both[j] : both[j]));
+                }
+            }
+            mono[k] = 0;
+            at = put_string(at, "monochromatic_color", mono);
+            continue;
+        }
+        if (i == FX_MONO_MG || i == FX_TONE_HL || i == FX_TONE_SH)   /* M72: tones are written with highlight and shadow */
+            continue;
         if (i == FX_CLARITY) {
             if (value > 10) { ++omitted; continue; }
             at = put_key(at, "clarity");
@@ -1803,6 +2068,14 @@ static unsigned int serialize(unsigned int number)
     at = put(at, "\n}\n");
     x100t_fx_actions[ACT_SAVE_OMITTED] = omitted;
     return at < SAVE_TEXT_BYTES - 1 ? at : 0;
+}
+
+static unsigned int serialize(unsigned int number)
+{
+    char title[NAME_BYTES];
+    file_name(title, number);
+    title[8] = 0;
+    return serialize_titled(title, 0, 0u);
 }
 
 /* The dialog's note: the file the save will create, or why it cannot. */
@@ -1830,10 +2103,15 @@ void fx_library_publish_once(void)
         publish_library();
 }
 
+/* M77 fix: the next number counts the recipes this session saved as well as the last listing (next_number, as
+ * DUPLICATE has since M53). With the listing alone a second save before a rescan planned the first save's name again
+ * and was refused at the existence probe (run m77-n-twice: status -22, nothing overwritten). */
+static unsigned int next_number(void);
+
 void fx_recipe_save_prepare(void)
 {
     char note[24] = "AS ", file[NAME_BYTES];
-    unsigned int number = fx_library_highest_saved() + 1, i;
+    unsigned int number = next_number(), i;
     if (storage_check_media_ready(0)) {
         save_note("NO CARD");
         x100t_fx_actions[ACT_SAVE_PLANNED] = 0;
@@ -1884,6 +2162,10 @@ static void save_done(int status)
         ++x100t_fx_actions[ACT_SAVES];
     x100t_fx_actions[ACT_SAVE_STAGE] = SAVE_IDLE;
     x100t_fx_actions[ACT_SAVE_PLANNED] = 0;
+    if (save_named) {
+        save_named = 0;
+        fx_text_saved(status);
+    }
     save_finished();
 }
 
@@ -1907,6 +2189,7 @@ static void insert_saved(const struct fx_recipe *recipe, int count)
     for (i = library_count; i > at; --i) {
         library[i] = library[i - 1];
         copy_name(library_files[i], library_files[i - 1]);
+        rename_move(i, i - 1);
         for (k = 0; k < 2; ++k) {
             unsigned short *to = x100t_fx_library_plan.texts[i][k], *from = x100t_fx_library_plan.texts[i - 1][k];
             unsigned int n;
@@ -2031,7 +2314,7 @@ void fx_recipe_save_run(void (*done)(void))
         save_done(SAVE_NO_CARD);
         return;
     }
-    save_length = serialize(save_number);
+    save_length = save_named ? serialize_titled(save_name, 0, 0u) : serialize(save_number);
     if (!save_length) {
         save_done(SAVE_SERIALIZE);
         return;
@@ -2409,7 +2692,7 @@ void fx_favorite_run(void (*done)(void))
 int fx_library_apply(unsigned int position)
 {
     const struct fx_recipe *recipe;
-    unsigned int i;
+    unsigned int i, global;
     if (!films_ready || position >= library_count || !library[position].valid) {
         ++x100t_fx_library[LIB_APPLY_REFUSED];
         return 0;
@@ -2420,12 +2703,15 @@ int fx_library_apply(unsigned int position)
         return 0;
     }
     ((void (*)(void))APPLY_CURRENT_SETTINGS)();
+    global = fx_global_values();                    /* M66 SETTING CONTROL: GLOBAL groups stay as they are */
     for (i = 0; i < FX_EFFECT_COUNT; ++i)
-        fx_settings_changed(i, recipe->values[i]);
+        if (!(global >> i & 1u))
+            fx_settings_changed(i, recipe->values[i]);
     fx_film_fallback();
     fx_film_rows_follow();
     ++x100t_fx_library[LIB_APPLIED];
     x100t_fx_library[LIB_LAST] = position + 1;
+    active_set(library_files[position]);       /* M67: the active recipe */
     return 1;
 }
 
@@ -2482,6 +2768,7 @@ static void forget(void)
     hidden_cards = 0;
     hidden_builtin = 0;
     library_count = 0;                  /* M49: the library leaves with the rest and is listed again */
+    active_set(0);                      /* M67: a recipe of the card that was there is no longer active */
     library_entry = -1;
     publish_library();
     for (i = 0; i < FILM_CARDS; ++i)
@@ -2532,21 +2819,35 @@ const struct fx_recipe *fx_recipe_for(int index)
  *   says which slot. Otherwise stock's path delete request (0x99a4a8, X70's storage_request_delete_path, 39 of 40 words
  *   equal), then the file must fail to open; only then does the row leave the library. A failed delete changes nothing.
  * Words per action in x100t_fx_manage (base 0 DUPLICATE, 64 DELETE): node, title, question and note text addresses,
- * text pairs (4-23), SHOOTING list pair (24, 25) and record (26-33), children (34); report from 40. */
+ * text pairs (4-23), SHOOTING list pair (24, 25) and record (26-33), children (34); report from 40. M64: UPDATE RECIPE's
+ * block is x100t_fx_update, the same layout, with its own report words from 48 (bytes written, restores, UPDATE.BAK
+ * delete status, step: 1 backup, 2 replace). */
 void storage_request_delete_path(void (*callback)(int), const char *path);
 enum { MAN_NODE, MAN_TITLE, MAN_QUESTION, MAN_NOTE, MAN_PAIRS, MAN_PAIR = 24, MAN_RECORD = 26, MAN_CHILDREN = 34,
        MAN_DONE = 40, MAN_REFUSED, MAN_FAILED, MAN_STATUS, MAN_STAGE, MAN_POSITION, MAN_NUMBER, MAN_PLANNED,
        MAN_STRIDE = 64 };
-enum { MANAGE_DUPLICATE, MANAGE_DELETE };
+enum { MANAGE_DUPLICATE, MANAGE_DELETE, MANAGE_UPDATE, MANAGE_UNSELECT, MANAGE_COMPARE };     /* M67: the last two */
 enum { MAN_OK, MAN_NO_CARD = -40, MAN_FULL = -41, MAN_FAVORITE = -42, MAN_READ = -43, MAN_STILL_THERE = -44,
-       MAN_NO_RECIPE = -45, MAN_NUMBERS = -46 };
+       MAN_NO_RECIPE = -45, MAN_NUMBERS = -46, MAN_VERIFY = -47, MAN_BACKUP = -48, MAN_RESTORE = -49, MAN_SERIALIZE = -50,
+       MAN_NOT_CURRENT = -51, MAN_BUSY = -52 };     /* M67 */
+enum { MAN_UPDATE_BYTES = 48, MAN_UPDATE_RESTORES, MAN_UPDATE_BAK, MAN_UPDATE_STAGE_WORD, MAN_GLOBAL_KEPT };
 static int manage_kind = -1, manage_pending;
 static unsigned int manage_position;
+/* M76 RENAME RECIPE: an UPDATE RECIPE transaction whose new text is the original with only its name replaced */
+static int rename_active;
+static char rename_to[RENAME_BYTES];
+static unsigned int rename_to_length;
 static void (*manage_finished)(void);
+
+static volatile unsigned int *manage_words(int kind)
+{
+    return kind == MANAGE_UPDATE ? x100t_fx_update : kind > MANAGE_UPDATE ? &x100t_fx_select[(kind - MANAGE_UNSELECT) * MAN_STRIDE] :
+        &x100t_fx_manage[kind * MAN_STRIDE];
+}
 
 static void manage_note(int kind, const char *a, const char *b)
 {
-    put_text((unsigned short *)x100t_fx_manage[kind * MAN_STRIDE + MAN_NOTE], a, b, LIBRARY_LABEL_CHARS);
+    put_text((unsigned short *)manage_words(kind)[MAN_NOTE], a, b, LIBRARY_LABEL_CHARS);
 }
 
 static int favorite_of(const char *file)
@@ -2574,9 +2875,157 @@ static unsigned int next_number(void)
     return best + 1;
 }
 
+/* M67 UNSELECT RECIPE (X100T_M67_ACTIVE_RECIPE.md): its choices are the library's rows; OK on the active recipe's row
+ * clears the active recipe and nothing else (no setting, file, favorite or GLOBAL value changes). On any other row,
+ * or with none active, the note names the active recipe (or says there is none) and OK is refused. */
+static void unselect_prepare(int position)
+{
+    if (!active_file[0])
+        manage_note(MANAGE_UNSELECT, "NO RECIPE IS SELECTED", 0);
+    else if (!same_file(active_file, library_files[position]))
+        manage_note(MANAGE_UNSELECT, "SELECTED: ", active_file);
+    else {
+        manage_note(MANAGE_UNSELECT, "FILE ", active_file);
+        x100t_fx_select[MAN_PLANNED] = 1;
+    }
+}
+
+/* M67 COMPARE WITH CURRENT (X100T_M67_RECIPE_COMPARISON.md), read only. The live settings are written as SAVE CURRENT
+ * SETTINGS would write them (serialize_titled; nothing is saved) and read back by the recipe parser, then compared with
+ * the chosen recipe. A stock value the recipe does not hold is not compared (applying the recipe leaves that setting as
+ * it is), nor an AUTO ISO (it has no applied form here); an effect value it does not hold reads as its default, as
+ * applying it does (M57). A difference in a GLOBAL group (SETTING CONTROL) is counted apart: applying the recipe would
+ * not change it. The question gives the counts, the note the items. Nothing is applied or written. Report from word 48
+ * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */
+#define COMPARE_ITEMS 20
+#define COMPARE_REPORT 48
+static const char *const compare_names[COMPARE_ITEMS] = {
+    "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",
+    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO"};
+static const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};
+static const unsigned char effect_item[FX_EFFECT_COUNT] = {10, 10, 11, 11, 12, 13, 11, 14, 15, 15, 15, 16, 16, 17, 17, 17, 17,
+                                                           18, 19, 19, 5, 6};   /* M72: half steps compare as HIGHLIGHT, SHADOW */
+
+static unsigned int put_count(char *to, unsigned int at, unsigned int n)
+{
+    if (n >= 10u)
+        to[at++] = (char)('0' + n / 10u);
+    to[at++] = (char)('0' + n % 10u);
+    return at;
+}
+
+static unsigned int put_chars(char *to, unsigned int at, const char *s)
+{
+    while (*s)
+        to[at++] = *s++;
+    return at;
+}
+
+static unsigned int items(unsigned int mask)
+{
+    unsigned int n = 0;
+    for (; mask; mask &= mask - 1u)
+        ++n;
+    return n;
+}
+
+/* The items' names in order while they fit, leaving room for " +n" for the rest. */
+static void compare_list(char *to, unsigned int mask)
+{
+    unsigned int at = 0, left = 0, i, n;
+    for (i = 0; i < COMPARE_ITEMS; ++i) {
+        if (!(mask >> i & 1u))
+            continue;
+        for (n = 0; compare_names[i][n]; ++n)
+            ;
+        if (!left && at + (at ? 2u : 0u) + n + 3u <= LIBRARY_LABEL_CHARS) {
+            if (at)
+                at = put_chars(to, at, ", ");
+            at = put_chars(to, at, compare_names[i]);
+        } else {
+            ++left;
+        }
+    }
+    if (left) {
+        at = put_chars(to, at, " +");
+        at = put_count(to, at, left);
+    }
+    to[at] = 0;
+}
+
+static void compare_texts(const char *question, const char *note)
+{
+    volatile unsigned int *report = x100t_fx_select + MAN_STRIDE;
+    put_text((unsigned short *)report[MAN_QUESTION], question, 0, LIBRARY_LABEL_CHARS);
+    put_text((unsigned short *)report[MAN_NOTE], note, 0, LIBRARY_LABEL_CHARS);
+}
+
+static void compare_prepare(int position)
+{
+    volatile unsigned int *report = x100t_fx_select + MAN_STRIDE;
+    const struct fx_recipe *recipe = &library[position];
+    struct fx_recipe live;
+    unsigned int differ = 0, global = 0, global_mask = fx_global_values(), i, at, length;
+    unsigned int omitted = x100t_fx_actions[ACT_SAVE_OMITTED];
+    int count;
+    char question[LIBRARY_LABEL_CHARS + 1], note[LIBRARY_LABEL_CHARS + 1];
+    if (!films_ready || manage_pending || x100t_fx_actions[ACT_SAVE_STAGE] != SAVE_IDLE || x100t_fx_actions[ACT_FAV_STAGE] != FAV_IDLE) {
+        report[MAN_STATUS] = (unsigned int)MAN_BUSY;          /* the card's text buffers are in use */
+        compare_texts("NOT COMPARED", "THE CARD IS BUSY");
+        return;
+    }
+    if (!recipe->valid) {
+        report[MAN_STATUS] = (unsigned int)MAN_NO_RECIPE;
+        compare_texts("NOT COMPARED", "RECIPE NOT LOADED");
+        return;
+    }
+    length = serialize_titled("", 0, 0u);
+    x100t_fx_actions[ACT_SAVE_OMITTED] = omitted;            /* SAVE's report is not this */
+    for (i = 0; i < length; ++i)
+        text[i] = save_text[i];
+    text[length] = 0;
+    read_length = (int)length;
+    if (!length || !parse_into(&live, &count)) {
+        report[MAN_STATUS] = (unsigned int)MAN_SERIALIZE;
+        compare_texts("NOT COMPARED", "LIVE SETTINGS UNREADABLE");
+        return;
+    }
+    if (recipe->has_film && (!live.has_film || live.film != recipe->film))
+        differ |= 1u;
+    for (i = 0; i < FX_STOCK_COUNT; ++i)
+        if (recipe->stock_mask >> i & 1u && !(i == FX_STOCK_ISO && recipe->auto_preset) &&
+            (!(live.stock_mask >> i & 1u) || live.inputs[i] != recipe->inputs[i]))
+            differ |= 1u << stock_item[i];
+    for (i = 0; i < FX_EFFECT_COUNT; ++i)
+        if (recipe->values[i] != x100t_fx_values[i]) {
+            if (global_mask >> i & 1u)
+                global |= 1u << effect_item[i];
+            else
+                differ |= 1u << effect_item[i];
+        }
+    report[COMPARE_REPORT] = differ;
+    report[COMPARE_REPORT + 1] = global;
+    ++report[COMPARE_REPORT + 2];
+    report[MAN_STATUS] = MAN_OK;
+    if (!differ && !global) {
+        at = put_chars(question, 0, "SAME AS CURRENT");
+    } else {
+        at = put_count(question, 0, items(differ));
+        at = put_chars(question, at, " DIFFERENT");
+        if (global) {
+            at = put_chars(question, at, ", ");
+            at = put_count(question, at, items(global));
+            at = put_chars(question, at, " GLOBAL");
+        }
+    }
+    question[at] = 0;
+    compare_list(note, differ ? differ : global);
+    compare_texts(question, note);
+}
+
 void fx_manage_prepare(int kind, int position)
 {
-    volatile unsigned int *report = &x100t_fx_manage[kind * MAN_STRIDE];
+    volatile unsigned int *report = manage_words(kind);
     char file[NAME_BYTES];
     int favorite;
     manage_kind = kind;
@@ -2589,6 +3038,14 @@ void fx_manage_prepare(int kind, int position)
     }
     if (position < 0 || (unsigned int)position >= library_count) {
         manage_note(kind, "NO RECIPE", 0);
+        return;
+    }
+    if (kind == MANAGE_UNSELECT) {
+        unselect_prepare(position);
+        return;
+    }
+    if (kind == MANAGE_COMPARE) {
+        compare_prepare(position);
         return;
     }
     if (kind == MANAGE_DUPLICATE) {
@@ -2606,6 +3063,11 @@ void fx_manage_prepare(int kind, int position)
         report[MAN_PLANNED] = number;
         return;
     }
+    if (kind == MANAGE_UPDATE) {        /* M64: a favorite's file is updated too; C1-C7 keep naming it */
+        manage_note(kind, "FILE ", library_files[position]);
+        report[MAN_PLANNED] = 1;
+        return;
+    }
     favorite = favorite_of(library_files[position]);
     if (favorite >= 0) {
         char slot[3] = {'C', (char)('1' + favorite), 0};
@@ -2618,7 +3080,23 @@ void fx_manage_prepare(int kind, int position)
 
 void fx_manage_request(int kind)
 {
-    volatile unsigned int *report = &x100t_fx_manage[kind * MAN_STRIDE];
+    volatile unsigned int *report = manage_words(kind);
+    if (kind == MANAGE_COMPARE) {               /* M67: read only; OK closes the comparison */
+        ++report[MAN_DONE];
+        return;
+    }
+    if (kind == MANAGE_UNSELECT) {              /* M67: clears the active recipe, nothing else */
+        if (kind != manage_kind || !report[MAN_PLANNED]) {
+            ++report[MAN_REFUSED];
+            report[MAN_STATUS] = (unsigned int)MAN_NOT_CURRENT;
+            return;
+        }
+        active_set(0);
+        report[MAN_PLANNED] = 0;
+        report[MAN_STATUS] = MAN_OK;
+        ++report[MAN_DONE];
+        return;
+    }
     if (kind != manage_kind || !report[MAN_PLANNED]) {
         int favorite = manage_position < library_count ? favorite_of(library_files[manage_position]) : -1;
         ++report[MAN_REFUSED];
@@ -2637,13 +3115,91 @@ int fx_manage_pending(void)
 
 static void manage_done(int status)
 {
-    volatile unsigned int *report = &x100t_fx_manage[manage_kind * MAN_STRIDE];
+    volatile unsigned int *report = manage_words(manage_kind);
     report[MAN_STATUS] = (unsigned int)status;
     ++report[status ? MAN_FAILED : MAN_DONE];
     report[MAN_STAGE] = SAVE_IDLE;
     report[MAN_PLANNED] = 0;
     manage_pending = 0;
+    if (rename_active) {
+        rename_active = 0;
+        fx_text_renamed(status);
+    }
     manage_finished();
+}
+
+/* M76 RENAME RECIPE (SET on its page, x100t_text_entry.c): queued as an UPDATE RECIPE of that row whose new text is the
+ * original with its name replaced (rename_serialize), so it takes UPDATE's whole contract: UPDATE.BAK written and
+ * verified first, the file replaced, read back, compared and parsed, the original rewritten on any failure, and only a
+ * verified file changes the library row and the C1-C7 recipes that name it. Its words report as UPDATE's; the outcome
+ * also reaches the page (fx_text_renamed). */
+int fx_rename_request(unsigned int position, const volatile char *name, unsigned int length)
+{
+    unsigned int i;
+    if (manage_pending)
+        return MAN_BUSY;
+    if (storage_check_media_ready(0))
+        return MAN_NO_CARD;
+    if (position >= library_count)
+        return MAN_NO_RECIPE;
+    if (!length || length >= RENAME_BYTES)
+        return MAN_SERIALIZE;
+    for (i = 0; i < length; ++i) {
+        if (!rename_character(name[i]))
+            return MAN_SERIALIZE;
+        rename_to[i] = name[i];
+    }
+    rename_to[length] = 0;
+    rename_to_length = length;
+    rename_active = 1;
+    manage_kind = MANAGE_UPDATE;
+    manage_position = position;
+    x100t_fx_update[MAN_POSITION] = position;
+    x100t_fx_update[MAN_PLANNED] = 1;
+    x100t_fx_update[MAN_STAGE] = SAVE_PENDING;
+    manage_pending = 1;
+    return 0;
+}
+
+/* M77: whether a library recipe other than `except` already has this exact name. Names the page cannot show (cached
+ * as -1) hold a character outside its set, so they never equal a name it entered. */
+int fx_name_taken(const volatile char *name, unsigned int length, int except)
+{
+    unsigned int position, i;
+    for (position = 0; position < library_count; ++position) {
+        if ((int)position == except || rename_lengths[position] != (int)length)
+            continue;
+        for (i = 0; i < length && rename_names[position][i] == name[i]; ++i)
+            ;
+        if (i == length)
+            return 1;
+    }
+    return 0;
+}
+
+/* M77 naming at creation: SAVE CURRENT SETTINGS with a display name. The file is the next free RECnnnnn.JSN exactly as
+ * an ordinary save (fx_recipe_save_prepare: never an existing name; the open is probed first), so the storage identity
+ * stays separate from the name, and the text is the same recipe object with "name" set to the entered text. The
+ * outcome reaches the page (fx_text_saved) as well as SAVE's own words. */
+int fx_save_named_request(const volatile char *name, unsigned int length)
+{
+    unsigned int i;
+    if (x100t_fx_actions[ACT_SAVE_STAGE] != SAVE_IDLE || save_named)
+        return SAVE_BUSY;
+    if (!length || length >= RENAME_BYTES)
+        return SAVE_SERIALIZE;
+    for (i = 0; i < length; ++i) {
+        if (!rename_character(name[i]))
+            return SAVE_SERIALIZE;
+        save_name[i] = name[i];
+    }
+    save_name[length] = 0;
+    fx_recipe_save_prepare();
+    if (!x100t_fx_actions[ACT_SAVE_PLANNED])
+        return storage_check_media_ready(0) ? SAVE_NO_CARD : library_count >= LIBRARY_MAX ? SAVE_FULL : SAVE_NUMBERS;
+    save_named = 1;
+    fx_recipe_save_request();
+    return 0;
 }
 
 /* DUPLICATE: the save route reports through SAVE's words; this records the outcome as the duplicate's. */
@@ -2694,9 +3250,12 @@ static void duplicate_opened(int status, int value)
 static void delete_remove_row(void)
 {
     unsigned int i, k, n;
+    if (same_file(active_file, library_files[manage_position]))
+        active_set(0);                  /* M67 */
     for (i = manage_position; i + 1 < library_count; ++i) {
         library[i] = library[i + 1];
         copy_name(library_files[i], library_files[i + 1]);
+        rename_move(i, i + 1);
         for (k = 0; k < 2; ++k) {
             unsigned short *to = x100t_fx_library_plan.texts[i][k], *from = x100t_fx_library_plan.texts[i + 1][k];
             if (!to || !from)
@@ -2735,9 +3294,344 @@ static void deleted(int status)
     storage_open_file_async(delete_probed, path, 0);
 }
 
+/* M64 UPDATE RECIPE (X100T_M64_RECIPE_UPDATE.md): the chosen recipe's file gets the live settings, written as SAVE
+ * CURRENT SETTINGS writes a new one, under the same RECnnnnn.JSN (or other) file name and with the recipe's own display
+ * name. The original is read whole first and kept: written to RECIPES\UPDATE.BAK (read back and compared) before the
+ * file is replaced, and in memory, so a write or verify failure rewrites the original bytes and the library row is
+ * unchanged. Only a verified file replaces the row (and the C1-C7 recipes that name it); then UPDATE.BAK is deleted.
+ * A power cut while the file is replaced leaves UPDATE.BAK on the card, which the library never lists (it is not a
+ * .JSN), holding the original for the host. */
+#define UPDATE_NAME_BYTES 64
+static char update_original[TEXT_BYTES];
+static unsigned int update_length;
+static char update_name[UPDATE_NAME_BYTES];
+static int update_status;
+
+static void update_bak_path(void)
+{
+    make_path("RECIPES\\", "UPDATE.BAK");
+}
+
+/* The recipe's display name, raw from its JSON string (escapes kept), or the file title when it has none. */
+static int update_take_name(int count)
+{
+    int token = member(0, count, "name"), n, i;
+    if (token < 0 || tokens[token].type != JSMN_STRING) {
+        for (i = 0; i < 8 && library_files[manage_position][i] && library_files[manage_position][i] != '.'; ++i)
+            update_name[i] = library_files[manage_position][i];
+        update_name[i] = 0;
+        return 1;
+    }
+    n = tokens[token].end - tokens[token].start;
+    if (n < 0 || n >= UPDATE_NAME_BYTES)
+        return 0;
+    for (i = 0; i < n; ++i)
+        update_name[i] = text[tokens[token].start + i];
+    update_name[n] = 0;
+    return 1;
+}
+
+/* Last: UPDATE.BAK is deleted (a failure to delete it is reported, the update stands). */
+static void update_bak_deleted(int status)
+{
+    x100t_fx_update[MAN_UPDATE_BAK] = (unsigned int)status;
+    manage_done(update_status);
+}
+static void update_clean(int status)
+{
+    update_status = status;
+    update_bak_path();
+    storage_request_delete_path(update_bak_deleted, path);
+}
+
+/* The restore after a failed replace: the original bytes back, read back and compared. */
+static void update_restore_verified(int status)
+{
+    unsigned int i;
+    (void)status;
+    if (read_length != (int)update_length) {
+        manage_done(MAN_RESTORE);
+        return;
+    }
+    for (i = 0; i < update_length; ++i)
+        if (text[i] != update_original[i]) {
+            manage_done(MAN_RESTORE);
+            return;
+        }
+    update_clean(update_status);    /* restored: the library row and the file are the original's */
+}
+static void update_restore_did_read(int status, int bytes)
+{
+    read_length = status ? 0 : bytes;
+    if (status)
+        storage_submit_handle(update_restore_verified, handle);
+    else
+        storage_entry_async(update_restore_verified, handle, 0, 0);
+}
+static void update_restore_opened_read(int status, int value)
+{
+    if (status) {
+        manage_done(MAN_RESTORE);
+        return;
+    }
+    handle = value;
+    storage_read_async_wrapper(update_restore_did_read, handle, TEXT_BYTES, text);
+}
+static void update_restore_closed(int status)
+{
+    if (status || save_written != update_length) {
+        manage_done(MAN_RESTORE);
+        return;
+    }
+    make_path("RECIPES\\", library_files[manage_position]);
+    storage_open_file_async(update_restore_opened_read, path, 0);
+}
+static void update_restore_did_write(int status, int bytes)
+{
+    save_written = status ? 0 : (unsigned int)bytes;
+    if (status)
+        storage_submit_handle(update_restore_closed, handle);
+    else
+        storage_entry_async(update_restore_closed, handle, 0, 0);
+}
+static void update_restore_opened(int status, int value)
+{
+    if (status) {
+        manage_done(MAN_RESTORE);
+        return;
+    }
+    handle = value;
+    storage_write_file_async(update_restore_did_write, handle, (int)update_length, update_original);
+}
+static void update_restore(int status)
+{
+    update_status = status;
+    ++x100t_fx_update[MAN_UPDATE_RESTORES];
+    make_path("RECIPES\\", library_files[manage_position]);
+    storage_open_file_async(update_restore_opened, path, 1);
+}
+
+/* The replaced file, read back: it must equal what was written and parse whole; only then does the row change. */
+static void update_replaced(int status)
+{
+    struct fx_recipe candidate;
+    int count, k;
+    unsigned int i;
+    (void)status;
+    if (read_length != (int)save_length) {
+        update_restore(MAN_VERIFY);
+        return;
+    }
+    for (i = 0; i < save_length; ++i)
+        if (text[i] != save_text[i]) {
+            update_restore(MAN_VERIFY);
+            return;
+        }
+    text[save_length] = 0;
+    if (!parse_into(&candidate, &count) || candidate.partial) {
+        update_restore(MAN_VERIFY);
+        return;
+    }
+    library[manage_position] = candidate;
+    library_label(manage_position, count, library_files[manage_position]);
+    for (k = 0; k < SLOTS; ++k)
+        if (assigned[k][0] && same_file(assigned[k], library_files[manage_position]))
+            x100t_fx_recipes[k] = candidate;
+    publish_library();
+    favorite_labels();
+    x100t_fx_update[MAN_UPDATE_BYTES] = save_length;
+    update_clean(MAN_OK);
+}
+static void update_replace_did_read(int status, int bytes)
+{
+    read_length = status ? 0 : bytes;
+    if (status)
+        storage_submit_handle(update_replaced, handle);
+    else
+        storage_entry_async(update_replaced, handle, 0, 0);
+}
+static void update_replace_opened_read(int status, int value)
+{
+    if (status) {
+        update_restore(MAN_VERIFY);
+        return;
+    }
+    handle = value;
+    storage_read_async_wrapper(update_replace_did_read, handle, TEXT_BYTES, text);
+}
+static void update_replace_closed(int status)
+{
+    if (status || save_written != save_length) {
+        update_restore(status ? status : MAN_VERIFY);
+        return;
+    }
+    make_path("RECIPES\\", library_files[manage_position]);
+    storage_open_file_async(update_replace_opened_read, path, 0);
+}
+static void update_replace_did_write(int status, int bytes)
+{
+    save_written = status ? 0 : (unsigned int)bytes;
+    if (status)
+        storage_submit_handle(update_replace_closed, handle);
+    else
+        storage_entry_async(update_replace_closed, handle, 0, 0);
+}
+static void update_replace_opened(int status, int value)
+{
+    if (status) {
+        update_restore(status);     /* the open may have truncated it */
+        return;
+    }
+    handle = value;
+    storage_write_file_async(update_replace_did_write, handle, (int)save_length, save_text);
+}
+
+/* UPDATE.BAK, read back: it must hold the original exactly before the file is replaced. */
+static void update_bak_verified(int status)
+{
+    unsigned int i;
+    (void)status;
+    if (read_length != (int)update_length) {
+        manage_done(MAN_BACKUP);
+        return;
+    }
+    for (i = 0; i < update_length; ++i)
+        if (text[i] != update_original[i]) {
+            manage_done(MAN_BACKUP);
+            return;
+        }
+    x100t_fx_update[MAN_UPDATE_STAGE_WORD] = 2;
+    make_path("RECIPES\\", library_files[manage_position]);
+    storage_open_file_async(update_replace_opened, path, 1);
+}
+static void update_bak_did_read(int status, int bytes)
+{
+    read_length = status ? 0 : bytes;
+    if (status)
+        storage_submit_handle(update_bak_verified, handle);
+    else
+        storage_entry_async(update_bak_verified, handle, 0, 0);
+}
+static void update_bak_opened_read(int status, int value)
+{
+    if (status) {
+        manage_done(MAN_BACKUP);
+        return;
+    }
+    handle = value;
+    storage_read_async_wrapper(update_bak_did_read, handle, TEXT_BYTES, text);
+}
+static void update_bak_closed(int status)
+{
+    if (status || save_written != update_length) {
+        manage_done(MAN_BACKUP);
+        return;
+    }
+    update_bak_path();
+    storage_open_file_async(update_bak_opened_read, path, 0);
+}
+static void update_bak_did_write(int status, int bytes)
+{
+    save_written = status ? 0 : (unsigned int)bytes;
+    if (status)
+        storage_submit_handle(update_bak_closed, handle);
+    else
+        storage_entry_async(update_bak_closed, handle, 0, 0);
+}
+static void update_bak_opened(int status, int value)
+{
+    if (status) {
+        manage_done(MAN_BACKUP);
+        return;
+    }
+    handle = value;
+    storage_write_file_async(update_bak_did_write, handle, (int)update_length, update_original);
+}
+
+/* M76 RENAME RECIPE: the original's bytes with only the name string's content replaced, or, in a file without a name,
+ * "name" inserted as the object's first member. Every other byte (values, unknown keys, spacing) is kept. 0 when the
+ * name is not a string or the text would not fit. */
+static unsigned int rename_serialize(int count)
+{
+    int token = member(0, count, "name");
+    unsigned int from, to, at = 0, i;
+    if (token >= 0 && tokens[token].type != JSMN_STRING)
+        return 0;
+    from = token >= 0 ? (unsigned int)tokens[token].start : (unsigned int)tokens[0].start + 1;
+    to = token >= 0 ? (unsigned int)tokens[token].end : from;
+    if (update_length - (to - from) + rename_to_length + 12 >= SAVE_TEXT_BYTES)
+        return 0;
+    for (i = 0; i < from; ++i)
+        save_text[at++] = update_original[i];
+    if (token < 0)
+        at = put(at, "\"name\": \"");
+    for (i = 0; i < rename_to_length; ++i)
+        save_text[at++] = rename_to[i];
+    if (token < 0)
+        at = put(at, tokens[0].size ? "\", " : "\"");
+    for (i = to; i < update_length; ++i)
+        save_text[at++] = update_original[i];
+    return at;
+}
+
+/* The original, read whole: kept, its name taken, the new text serialized under that name; then UPDATE.BAK. */
+static void update_read(int status)
+{
+    unsigned int i;
+    int count;
+    (void)status;
+    if (read_length <= 0 || read_length >= TEXT_BYTES) {
+        manage_done(MAN_READ);
+        return;
+    }
+    update_length = (unsigned int)read_length;
+    for (i = 0; i < update_length; ++i)
+        update_original[i] = text[i];
+    text[update_length] = 0;
+    count = parse();
+    if (count < 1 || tokens[0].type != JSMN_OBJECT || !update_take_name(count)) {
+        manage_done(MAN_READ);
+        return;
+    }
+    if (rename_active)
+        save_length = rename_serialize(count);
+    else {
+        const struct fx_recipe *own = manage_position < library_count && library[manage_position].valid ? &library[manage_position] : 0;
+        unsigned int global = own ? fx_global_values() : 0u, kept = 0, i;
+        for (i = 0; i < FX_EFFECT_COUNT; ++i)
+            kept += global >> i & 1u;
+        x100t_fx_update[MAN_GLOBAL_KEPT] = kept;      /* M66: values kept from the recipe (GLOBAL groups) */
+        save_length = serialize_titled(update_name, own ? own->values : 0, global);
+    }
+    if (!save_length) {
+        manage_done(MAN_SERIALIZE);
+        return;
+    }
+    x100t_fx_update[MAN_UPDATE_STAGE_WORD] = 1;
+    update_bak_path();
+    storage_open_file_async(update_bak_opened, path, 1);
+}
+static void update_did_read(int status, int bytes)
+{
+    read_length = status ? 0 : bytes;
+    if (status)
+        storage_submit_handle(update_read, handle);
+    else
+        storage_entry_async(update_read, handle, 0, 0);
+}
+static void update_opened(int status, int value)
+{
+    if (status) {
+        manage_done(MAN_READ);
+        return;
+    }
+    handle = value;
+    storage_read_async_wrapper(update_did_read, handle, TEXT_BYTES, text);
+}
+
 void fx_manage_run(void (*done)(void))
 {
-    volatile unsigned int *report = &x100t_fx_manage[manage_kind * MAN_STRIDE];
+    volatile unsigned int *report = manage_words(manage_kind);
     manage_finished = done;
     report[MAN_STAGE] = SAVE_WRITING;
     if (storage_check_media_ready(0)) {
@@ -2749,6 +3643,11 @@ void fx_manage_run(void (*done)(void))
         return;
     }
     make_path("RECIPES\\", library_files[manage_position]);
+    if (manage_kind == MANAGE_UPDATE) {
+        report[MAN_UPDATE_STAGE_WORD] = 0;
+        storage_open_file_async(update_opened, path, 0);
+        return;
+    }
     if (manage_kind == MANAGE_DUPLICATE) {
         if (library_count >= LIBRARY_MAX) {
             manage_done(MAN_FULL);

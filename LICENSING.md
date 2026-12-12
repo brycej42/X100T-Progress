@@ -35,7 +35,9 @@ FujiMod's terms (see [emulator-patches/README.md](emulator-patches/README.md)).
 - Taylor Chapman's engines, our adaptation of his halation engine, and the icon motifs are not included. They are
   authorized for our local use only.
 - Jake Teton-Landis's private firmware facts, libraries and tools are not included.
-- The four held-back files are not included ([docs/HELD_BACK.md](docs/HELD_BACK.md)).
+- The eight held-back files are not included ([docs/HELD_BACK.md](docs/HELD_BACK.md)).
+- libfuji's PTP/IP packet layout (MIT, Daniel Cook) is described as data in a run tool, with attribution; no libfuji
+  code is included.
 
 The published code that calls them only names their interfaces (function names, header names, structure layouts and
 paths). [DEPENDENCIES.md](DEPENDENCIES.md) lists them. We found no existing copyright notice in any published file;

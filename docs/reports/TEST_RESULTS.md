@@ -766,3 +766,394 @@ Baseline first: 1,446 passed, 0 failed, 0 skipped (270.29 s; reports/pytest-m25-
 **Evidence:** `reports/m57_tools/check.py`, 83/83 (`reports/m57-prov/m57.json`).
 
 **Final:** 3,146 passed, 0 failed, 0 skipped (`reports/m57-prov/final/`); 0 input mutations of 4,898; 79 handled Unicorn reports at the baseline sites (no unexpected or fatal faults beyond them); 0 correction activations; integrity OK; Taylor's sources unchanged (27 files). A first final run (1 stale format 2 pin) is kept in `reports/m57-prov/attempts/final-run1/`.
+
+## Milestone 58 (2026-12-05)
+
+**Baseline:** 3,146 passed, 0 failed, 0 skipped (`reports/m58-prov/baseline/`); 0 input mutations of 4,917; 78 handled reports; 0 activations.
+
+**Focused:** `tests/test_m58_negative.py` (model, fixed point bit-exact with the reference, generated table, rebate, pass order and the once-per-capture window), `tests/test_m58_quality.py` (mode choice and key translation on the host, IMAGE QUALITY children, records and value rows, refusal when stock differs, entry and install); `tests/host/settings_host.c` gains the quality word.
+
+**Evidence:** `reports/m58_tools/check.py`, 61/61 (`reports/m58-prov/check.json`). A first run (59/61: the single-pass check expected a record for a skipped repeat) is kept in `reports/m58-prov/attempts/batch3-check-two-passes/`. Measurements: `reports/m58-prov/quality.json`.
+
+**Final:** 3,235 passed (89 more than M57's 3,146; 88 of them in M58's two test files), 0 failed, 0 skipped (`reports/m58-prov/final/`); 0 input mutations of 5,729; 79 handled Unicorn reports, all at the baseline sites (one more than this milestone's baseline: `test_fresh_boot_restores_the_stock_card` gave 11, as in M57's runs, against 10 at the M58 baseline); 0 correction activations; integrity OK; Taylor's 27 files unchanged; Jake's checkout status identical to the M57 seal. The M37 pin, M51 layout and M52 digest checks are among the passing tests.
+
+## Milestone 59 (2026-12-05)
+
+**Baseline:** 3,235 passed, 0 failed, 0 skipped (`reports/m59-prov/baseline/`); 0 input mutations of 5,749; 79 handled reports; 0 activations.
+
+**Final:** 3,252 passed (17 more: `tests/test_m59_qualification.py`), 0 failed, 0 skipped (`reports/m59-prov/final/`); 0 input mutations of 5,834; 79 handled Unicorn reports, all at the baseline sites; 0 correction activations; integrity OK; Taylor's 27 files unchanged; Jake's checkout status identical to the M58 seal.
+
+**Experimental emulator** (FujiMod `98e18fef`, opt-in, `X100T_M59_EMULATOR_QUALIFICATION.md`): its own qualification report only. The X100T board does not build there, so there are no stock passes. It is not equivalent to this regression.
+
+**NO DEEP RESEARCH. NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 60 (2026-12-05)
+
+**Baseline:** 3,252 passed, 0 failed, 0 skipped (`reports/m60-prov/baseline/`); 0 input mutations of 5,858; 79 handled reports; 0 activations.
+
+**Focused:** `tests/test_m60_card_budget.py` (7): the factory 81,920-sector budget, rebinding that keeps capacity, files and revision, refusal of undersized and out-of-bound budgets, writes past the card and past the budget refused with no change.
+
+**Evidence:** RAW card runs `m60-r-*` and `m60-m-*` (`X100T_M60_RAW_CARD_PERSISTENCE.md`); experimental emulator stock runs in `m59-experimental/m60/qual/` (`X100T_M60_EMULATOR_REPAIR.md`), not equivalent to this regression.
+
+**Final:** 3,259 passed (7 more: `tests/test_m60_card_budget.py`), 0 failed, 0 skipped (`reports/m60-prov/final/`); 0 input mutations of 5,901; 79 handled Unicorn reports, all at the baseline sites; 0 correction activations; integrity OK; Taylor's 27 files unchanged; Jake's checkout status identical to `records/m59-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 61 (2026-12-05)
+
+**Baseline:** 3,259 passed, 0 failed, 0 skipped (`reports/m61-prov/baseline/`); 0 input mutations of 5,926; 79 handled reports; 0 activations.
+
+**Focused:** no test changed or added. M61 changed no mod or `src/` file (58 files match `records/m60-end`).
+
+**Evidence:** stock keyboard runs `m61-k-*` and calibration probes `m61-i-*` in the approved emulator (`X100T_M61_NATIVE_KEYBOARD.md`, `X100T_M61_INPUT_CALIBRATION.md`); the integration ledger `reports/m61-prov/integration_ledger.json`.
+
+**Final:** 3,259 passed, 0 failed, 0 skipped in 751.29 s (`reports/m61-prov/final/`); 0 input mutations of 5,979 (the 4 differences are the run's own output files); 78 handled Unicorn reports, all at the baseline sites (one fewer than the baseline: `test_fresh_boot_restores_the_stock_card` gave 10 against 11, the variation already seen in M58); 0 correction activations; integrity OK; Taylor's 27 files unchanged; Jake's checkout (HEAD `<private rev>`) status identical to `records/m60-end` (its origin/main moved to `<private rev>` without a fetch by us).
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 62 (2026-12-05)
+
+**Baseline:** the M61 final regression (`reports/m61-prov/final/`, 3,259 passed, 0 mutations). No `mod/`, `src/` or test file changed since `records/m61-end`; the 58 source files match it.
+
+**Focused:**
+- No workspace test changed or added.
+- Experimental P12 tests (outside this suite, `m59-experimental/m60`): `fujimod-emulator-controls` 9 passed, including the 3 new `x100t_calibration_tests`; `fujimod-catalog` 38 + 28 passed; `fujimod-catalog-remote` 4 passed.
+
+**Evidence:**
+- experimental build 4 stock runs `m62-*` (`reports/m62-prov/experimental/`);
+- approved RAW CONVERSION runs `m62-r-*`;
+- static keyboard and monochrome scans (`reports/m62-prov/`).
+
+**Final:** `reports/m62-prov/final/`.
+- 3,259 passed, 0 failed, 0 skipped in 760.55 s.
+- 0 input mutations of 6,064. The 4 differences are the run's own output files.
+- 78 handled Unicorn reports, all at the baseline sites. 0 correction activations.
+- Integrity OK. Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m61-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 63 (2026-12-05)
+
+**Baseline:** the M62 final regression (`reports/m62-prov/final/`, 3,259 passed, 0 mutations). No `mod/`, `src/` or test file changed since `records/m62-end`; the 58 source files match it.
+
+**Focused:**
+- No workspace test changed or added.
+- Experimental loader tests (outside this suite): `experimental/m63_loader/test_loader.py`, 9 passed (`reports/m63-loader-tests.log`).
+
+**Evidence:** experimental loader runs `m63-*` (`reports/m63-prov/experimental/`, `files.sha256`); the install plan `reports/m63-prov/plan-build7`; WB measurements `reports/m63-prov/wb-*.json`.
+
+**Final:** `reports/m63-prov/final/`.
+- 3,259 passed, 0 failed, 0 skipped in 738.85 s.
+- 0 input mutations of 6,163. The 4 differences are the run's own output files.
+- 79 handled Unicorn reports, all at the baseline sites (`test_fresh_boot_restores_the_stock_card` 11 against 10, the known variation). 0 correction activations.
+- Integrity OK. Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m62-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 64 (2026-12-06)
+
+**Baseline:** the M63 final regression (`reports/m63-prov/final/`, 3,259 passed, 0 mutations); `records/m63-end` verified (2,065 files) with the historical seals m19–m62 (`reports/m64-prov/historical-seals.txt`).
+
+**Focused:**
+- New: `tests/test_m64_mono_color.py` (56) and `tests/test_m64_recipe_update.py` (11). The suite grew by 70 since M63 (3,259 → 3,329); 67 of them are these two files.
+- **M64 corrections, none weakened:**
+  - `test_m38_gates` undoes 17 UPDATE RECIPE hunks before the MONOCHROMATIC COLOR ones and still reproduces the M37 file;
+  - `test_m53_recipes` (first two rows unchanged, a third listed);
+  - `test_m56_borders` (CREATIVE EFFECTS row 42);
+  - `test_m57_settings` (48 slot entries, 0x400 an action);
+  - with MONOCHROMATIC COLOR (exact new values, each with an M64 note): `test_m46_menu_architecture` (eight pages, values to 0x3ff), `test_m47_effects` (value names, limits, recipe size 50), `test_m48_settings` (limits), `test_m55_leaks` (recipe block 7 × 50), `test_m58_negative` (CREATIVE EFFECTS rows).
+- Affected suites: 408 passed (`reports/m64-prov/` logs).
+- Trial full run: 3,329 passed (1 h 52 min, machine contended; not the record).
+
+**Emulator evidence (approved emulator, native input):**
+- MONOCHROMATIC COLOR 95 of 95 (`reports/m64-prov/mono-check.txt`);
+- WB SHIFT 65 of 65 (`wb-check.txt`);
+- UPDATE RECIPE 14 of 14 (`update-check.txt`), the write-failure path an emulator boundary;
+- framing: experimental emulator, `reports/m64-prov/experimental/` with `files.sha256`.
+
+**Final:** `reports/m64-prov/final/`, run alone; no file was edited while it ran.
+- 3,329 passed, 0 failed, 0 skipped in 782.51 s.
+- 0 input mutations of 6,545. The 4 differences are the run's own output files.
+- 79 handled Unicorn reports, the same sites and per-test counts as M63's. 0 correction activations.
+- Integrity OK. Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m63-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 65 (2026-12-06)
+
+**Baseline:** the M64 final regression (`reports/m64-prov/final/`, 3,329 passed, 0 mutations). `records/m64-end` was verified, along with the historical seals m19–m63 (`reports/m65-prov/historical-seals.txt`).
+
+**Focused:**
+- **New tests:** `tests/test_m65_raw_conversion.py` (11) and `tests/test_m65_native_menu.py` (9). The harness `tests/host/raw_host.c` compiles the mod's tag and key functions.
+- **M65 corrections, none weakened:** each is an exact new value with a dated M65 note.
+  - `test_m56_borders`: pages at STATE + 0x1500, 0x80.
+  - `test_m57_settings`: the default branch of the slot table, 128 entries.
+  - `test_m64_mono_color`: 8 of 16 page slots used; the toned-film predicate in `x100t_fx_settings.h`.
+  - `test_m64_recipe_update`: span 128, `cmp r12, #128`.
+  - `tests/host/settings_host.c`: the two new state arrays.
+- M46–M65 files: 1,033 passed (`reports/m65-prov/focus-final.log`).
+- **Outside this suite:**
+  - experimental loader tests: 9 passed (`reports/m65-prov/loader-tests.log`);
+  - M62 Rust calibration tests in `m59-experimental/m60/src`: 9 passed, including the 3 `x100t_calibration_tests` (`rust-calibration-tests.log`).
+
+**Emulator evidence:**
+- **Approved emulator, native input:**
+  - MONOCHROMATIC COLOR availability: 33 of 33 (`checks/avail.json`, final build; pass 1 the same);
+  - capacity build: 17 of 17 (`checks/diag.json`). The cold-boot photo check was corrected to the kept card's earlier shot plus exactly one new shot.
+- **Experimental emulator, opt-in:**
+  - RAW CONVERSION: 21 of 21 (`checks/raw-matrix.json`);
+  - UPDATE RECIPE faults: 11 of 11 (`checks/update-faults.json`);
+  - framing watches: `reports/m65-prov/experimental/`.
+
+**Final:** `reports/m65-prov/final/`, run alone; no file was edited while it ran.
+- 3,349 passed, 0 failed, 0 skipped in 819.93 s.
+- 0 input mutations of 8,854. The 4 differences are the run's own output files.
+- 79 handled Unicorn reports, at the same sites and with the same per-test counts as M64's. 0 correction activations.
+- Integrity OK. Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m64-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 66 (2026-12-06)
+
+**Baseline:** the M65 final regression (`reports/m65-prov/final/`, 3,349 passed, 0 mutations). `records/m65-end` verified: 4,545 entries, 0 mismatches. 363 historical record files unchanged (`reports/m66-prov/baseline.txt`).
+
+**Focused:**
+- **New tests:** `tests/test_m66_raw_conversion.py` (11) and `tests/test_m66_setting_control.py` (8). Host harnesses: `settings_host.c` gains the `policy` op (built only with `FX_HOST_POLICIES`); `raw_host.c` gains `valid`.
+- **M66 corrections, none weakened:** each is an exact new value with a dated M66 note.
+  - `test_m65_native_menu`, `test_m65_raw_conversion`, `test_m64_mono_color`, `test_m64_recipe_update`, `test_m57_settings`, `test_m56_borders`, `test_m46_menu_architecture`: the SETTING CONTROL page and settings, and the card films on the conversion picker.
+  - `test_custom_settings`: `policies` takes 4 of the 60 reserved bytes.
+  - `test_m33_features`: base-row hiding with `CARD_TABLE_KEYS_NOT_FILMS`.
+  - `test_m38_gates`: 13 M66 hunks generated from M65's sealed `x100t_fx_recipes.c` (`reports/m66_tools/hunks.py`). The M37 pin still reproduces exactly.
+  - `test_m58_negative`: CREATIVE EFFECTS + SETTING CONTROL.
+- M66 and affected files: 357 passed (`reports/m66-prov/focus-5.log`).
+- **Outside this suite:**
+  - loader tests: 9 passed (`loader-tests.log`);
+  - Rust control tests in `m59-experimental/m60/src`: 9 passed (`rust-tests.log`).
+
+**Emulator evidence:**
+- **Approved emulator, native input:** SETTING CONTROL 9 of 9 (`checks/control-a.json`).
+- **Experimental emulator, final plan** (`reports/m66-prov/experimental/`):
+  - card films in RAW CONVERSION 7 of 7 (`checks/card-raw-final.json`);
+  - conversion effects 4 of 4 (`checks/conv-effects-final.json`);
+  - WB SHIFT in RAW CONVERSION 24 of 24 (`checks/wb-shift-final.json`).
+- The earlier-plan checks are kept beside them. WB SHIFT with back-to-back presses gave 23 of 24: a held DOWN repeated once on the grid.
+
+**Final:** `reports/m66-prov/final/`, run alone; no file was edited while it ran.
+- 3,369 passed, 0 failed, 0 skipped in 810.01 s.
+- 0 input mutations of 16,028. The 4 differences are the run's own output files.
+- 79 handled Unicorn reports, at the same sites and with the same per-test counts as M65's. 0 correction activations.
+- Integrity OK. Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m65-end`.
+- **First final run, kept as `final-pass1`:** 4 failed (the four source checks corrected above), 3,365 passed, 0 mutations. The whole suite was then rerun.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 67 (2026-12-07)
+
+**Baseline:** the M66 final regression (`reports/m66-prov/final/`, 3,369 passed, 0 mutations). `records/m66-end` verified (`reports/m67-prov/baseline.txt`).
+
+**Focused:**
+- **New tests:** `tests/test_m67_active_recipe.py` (6). Host harness: `tests/host/parser_host.c` defines `x100t_fx_select[128]`. The first focused run, without it, gave 366 link errors (`reports/m67-prov/focused-1.txt`).
+- **M67 corrections, none weakened:** each is an exact new value with a dated M67 note.
+  - `test_m66_setting_control`, `test_m57_settings`, `test_m64_recipe_update` (two tests), `test_m65_native_menu`: the slot table's `A, A` at 0x40a/0x40b, the action enum and `MANAGE_ROWS`.
+  - `test_m38_gates`: 12 M67 hunks generated from M66's sealed `x100t_fx_recipes.c` (`reports/m67_tools/hunks.py`). The M37 pin still reproduces exactly.
+- M67 and affected files, with the 9 loader tests: 1,372 passed (`reports/m67-prov/focused-2.txt`).
+
+**Emulator evidence:**
+- **Approved emulator, native input:** active recipe, UNSELECT and COMPARE WITH CURRENT, 12 of 12 (`checks/recipe-runs.json`).
+- **Experimental emulator:**
+  - geometry, 9 sizes and control: every conversion 4896 × 3264, one pass, none skipped (`checks/geometry.txt`);
+  - effect matrix, 5 of 13 pass. The other 8 are partial, each with its recorded cause (`checks/conv-matrix.json`);
+  - card film identity, 6 of 6 as stated (`checks/card-identity.json`);
+  - the M67 plan: OFF and GRAIN shot and conversion byte-identical to the M66 plan's (`qual67m/m67-p-*`).
+- **Failed attempts, kept under their own names:**
+  - `m67-g-size1..8` (supply-off at R:400);
+  - `m67-c-*-pass1` and `-pass2` (lost keys, then supply-off with no save);
+  - `m67-s-off-pass1` (stopped mid-run);
+  - `m67-d-explicit-pass1` (wrong picker row).
+
+**Final:** `reports/m67-prov/final/`, run alone; no file was edited while it ran.
+- 3,375 passed, 0 failed, 0 skipped in 777.82 s.
+- 0 input mutations of 19,191. The 4 differences are the run's own output files.
+- Handled Unicorn reports (expected, recorded separately): 78, at the same three sites as M66's 79. There is one fewer in `test_card_and_sweep::test_fresh_boot_restores_the_stock_card` (10, against 11). 0 correction activations, 0 unexpected or fatal faults.
+- Integrity OK (firmware, approved emulator, FujiMod trees, Jake's checkout). Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m66-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+
+## Milestone 68 (2026-12-07)
+
+**Baseline:** the M67 final regression (`reports/m67-prov/final/`, 3,375 passed, 0 mutations). `records/m67-end` verified: 5,427 files, 0 mismatches (`reports/m68-prov/baseline.txt`).
+
+**Focused:** the effect, settings, menu, RAW conversion, lease, film-processing and gate tests (18 files): 525 passed (`reports/m68-prov/focused-1.txt`). No test was added or corrected. M68 changed only runner steps and a diagnostic-only `#ifdef` block; the default mod image is byte-identical to M67's.
+
+**Emulator evidence (experimental, build 4):**
+- completion traces `qual68/m68-t-*`: the M67 power-offs were a lost STORE key, then stock AUTO POWER OFF (`checks/completion-trace.json`);
+- conversion matrix `qual68c`: 36 of 36 runs wrote their converted JPEG, with one pass each and the RAF unchanged (`checks/conv-runs.json`, `shot-vs-conv.json`, `scene.json`);
+- lease survey `qual68l` (diagnostic plan): the conversion's record group has one slot, and it is reserved;
+- exposure and stock controls `qual68e`: 23 exposure runs, 10 control runs, the menu walk and the tone watch (`checks/exposure.json`).
+- **Failed attempts, kept under their own names:**
+  - `m68-c-expired-pilot1` and `m68-r-off-pilot1`: the trace outlasted AUTO POWER OFF;
+  - `m68-r-acros-pick1` and `m68-r-mono-pick1`: wrong picker row;
+  - `qual68e/failed-env/`: an approved `env.sh` in the shell.
+
+**Final:** `reports/m68-prov/final/`, run alone; no file was edited while it ran.
+- 3,375 passed, 0 failed, 0 skipped in 791.22 s.
+- 0 input mutations of 22,929. The 4 differences are the run's own output files.
+- Handled Unicorn reports (expected, recorded separately): 78, at the same sites and with the same per-test counts as M67's. 0 correction activations, 0 unexpected or fatal faults ("Fatal Python error" 0).
+- Integrity OK (firmware, approved emulator, FujiMod trees, Jake's checkout). Taylor's 27 files unchanged.
+- Jake's checkout (HEAD `<private rev>`): status identical to `records/m67-end`.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 69 (2026-12-07)
+
+**Baseline:** the M68 final regression (`reports/m68-prov/final/`, 3,375 passed, 0 mutations). `records/m68-end` verified against the M68 tree: 5,941 OK (`reports/m69-prov/m68-live-verify.txt`). Seal drift of m19-end to m66-end explained in `X100T_M69_HISTORICAL_INTEGRITY.md`.
+
+**Focused:** `tests/test_m69_seal_snapshot.py` (5 new tests, disposable fixtures) and `tests/test_m6[5-8]_*.py`: 50 passed (`reports/m69-prov/focused-1.txt`). No existing test was changed.
+
+**Emulator evidence (experimental, build 4; copied to `reports/m69-prov/experimental/`):**
+- wireless `qual69w`: module initialization from WIRELESS COMMUNICATION and PC AUTO SAVE SETTING, with and without the M67 plan; the network-list scan;
+- still scene `qual69s`: `--sensor-scene` chart and gray runs, program AE, mod-loaded, shutter 1/125–1/2000 (`still-scene.json`);
+- controls `qual69e`: Fn1, Q, EDIT/SAVE QUICK MENU, SET-UP 2, eye-sensor GPIO input in every VIEW MODE state.
+- **Failed attempts, kept:** `m69-w-comm2-wrongkind`, `m69-w-comm2-nullstate`, `m69-w-manual` (AUTO POWER OFF), seven `m69-s-*-crlf`, `m69-s-law-500/1000`, `m69-e-buttons-fn6`.
+
+**Final:** `reports/m69-prov/final/`, run alone; no file was edited while it ran.
+- 3,380 passed, 0 failed, 0 skipped in 794.08 s.
+- Freeze: 23,683 inputs before and after, 0 input mutations; the 4 differences are the run's own outputs.
+- Integrity: firmware, emulator, trees and Jake's checkout OK; Jake's status identical to `records/m68-end`; adapted engines 27 of 27 unchanged.
+- Handled faults: 79 (M68: 78); the extra one is in `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card` (10 → 11), a handled report in a passing test. Correction activation lines in the log: 0 (captured output of passing tests is hidden).
+
+## Milestone 70 (2026-12-07)
+
+**Baseline:** the M69 final regression (`reports/m69-prov/final/`, 3,380 passed, 0 mutations). `records/m69-end` verified from its own archive: 2,980 of 2,980 (`reports/m70-prov/baseline.txt`).
+
+**Focused:** `tests/test_m69_seal_snapshot.py` and `tests/test_m6[5-8]_*.py`: 50 passed (`reports/m70-prov/focused-1.txt`). Every `reports/m70_tools` module and the runner compile. No test was added or changed.
+
+**Emulator evidence (experimental, build 4; copied to `reports/m70-prov/experimental/`, large files listed in `left-off-large.sha256`):**
+- 73 runs, all returning 0:
+  - tone `qual70a` and `qual70c`;
+  - noise reduction `qual70b`;
+  - films `qual70f`;
+  - still-engine words `qual70i` and `qual70j`;
+  - shutter `qual70s`;
+  - DRAM trace `qual70x`.
+- Measurements are in `reports/m70-prov/measure/`.
+- Determinism: a repeated stock shot is byte-identical.
+- **Failed or inconclusive, kept:**
+  - the full-DRAM dump diff (`qual70x`, 1,352 / 2,431 candidate words, menu and heap churn; superseded by the still-engine read);
+  - the ISO 3200 NR runs at 1/125 (overexposed);
+  - the 1/500 HIGHLIGHT runs (white below the highlight segment, no effect);
+  - the first `measure.py` PEEK parser (wrong report field);
+  - `reports/m70_tools/dis.py` (shadowed the stdlib `dis`; renamed `armdis.py`).
+
+**Final:** `reports/m70-prov/final/`, run alone; no file was edited while it ran.
+- 3,380 passed, 0 failed, 0 skipped in 797.79 s.
+- Freeze: 29,068 inputs before and after, 0 input mutations; the 4 differences are the run's own outputs.
+- Integrity: firmware, emulator, trees and Jake's checkout OK; Jake's status identical to `records/m69-end`; adapted engines 27 of 27 unchanged.
+- Handled faults: 79, per test and per innermost frame identical to M69 (1 distinct thread). Correction activation lines in the log: 0 (captured output of passing tests is hidden).
+
+## Milestone 71 (2026-12-08)
+
+**Baseline:** the M70 final regression (`reports/m70-prov/final/`, 3,380 passed, 0 mutations). `records/m70-end` verified from its own archive (`reports/m71-prov/baseline.txt`).
+
+**Focused:** `tests/test_m71_seal_inputs.py` (3, new), `tests/test_m71_gain_grid.py` (5, new), `tests/test_m69_seal_snapshot.py` and `tests/test_m6[5-8]_*.py`: 58 passed (`reports/m71-prov/focused-1.txt`). Every `reports/m71_tools` module and the runner compile.
+
+**Emulator evidence (experimental, build 4; copied to `reports/m71-prov/experimental/`, 11 large files listed in `left-off-large.sha256`):**
+- `qual71w` bus transaction watches: shot base, shot HL +2, change HL +2. All returned 0.
+- `qual71p` shadow write watches: HL +2, NR +2. All returned 0.
+- `qual71t` grid read watches: HL +1 (PROVIA), Velvia HL +1, ACROS SH −1. All returned 0; each memory watch reached its 65,536-record bound on another table (recorded).
+- Determinism: the HL +2 shot in `qual71w` and in `qual71p` gave byte-identical JPEGs (8efb7195…).
+- **Failed or not run, kept:**
+  - `m71-w-shot-base-envconflict` (env.sh sourced before the experimental runner);
+  - `m71-w-chg-nr+2`, `m71-w-shot-nr+2`, `m71-w-shot-sh-2` prepared, not run.
+
+**Final:** `reports/m71-prov/final/`, run alone; no file was edited while it ran.
+- 3,388 passed, 0 failed, 0 skipped in 790.11 s.
+- Freeze: 32,380 inputs before and after, 0 input mutations; the 5 differences are the run's own outputs.
+- Integrity: firmware, emulator, trees and Jake's checkout OK; Jake's status identical to `records/m70-end`; adapted engines 27 of 27 unchanged.
+- Handled faults: 79, per test identical to M70 (1 distinct thread). Correction activation lines in the log: 0.
+
+## Milestone 72 (2026-12-08)
+
+**Baseline:** the M71 final regression (`reports/m71-prov/final/`, 3,388 passed, 0 mutations). `records/m71-end`, `m70-end` and `m69-end` verified from their own archives (`reports/m72-prov/baseline.txt`).
+
+**Focused:** `tests/test_m72_half_step_tone.py` (new; 21 functions, 56 cases): 81 combinations for each tone-indexed key range, every variant, the independent definition, and negative controls (unsupported half values, keys >= 225, keys not at the anchor, RAW development suspension). Changed expectations in `test_m25`, `m38`, `m47`, `m48`, `m55`, `m56`, `m57`, `m58`, `m64` and `test_parser_host` are each marked "M72 (2026-12-08)" with their reason (recipe layout 50 → 52 bytes, values 20 / 21, tone numbers in recipes, the recipes state block 0x170); pre-change copies are in `reports/m72-prov/pre-change/`. Dated corrections within the new file: the second key block and keys 200–224 (2026-12-08). Broader subset before the final: 3,451 passed (`reports/m72-prov/dev/subset.log`).
+
+**Emulator evidence (experimental, build 4; `m59-experimental/m60/qual72`; copied to `reports/m72-prov/experimental/`, 264 large files listed in `left-off-large.sha256`):**
+- Plans a–d (X100T_M72_HALF_STEP_TONE.md). Batches 1–9; measurements in `reports/m72-prov/measure/`.
+- Integer levels: stock vs mod pixels, max difference 0. Half levels: 0 of 168 wedge checks outside their neighbors (plan-b and plan-d). RAW CFA unchanged. Conversion at the recorded integer (plan-b and plan-d).
+- The three prepared M71 watches ran (rc 0, 0 omitted).
+- **Failed attempts, kept:** batch 1 nav1 (19 runs); plan-b peek address; plan-b Velvia +1.5 captured at +1; plan-c keys 200–224 at the anchor (X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md).
+
+**Final:** `reports/m72-prov/final/`, run alone; no file was edited while it ran.
+- 3,451 passed, 0 failed, 0 skipped in 855.79 s. The 3,388 M71 tests are kept; 63 cases are new.
+- Freeze: 42,352 inputs before and after, 0 input mutations; the 5 differences are the run's own outputs.
+- Integrity: firmware, emulator, trees and Jake's checkout OK; Jake's status identical to `records/m71-end`; adapted engines 27 of 27 unchanged.
+- Handled faults: 79, per test and per innermost frame identical to M71 (1 distinct thread). Correction activation lines in the log: 0.
+
+## Milestone 73 (2026-12-08)
+
+**Baseline:** the M72 final regression (`reports/m72-prov/final/`, 3,451 passed, 0 mutations). `records/m72-end`, `m71-end`, `m70-end` and `m69-end` verified (`reports/m73-prov/baseline.txt`).
+
+**Focused:** `tests/test_m73_tone_keys_and_recipe_cursor.py` (new; 7 tests): the firmware's tone-key tables against plan-d's decode for 75 codes × 6 variants (runtime adjustment data `reports/m73-prov/cfg-42068000.bin`), mode rows, and the recipe cursor (value only for RECIPES, no writer, read entry unchanged). Dated corrections, each marked "M73 correction (2026-12-08)" with pre-change copies in `reports/m73-prov/pre-change/`: `test_m49_library.py` (`x100t_translate_entry` now asks `x100t_fx_action_value`) and `test_m38_gates.py` (the M73 recipe hunk registered in the source-history rewind).
+
+**Emulator evidence (experimental, build 4; `m59-experimental/m60/qual73`; copied to `reports/m73-prov/experimental/`, 238 large files listed in `left-off-large.sha256`):**
+- 137 distinct measured tone runs: 135 gain tables equal the definition; the other 2 are recorded harness-defect runs. Measurements in `reports/m73-prov/measure/`.
+- DR (30), ISO (16), films (63, all 20 built-in), RAW+JPEG (7, CFA identical), Q with the command dial (11), recipes and settings, recipe cursor (plan-e failed, plan-f 6 runs), plan-f identity (4 pairs byte-identical), NR words (10 watches, 0 omitted), CL burst (15 frames).
+- **Failed attempts, kept:** plan-e recipe cursor; recipe navigation into SET-UP; monochrome HIGHLIGHT runs that set SHADOW (measured as SHADOW); wrapped three-row recipe list; pilot-name reruns (X100T_M73_TONE_QUALIFICATION.md, X100T_M73_RECIPE_IMPROVEMENTS.md).
+
+**Final pass 1:** `reports/m73-prov/final-pass1/`, run alone: 3,457 passed, **1 failed** (`test_m38_gates.py::test_m37_mod_unchanged_except_the_fix`: the source-history rewind did not know the M73 recipe hunk), 0 input mutations. Kept; the test was corrected as above.
+
+**Final:** `reports/m73-prov/final/`, run alone; no file was edited while it ran.
+- 3,458 passed, 0 failed, 0 skipped in 863.68 s. The 3,451 M72 tests are kept; 7 are new.
+- Freeze: 56,275 inputs before and after, 0 input mutations; the 5 differences are the run's own outputs.
+- Integrity: firmware, emulator, trees and Jake's checkout OK; Jake's status identical to `records/m72-end`; adapted engines 27 of 27 unchanged.
+- Handled faults: 78 (M72: 79), 1 distinct thread. Per test identical to M72 except `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card`, 10 reports instead of 11 (innermost `exr2.py:853 run`); pass 1 also had 78. The cause was not investigated; the test passes. Correction activation lines in the log: 0. Unexpected or fatal faults: 0.
+
+## Milestone 74 (2026-12-10)
+
+**Baseline:** the M73 final regression (`reports/m73-prov/final/`, 3,458 passed, 0 mutations). `records/m73-end`, `m72-end`, `m71-end`, `m70-end` and `m69-end` verified (`reports/m74-prov/baseline.txt`).
+
+**Focused (new, 8 tests):**
+* `tests/test_m74_raf_dissect.py`: synthetic RAF.
+* `tests/test_m74_persistence_and_brackets.py`:
+  * power-cycle twins at max 0;
+  * the C2 sequence and the kept failed attempts;
+  * the unchanged anchor rule;
+  * every bracket frame equal to its film's single shot, with 15 FilmModes;
+  * distinct bracket frames;
+  * the burst-effect matrix and the continuous-skip rule;
+  * the runner corrections and the opt-in face results.
+* Loader tests (`experimental/m63_loader`): 9 passed after the runner change.
+
+**Emulator evidence** (experimental, build 4; `m59-experimental/m60/qual74`): copied to `reports/m74-prov/experimental/`, 6,235 files; 235 large files are listed in `left-off-large.sha256`.
+* **RAW:** plan-c, plan-d and stock RAFs are byte-identical in manual focus. The M73 difference was AF-S focus timing.
+* **Persistence:** 3 cycled/uncycled pairs at max 0, plus restore-then-step, never-saved C7 and C2 save/recall across a cycle.
+* **DRIVE:** single, CL and CH, 16–17 frames per held press, rate about 3 fps in both modes.
+* **FILM SIMULATION BKT:** 9 runs, 27 frames, all 20 picker films, each frame max 0 to its single shot. Brackets complete only with `--face-results empty`.
+* **Burst effects:** tone in CL, CH and BKT; Color Chrome absent in CL and present in BKT.
+* **Failed attempts, kept:**
+  * flat-field and undialed persistence pilots (runner defects, corrected);
+  * brackets without face results (0 frames);
+  * three C2 saves without BACK;
+  * the ACROS reference that set SHARPNESS.
+
+* **Final:** `reports/m74-prov/final/`, run alone with M73's invocation (`python -m pytest tests -q -p no:cacheprovider`). No file was edited while it ran.
+  * 3,466 passed, 0 failed, 0 skipped in 841.99 s. The 3,458 M73 tests are kept, and 8 are new.
+  * Freeze: 66,543 inputs before and after, 0 input mutations.
+  * Integrity: firmware, emulator, trees and Jake's checkout are OK. Jake's status is identical to `records/m73-end`, and the adapted engines are 27 of 27 unchanged.
+  * Handled faults: 79 (M73: 78), in 1 distinct thread. Per test they are identical to M73 except `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card`, which has 11 reports instead of 10 (innermost `exr2.py:853 run`). It is the same test that differed between M72 (11) and M73 (10); the cause was not investigated, and the test passes.
+  * Correction activation lines: 0. Unexpected or fatal faults: 0.
+* **First final run, kept:** `reports/m74-prov/final-nofh/`.
+  * Run with `-p no:faulthandler`: 3,466 passed in 854.51 s, 0 input mutations of 66,528.
+  * It records no handled faults because faulthandler was off, so it was rerun with M73's invocation above to make the fault counts comparable.

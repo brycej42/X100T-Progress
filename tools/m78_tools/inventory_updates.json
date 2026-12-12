@@ -1,0 +1,28 @@
+{
+ "features": {
+  "FILM SIMULATION (refined and added films)": {
+   "limitations_m78": "a private upstream change (itsties, draft) proposes X100T rows for ETERNA, BLEACH BYPASS, NOSTALGIC NEG. and REALA ACE by the same relative-to-PROVIA method family; compared only: segments equal, matrices differ by up to 130/1024, tone points by up to 991/16383; neither has a camera reference, nothing changed (X100T_M78_FILM_CALIBRATION.md)"
+  },
+  "GRAIN EFFECT": {
+   "limitations_m78": "within FILM SIMULATION BKT every frame takes the live strength and size; upstream's AUTO and ACROS term (each frame's own film's grain) are not implemented; upstream lib/grain (two textures, new engine) not integrated because it would change every grain photograph (X100T_M78_GRAIN_BRACKETING.md, X100T_M78_GRAIN_TEXTURE.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m78": "a private upstream change (tho160, draft) records the X100T NR menu nodes (0xaad404 REC/31, 0xa8e5e0 QUICK/31, setting 366, 5 rows) by static analysis; not integrated: a level below -2 cannot be checked while B-02 holds (X100T_M78_NOISE_REDUCTION.md)"
+  },
+  "RAW CONVERSION additions": {
+   "limitations_m78": "on an L 65:24 FINE+RAW frame stock greys RAW CONVERSION (and refuses RESIZE and CROP) although the RAF is stock geometry; 3:2 converts; cause not located, no fix (X100T_M78_PLAYBACK_GEOMETRY.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m78": "duplicate-name rule corrected (plan-m78): a recipe whose own name another file also holds (DUPLICATE copies the name; imported duplicates) may be set to its unchanged name, which M77 refused with -64; changed or new names equal to another recipe's are still refused; identity stays the file name (X100T_M78_RECIPE_STORAGE.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m78": "playback after L 65:24 FINE+RAW: RAW CONVERSION greyed, RESIZE CANNOT EXECUTE, CROP returns to playback; nothing written; 3:2 RESIZE (S 2496x1664) and CROP (3456x2304) complete (X100T_M78_PLAYBACK_GEOMETRY.md)"
+  },
+  "GRAIN TEXTURE": {
+   "limitations_m78": "upstream at <private rev> defines texture as an engine constant (FUJIMOD 3x3 / X100VI five-tap, feature key 311) and rejects a saved \"texture\" setting as unknown, so there is still no user option to expose (X100T_M78_GRAIN_TEXTURE.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m78": "candidate build 7 (P14) attaches a synthetic phone through open_camera; stock still never hosts (0x16 mode 3, no 0x1c beacon), so no association; the browser-camera overlay is refused for X100T at fujimod 4ecd0dcc and 22341bb0 (X100T_M78_VIRTUAL_PHONE.md)"
+  }
+ }
+}

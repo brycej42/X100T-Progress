@@ -1,0 +1,118 @@
+{
+ "aspects": [
+  {
+   "aspect": "Native menu selection (SHOOTING MENU 2 HIGHLIGHT / SHADOW TONE)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "every stage-G run; monochrome films skip COLOR (m73-q-fm-*)"
+  },
+  {
+   "aspect": "Mathematics (original definition: stock blend at t=64, bilinear for both)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "every measured gain table equals reports/m72_tools/half_step.py; not FujiMod mathematics"
+  },
+  {
+   "aspect": "Firmware configuration (grid key selection)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "key layout decoded from the firmware tables and checked for 75 codes x 6 variants (tests/test_m73_tone_keys_and_recipe_cursor.py)"
+  },
+  {
+   "aspect": "Programmed gain table at the shot",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "137 distinct M73 runs measured; 135 equal the definition and the other 2 are the recorded harness-defect runs (wrong navigation: no recipe applied / wrapped list), whose requested value was not set (reports/m73-prov/measure/)"
+  },
+  {
+   "aspect": "JPEG pixels",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "M72 wedge checks; plan-f byte-identical to plan-d (4 pairs)"
+  },
+  {
+   "aspect": "Films",
+   "emulator": "VERIFIED (20 built-in)",
+   "physical": "NOT EXERCISED",
+   "evidence": "63 M73 film runs plus M72; card films not tested"
+  },
+  {
+   "aspect": "ISO",
+   "emulator": "VERIFIED (200-3200)",
+   "physical": "NOT EXERCISED",
+   "evidence": "16 runs at 400/800/1600/3200; extended ISO not tested"
+  },
+  {
+   "aspect": "Dynamic range",
+   "emulator": "VERIFIED (100, AUTO, 200, 400)",
+   "physical": "NOT EXERCISED",
+   "evidence": "30 runs; variant = development DR"
+  },
+  {
+   "aspect": "Table variants",
+   "emulator": "VERIFIED (1-3)",
+   "physical": "NOT EXERCISED",
+   "evidence": "variant 0 decoded, not exercised; 4 and 5 equal 3 in the tables"
+  },
+  {
+   "aspect": "Recipes",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "Half Tone, Old Recipe, integer-after-half, half-after-half; Quarter Tone refused; RECIPES opens on the active recipe (plan-f)"
+  },
+  {
+   "aspect": "C1-C7",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "recall replaces tone and clears the half (m73-s-c1-from1.5-hl0)"
+  },
+  {
+   "aspect": "Q menu (display and command-dial selection)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "11 runs, display = capture (X100T_M73_Q_FN_INTEGRATION.md)"
+  },
+  {
+   "aspect": "Persistence (FXSETS across cold boot)",
+   "emulator": "PARTIAL",
+   "physical": "NOT EXERCISED",
+   "evidence": "half restored; takes effect only with its anchor; the emulator does not keep stock settings across boots"
+  },
+  {
+   "aspect": "RAW+JPEG",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "CFA identical across half steps and stock (7 runs, plan-d)"
+  },
+  {
+   "aspect": "RAW CONVERSION",
+   "emulator": "NOT IMPLEMENTED",
+   "physical": "NOT EXERCISED",
+   "evidence": "develops the RAF integer; conversion-only selection investigated (B-12)"
+  },
+  {
+   "aspect": "Original approximation",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "original definition on stock grid; displayed and captured values agree"
+  },
+  {
+   "aspect": "Exact FujiMod equivalence",
+   "emulator": "NOT CLAIMED",
+   "physical": "NOT EXERCISED",
+   "evidence": "FujiMod half-step mathematics not used"
+  },
+  {
+   "aspect": "Burst (CL)",
+   "emulator": "VERIFIED",
+   "physical": "NOT EXERCISED",
+   "evidence": "15 frames, each = single shot (plan-f)"
+  },
+  {
+   "aspect": "Physical verification",
+   "emulator": "NOT AUTHORIZED",
+   "physical": "NOT EXERCISED",
+   "evidence": "NO CAMERA EXECUTION"
+  }
+ ]
+}

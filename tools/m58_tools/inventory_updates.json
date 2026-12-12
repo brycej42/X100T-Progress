@@ -1,0 +1,28 @@
+{
+ "features": {
+  "COLOR NEGATIVE / NEGATIVE": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M58: native SHOOTING MENU 6 > CREATIVE EFFECTS > NEGATIVE (OFF/ON, default OFF), its own control after FILM BORDERS (not a border style), value 17 (setting 0x3fd) in settings format 3, FujiMod recipe key negative (off/on), C1-C7, FILM EFFECTS RESET, cold boot (X100T_M58_NEGATIVE.md). Original approximation of FujiMod's documented behavior: an unconverted C-41 negative on an orange base (236, 170, 118), low contrast (GAMMA 0.60 over 2.2 decades), recoverable by standard inversion with the film's own levels; not FujiMod's algorithm or parameters. Frames on the negative: 35MM NEGATIVE rebate is the clear base, perforations near white (252, 250, 246); DATE STAMP drawn after it. OFF is byte-identical to M57. RAF unchanged; the RAF's embedded preview shows the negative. About 1.1 G emulated board instructions per L 3:2 shot. Not checked against Negative Lab Pro itself. Hardware not verified",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: every NEGATIVE check in reports/m58-prov/check.json passed on the final M58 build; host tests test_m58_negative.py",
+    "completeness": "the one FujiMod row and both choices; recipe key; all nine sizes, all five border styles, RAW+JPEG at L 3:2 and S 1:1, color and monochrome films, every effect together",
+    "algorithm_equivalence": "not claimed: FujiMod's model and parameter table were not used; the X100T model is original",
+    "accuracy": "standard inversion with the film's levels returns the positive within (1.92, 2.59, 3.65) codes mean per channel on the emulator chart; model round trip within 5.6 codes (host)",
+    "provenance": "original code (src/x100t_dev/negative_model.py, mod/x100t_negative.c); definition from fujimod.com/docs/manual/film-effects/ and FujiMod's film-borders README, read only",
+    "physical": "not verified; no camera execution"
+   }
+  },
+  "ULTRAFINE+RAW / JPEG quality": {
+   "status": "EMULATOR VERIFIED",
+   "limitations": "M58: stock IMAGE QUALITY (SHOOTING MENU 1) gains ULTRAFINE and ULTRAFINE+RAW after RAW; FINE, NORMAL, FINE+RAW, NORMAL+RAW and RAW stay stock (X100T_M58_JPEG_QUALITY.md). The main JPEG's quantizers are all 1 when stock FINE's first encode is prepared (scale 31); if that encode does not fit FINE's destination (11,985,408 bytes), stock's retry ladder continues with stock tables, so the output never exceeds stock FINE's bound. Global setting (format 3 header word); no recipe, set or C1-C7 carries it. Not lossless (4:2:2, 8-bit). About +15 % bytes over FINE on smooth and detailed scenes; identical to FINE on high-entropy scenes. EXIF and MakerNote record FINE; the SHOOTING row shows the label as text; Q and Fn IMAGE QUALITY are not extended. RAW and the RAF preview unchanged. Hardware not verified, including the encoder's behavior with all-ones tables",
+   "records": {
+    "implementation": "EMULATOR VERIFIED: every ULTRAFINE check in reports/m58-prov/check.json passed on the final M58 build; host tests test_m58_quality.py",
+    "completeness": "both FujiMod choices, chosen in the native picker; persistence across power-off",
+    "algorithm_equivalence": "not claimed: FujiMod's ULTRAFINE tables were not read; all-ones quantizers are the X100T definition",
+    "accuracy": "measured sizes, tables and image differences in reports/m58-prov/quality.json",
+    "provenance": "original code (mod/x100t_still_effects.c, mod/x100t_fx_settings.c, src/x100t_dev/fx_menu.py); stock encoder and picker paths established by emulator traces m58-j-*, m58-q-trace, m58-q-clamp-trace*",
+    "physical": "not verified; no camera execution"
+   }
+  }
+ }
+}

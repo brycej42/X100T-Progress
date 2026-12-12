@@ -42,7 +42,13 @@ def test_recipe_setting_has_no_value_and_ignores_writes():
         body = entry[entry.index(name + ':'):]
         body = body[:body.index('1:')]
         # M57 correction: one table lookup (SLOT) gives the action-row kind 0xfe for the recipe rows (0x3e8-0x3eb).
-        assert 'SLOT r' in body and 'cmp r12, #0xfe' in body and 'moveq r0, #0' in body and 'bxeq lr' in body
+        assert 'SLOT r' in body and 'cmp r12, #0xfe' in body
+        if name == 'x100t_translate_entry':
+            # M73 correction (2026-12-08, X100T_M73_RECIPE_IMPROVEMENTS.md): the translation (the list's cursor) asks
+            # x100t_fx_action_value, which gives RECIPES the active recipe's position and every other recipe row 0.
+            assert 'bne 2f' in body and 'mov r0, r2' in body and 'bl x100t_fx_action_value' in body
+        else:
+            assert 'moveq r0, #0' in body and 'bxeq lr' in body
     assert 'P, P, P, P, P, P, P, P' in (DEV / 'mod/x100t_fx_settings.c').read_text()
     assert '0, 1, 2, 3, 4, 5, 6, 7, A, A, A, A,' in (DEV / 'mod/x100t_fx_settings.c').read_text()
     assert 'setting == FX_RECIPE_SETTING' in (DEV / 'mod/x100t_fx_settings.c').read_text()

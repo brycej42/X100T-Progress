@@ -23,26 +23,36 @@ Nothing below involves a physical camera; hardware stays untouched until the evi
 | M54 | SET-UP navigation; LIGHT LEAKS engine (original) |
 | M55 | Native LIGHT LEAKS page |
 | M56 | Native FILM BORDERS under CREATIVE EFFECTS |
-| M57 | Settings format 3 with migration; native DATE STAMP; 37,968 bytes of image headroom. Sealed: 3,146 tests passed |
+| M57 | Settings format 3 with migration; native DATE STAMP |
+| M58 | NEGATIVE; ULTRAFINE and ULTRAFINE+RAW |
+| M59–M63 | A newer FujiMod emulator qualified as an opt-in experimental build: repaired locally, keys calibrated, the mod loaded in it; RAW card persistence; stock RAW CONVERSION and keyboard mapped |
+| M64–M68 | MONOCHROMATIC COLOR, UPDATE RECIPE, WB SHIFT across films; added and card films and effects in RAW CONVERSION; SETTING CONTROL; UNSELECT and COMPARE WITH CURRENT; menu capacity of 128 setting IDs; stock shooting controls checked |
+| M69–M71 | Wireless module in the emulator; test scenes at the sensor; stock tone and NR traced to their hardware words; historical seal integrity |
+| M72–M74 | Half-step HIGHLIGHT and SHADOW TONE, in menus, Q, C1–C7 and after restart; FILM SIMULATION BKT with all 20 films; continuous shooting |
+| M75–M76 | Added aspect ratios in IMAGE SIZE and Q, with per-image Exif; a native text-entry screen; RENAME RECIPE |
+| M77–M78 | NAME RECIPE; upstream emulator work integrated into experimental builds; the duplicate-name fix; VIGNETTE for development only. Sealed: 3,536 tests passed |
 
 ## Next
 
-1. **NEGATIVE** (C-41 inversion) on the FILM BORDERS page, with its own recipe key; its requirements are in
-   `docs/reports/X100T_M57_HANDOFF.md`. Its instruction cost is to be measured first.
-2. **A cheaper ORANGE LED glow:** the date-stamp glow costs about 2.7 times a plain stamp.
-3. **Native recipe naming and editing:** stock's text entry (SET-UP 3, EDIT FILE NAME) was found and is unexplored.
-4. **Recipe in EXIF**, in camera, once the capture buffer's capacity is identified.
+1. **Wireless in the emulator:** make stock host its access point, so a virtual phone can connect.
+2. **Emulator supply-off (B-20)** after playback refusals and in PC AUTO SAVE.
+3. **Playback of non-3:2 pictures:** RAW CONVERSION, RESIZE and CROP refuse after a 65:24 FINE+RAW shot.
+4. **VIGNETTE** as a menu row, and **SMOOTH SKIN**, which fits the memory budget but needs a new driver.
+5. **Carried:** card-fault recovery paths, C1–C7 names, framing guidelines and remaining-frames figures for added
+   sizes.
+
+Ranking and evidence: `docs/reports/X100T_NEXT_MILESTONE.md`; open blockers: `docs/reports/X100T_BLOCKER_DATABASE.md`.
 
 ## Publication
 
-This repository is updated after each sealed milestone, from that milestone's sealed identity only. The four held-back
+This repository is updated after each sealed milestone, from that milestone's sealed identity only. The held-back
 files are added once their redistribution rights are established ([docs/HELD_BACK.md](docs/HELD_BACK.md)).
 
 ## Blocked
 
 - **Grain TEXTURE:** the manual lists no options.
-- **Smooth skin:** not documented.
-- **Extended noise reduction:** the emulator does not model noise-reduction pixels.
+- **Extended noise reduction:** the emulator does not model noise-reduction pixels (B-02).
+- **Framing guidelines, surround view, desqueeze:** the X100T's overlay drawing routine is not located (B-15).
 - **Recipe EXIF in camera:** the capture buffer's capacity is unknown.
 - **Movie and Wi-Fi:** not exercised.
 - **All hardware work:** see SAFETY.md.

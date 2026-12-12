@@ -36,9 +36,16 @@ def test_stock_copy_carries_the_film_setting():
 def test_record_is_one_sector_with_room_for_recipes():
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
     # M57 correction: format 3 holds 32 values per set (X100T_M57_SETTINGS_V2.md); still one 512-byte sector with a reserve.
-    assert 'char recipe[16]' in header and 'unsigned char reserved[60]' in header and 'FX_FILE_VALUES = 32' in header
-    assert '_Static_assert(sizeof(struct fx_settings_file) == 512' in header
-    assert 8 * 4 + 8 * (4 + 32 + 16) + 60 + 4 == 512
+    # M66 correction (2026-12-06): SETTING CONTROL's policies word takes the first 4 of the 60 reserved bytes
+    # (X100T_M66_RECIPE_SETTING_CONTROL.md); the record is still one 512-byte sector.
+    # M75 correction (2026-12-10): IMAGE SIZE's added-ratio word takes the next 4 reserved bytes (was reserved[56], now
+    # aspect + reserved[52]; X100T_M75_CROP_ARCHITECTURE.md); the record is still one 512-byte sector.
+    assert 'char recipe[16]' in header and 'FX_FILE_VALUES = 32' in header and 'reserved[60]' not in header
+    assert 'reserved[56]' not in header
+    assert (header.index('struct fx_set sets[FX_SET_COUNT];') < header.index('unsigned int policies;') <
+            header.index('unsigned int aspect;') < header.index('unsigned char reserved[52];') <
+            header.index('unsigned int checksum;'))
+    assert 8 * 4 + 8 * (4 + 32 + 16) + 4 + 4 + 52 + 4 == 512
 
 
 def test_save_never_uses_rename_or_delete():

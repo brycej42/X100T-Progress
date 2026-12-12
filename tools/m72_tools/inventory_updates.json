@@ -1,0 +1,24 @@
+{
+ "features": {
+  "Extended tone and color steps (half-steps; COLOR beyond ±2)": {
+   "status": "EMULATOR PARTIAL",
+   "m40_state": "M72: HIGHLIGHT and SHADOW TONE half steps (-1.5, -0.5, +0.5, +1.5) native in the emulator mod; COLOR beyond ±2 NOT IMPLEMENTED",
+   "limitations_m72": "half-step HIGHLIGHT / SHADOW TONE built: stock pickers (SHOOTING MENU 2, EDIT/SAVE CUSTOM SETTING) list the four half values, Q displays them, capture mixes adjacent grid entries with stock's blend rule at t=64 (bilinear for both) via the 8 lookup call sites, at every tone-indexed grid key (0-224: three ranges, so Velvia's second key block and the 200-224 lookups are covered; plan-b missed Velvia, fixed in plan-c/d); integer levels pixel-identical to stock; every validly navigated stage-G gain table equals the independent definition (PROVIA, CLASSIC CHROME, ACROS, Velvia); every half value lies between its neighbors on the step wedge (0 of 168 outside); RAW samples unchanged; RAW CONVERSION develops at the RAF's integer (half step suspended); recipes accept x.5 values, settings format unchanged. The half-step mathematics are an original definition, not FujiMod's; COLOR beyond ±2 not built; Q selection by dial not executed; maker note records the anchor (X100T_M72_HALF_STEP_TONE.md, X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md, X100T_M72_TONE_MENU_INTEGRATION.md)"
+  },
+  "TONE CURVE (HIGHLIGHTS/SHADOWS -2..+2)": {
+   "limitations_m72": "stock integers re-checked under the M72 mod: stage-A and stage-G photographs at -2, -1, 0, +1, +2 decode identically (max difference 0); the maker note records HIGHLIGHT/SHADOW as -16 per +1 level (X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md)"
+  },
+  "NOISE REDUCTION modes": {
+   "limitations_m72": "the three prepared M71 bus watches ran: at the shot NR 0 -> +2 changes exactly FFF44010, FFF44014 and bit 16 of FFF44300; an NR setting change writes nothing until the shot; no named mode exposed (X100T_M72_NOISE_REDUCTION.md)"
+  },
+  "RAW CONVERSION additions": {
+   "limitations_m72": "half steps are not offered in RAW CONVERSION (no field records a converted half value); development of a RAF runs at its recorded integer, with the live half step suspended: converted +1.5 and +1 RAFs are pixel-identical (X100T_M72_TONE_MENU_INTEGRATION.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m72": "highlight/shadow accept the half steps -1.5, -0.5, 0.5, 1.5 (other fractions refused, never rounded); SAVE / UPDATE RECIPE write them only while in effect; recipe record 52 bytes; C1-C7 carry the half values in format-3 sets (X100T_M72_TONE_RECIPE_COMPATIBILITY.md)"
+  },
+  "Continuous-burst limitation of still passes": {
+   "limitations_m72": "stock CL with a held press saves 70 JPEGs in experimental build 4 (stage A, no mod; about 2.8 frames/s by EXIF); the first divergence from a single shot is a live-view bank reprogramming before each still programming; the mod's burst skip is still not exercised (X100T_M72_MULTIFRAME_CAPTURE.md)"
+  }
+ }
+}
