@@ -40,12 +40,15 @@ def test_record_is_one_sector_with_room_for_recipes():
     # (X100T_M66_RECIPE_SETTING_CONTROL.md); the record is still one 512-byte sector.
     # M75 correction (2026-12-10): IMAGE SIZE's added-ratio word takes the next 4 reserved bytes (was reserved[56], now
     # aspect + reserved[52]; X100T_M75_CROP_ARCHITECTURE.md); the record is still one 512-byte sector.
+    # M87 correction (2026-12-23): the shooting options and FILM ROLL's record take 40 of those 52 bytes
+    # (X100T_M87_CUSTOM_SETTINGS_BKT.md); the record is still one 512-byte sector.
     assert 'char recipe[16]' in header and 'FX_FILE_VALUES = 32' in header and 'reserved[60]' not in header
     assert 'reserved[56]' not in header
     assert (header.index('struct fx_set sets[FX_SET_COUNT];') < header.index('unsigned int policies;') <
-            header.index('unsigned int aspect;') < header.index('unsigned char reserved[52];') <
-            header.index('unsigned int checksum;'))
-    assert 8 * 4 + 8 * (4 + 32 + 16) + 4 + 4 + 52 + 4 == 512
+            header.index('unsigned int aspect;') < header.index('unsigned char options[FX_OPTION_COUNT];') <
+            header.index('unsigned char roll[24];') < header.index('unsigned char reserved[12];') < header.index('unsigned int checksum;'))
+    assert '#define FX_OPTION_COUNT 16' in header and 'reserved[52]' not in header
+    assert 8 * 4 + 8 * (4 + 32 + 16) + 4 + 4 + 16 + 24 + 12 + 4 == 512
 
 
 def test_save_never_uses_rename_or_delete():

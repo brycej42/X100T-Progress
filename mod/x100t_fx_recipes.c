@@ -17,6 +17,7 @@
 #include "x100t_fx_settings.h"
 #include "x100t_film_processing.h"
 #include "x100t_text_entry.h"
+#include "x100t_shooting.h"
 extern volatile unsigned int x100t_fx_text[64];
 
 #define TEXT_BYTES 4096
@@ -42,7 +43,7 @@ int storage_current_drive_wrapper(void);
 extern struct fx_recipe x100t_fx_recipes[SLOTS];
 /* M47: seven effect values made a recipe 38 bytes; M55: eleven make it 42; M56: thirteen, 44. The array lives at
  * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */
-_Static_assert(sizeof(struct fx_recipe) == 52, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two */
+_Static_assert(sizeof(struct fx_recipe) == 54, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two; M79: twenty-three; M82: twenty-four, in the byte that was padding */
 extern volatile unsigned int x100t_fx_recipe_status[8];
 extern volatile unsigned int x100t_fx_profile_counts[8];
 #define COUNT_FILM_FALLBACK 7
@@ -89,6 +90,11 @@ static const struct choice border_styles[] = { {"negative", 0}, {"slide", 1}, {"
 static const struct choice stamp_styles[] = { {"orange", 0}, {"white", 1}, {"yellow", 2}, {0, 0} };
 static const struct choice stamp_formats[] = { {"year_month_day", 0}, {"day_month_year", 1}, {"month_day_year", 2}, {"time", 3}, {0, 0} };
 static const struct choice stamp_corners[] = { {"right", 0}, {"left", 1}, {0, 0} };
+/* M79 VIGNETTE: FujiMod's tone_effects text as its tone_text.c writes VIGNETTE alone ("" for none). A text naming any
+ * other tone effect (rolloff, shadows, highlights, balance) is one this body cannot apply. */
+static const struct choice vignette_texts[] = { {"", 0}, {"vignette weak", 1}, {"vignette medium", 2}, {"vignette strong", 3}, {0, 0} };
+/* M82 SMOOTH SKIN EFFECT: FujiMod's schema key smooth_skin (recipe-file.schema.json at a private upstream change c7d37600). */
+static const struct choice skin_levels[] = { {"off", 0}, {"weak", 1}, {"strong", 2}, {0, 0} };
 struct key { const char *name; const struct choice *choices; int index; };
 static const struct key effect_keys[] = {
     {"grain_roughness", levels, FX_GRAIN_ROUGHNESS}, {"grain_size", sizes, FX_GRAIN_SIZE},
@@ -99,7 +105,9 @@ static const struct key effect_keys[] = {
     {"film_borders", leak_expired, FX_BORDERS}, {"film_borders_style", border_styles, FX_BORDERS_STYLE},
     {"date_stamp", leak_expired, FX_STAMP}, {"date_stamp_style", stamp_styles, FX_STAMP_STYLE},
     {"date_stamp_format", stamp_formats, FX_STAMP_FORMAT}, {"date_stamp_corner", stamp_corners, FX_STAMP_CORNER},
-    {"negative", leak_expired, FX_NEGATIVE}, {0, 0, 0}     /* M58 NEGATIVE, FujiMod's schema: off, on */
+    {"negative", leak_expired, FX_NEGATIVE},            /* M58 NEGATIVE, FujiMod's schema: off, on */
+    {"tone_effects", vignette_texts, FX_VIGNETTE},
+    {"smooth_skin", skin_levels, FX_SMOOTH_SKIN}, {0, 0, 0}             /* M82 */
 };
 
 static char text[TEXT_BYTES] __attribute__((aligned(32)));
@@ -213,6 +221,42 @@ static int find_exact(const jsmntok_t *token, const struct choice *choices)
     return -1;
 }
 
+/* M83 (B-26, X100T_M83_PARTIAL_RECIPES.md): tone_effects is FujiMod's list of tone effects, "vignette weak, rolloff
+ * strong, ...", items separated by commas (recipe-file.schema.json; empty means every tone effect is off). VIGNETTE's
+ * item applies; any other item names a tone effect this body does not have, which makes the recipe partial. Returns
+ * VIGNETTE's value (0 when no item names it), or -1 for a malformed list (an empty item, or VIGNETTE named twice). */
+static int tone_list(const jsmntok_t *token, int *other)
+{
+    int position = token->start, vignette = -1;
+    *other = 0;
+    if (token->start == token->end)
+        return 0;
+    while (position <= token->end) {
+        jsmntok_t item = *token;
+        int choice;
+        while (position < token->end && text[position] == ' ')
+            ++position;
+        item.start = position;
+        while (position < token->end && text[position] != ',')
+            ++position;
+        item.end = position;
+        while (item.end > item.start && text[item.end - 1] == ' ')
+            --item.end;
+        if (item.end == item.start)
+            return -1;
+        choice = find_exact(&item, vignette_texts);
+        if (choice > 0) {
+            if (vignette >= 0)
+                return -1;
+            vignette = choice;
+        } else {
+            *other = 1;
+        }
+        ++position;                                 /* past the comma, or past the end */
+    }
+    return vignette < 0 ? 0 : vignette;
+}
+
 static int find(const jsmntok_t *token, const struct choice *choices)
 {
     for (; choices->name; ++choices)
@@ -301,6 +345,40 @@ static int file_name_valid(const jsmntok_t *file)
     return 1;
 }
 
+#ifdef X100T_SLOT_NAMES
+/* M87 CUSTOM SETTING NAMES (X100T_M87_CUSTOM_PROFILE_NAMES.md): SETTINGS.JSN's "custom_names" member, {"c3": "STREET"}, beside
+ * "recipes". 1-15 characters the stock keyboard offers, no space at either end; anything else leaves that slot without
+ * a name. Slots keep their C1-C7 identity everywhere; a name is only shown after it. */
+static char slot_names[SLOTS][SLOT_NAME_BYTES];
+static int rename_character(char c);
+
+static int slot_name_valid(const char *name, unsigned int n)
+{
+    unsigned int i;
+    if (!n || n >= SLOT_NAME_BYTES || name[0] == ' ' || name[n - 1] == ' ')
+        return 0;
+    for (i = 0; i < n; ++i)
+        if (!rename_character(name[i]))
+            return 0;
+    return 1;
+}
+
+static void slot_name_parse(const jsmntok_t *key, const jsmntok_t *value)
+{
+    int number = key->end - key->start == 2 && text[key->start] == 'c' ? text[key->start + 1] - '1' : -1;
+    unsigned int i, n = (unsigned int)(value->end - value->start);
+    if (number < 0 || number >= SLOTS || value->type != JSMN_STRING || !slot_name_valid(&text[value->start], n))
+        return;
+    for (i = 0; i < SLOT_NAME_BYTES; ++i)
+        slot_names[number][i] = i < n ? text[value->start + (int)i] : 0;
+}
+
+const char *x100t_slot_name(int slot)
+{
+    return slot >= 0 && slot < SLOTS && slot_names[slot][0] ? slot_names[slot] : 0;
+}
+#endif
+
 static void parse_assignments(void)
 {
     int count = parse(), index = 1, i;
@@ -321,6 +399,14 @@ static void parse_assignments(void)
                 }
                 inner = after(inner + 1, count);
             }
+#ifdef X100T_SLOT_NAMES
+        } else if (exact(&tokens[index], "custom_names") && tokens[value].type == JSMN_OBJECT) {
+            int inner = value + 1, end = after(value, count);
+            while (inner + 1 < end) {
+                slot_name_parse(&tokens[inner], &tokens[inner + 1]);
+                inner = after(inner + 1, count);
+            }
+#endif
         } else if (exact(&tokens[index], "films") && tokens[value].type == JSMN_OBJECT) {
             int member_at = value + 1, members_end = after(value, count);
             while (member_at + 1 < members_end) {
@@ -738,6 +824,20 @@ static int recipe_layer(struct fx_recipe *candidate, int object, int replacing, 
             if (!mono_text(value, &candidate->values[FX_MONO_WC], &candidate->values[FX_MONO_MG]))
                 return 0;
             found = 1;
+            continue;
+        }
+        if (exact(key, "tone_effects")) {             /* M79: VIGNETTE alone applies; M83: the list's other items are skipped */
+            int other, choice;
+            if (value->type != JSMN_STRING || !string_within(index + 1, 96))
+                return 0;
+            choice = tone_list(value, &other);
+            if (choice < 0)
+                return 0;
+            candidate->values[FX_VIGNETTE] = (unsigned char)choice;
+            if (other) {
+                candidate->partial = 1;
+                ++x100t_fx_recipe_status[RECIPE_SKIPPED_KEYS];
+            }
             continue;
         }
         if (exact(key, "clarity")) {
@@ -1250,12 +1350,16 @@ static void next_film(void);
 
 /* M49 RECIPES (X100T_M49_NATIVE_RECIPES.md, X100T_M49_RECIPE_STORAGE.md). After the C1-C7 recipes, FUJIMOD\RECIPES is
  * listed (x100t_fx_directory.c, first LIBRARY_MAX in name order) and each listed file is read and checked by the same
- * parser as a slot's recipe. A file that fails, names a card film that did not load, or carries keys this body does not
- * apply (partial) is counted and left out, so every listed row applies in full. Each kept recipe's name, with its
+ * parser as a slot's recipe. A file that fails or names a card film that did not load is counted and left out. M83
+ * (B-26, X100T_M83_PARTIAL_RECIPES.md): a file with keys this body does not apply (partial) is counted and listed; it
+ * applies everything this body has, and RENAME and DUPLICATE keep its text whole. Each kept recipe's name, with its
  * favorite slot, goes into its position's reserved texts; the RECIPES row is listed only when one is kept. The parsed
  * records stay in this file's table (LIBRARY_MAX x 38 bytes): applying a row reads nothing from the card. */
 #define LIBRARY_MAX 32
 #define LIBRARY_LABEL_CHARS 27
+#ifdef X100T_SLOT_NAMES
+#define SLOT_LIST_CHARS 15             /* stock's C1-C7 lists put the film icon after "C1  " and 11 characters (run m87-flow-names-pass3) */
+#endif
 struct library_plan {
     unsigned int *children, *records, *pair_at, *record_at, pair[2], record[RECORD_WORDS], terminator[RECORD_WORDS];
     unsigned short *texts[LIBRARY_MAX][2];
@@ -1301,7 +1405,11 @@ static char library_files[LIBRARY_MAX][NAME_BYTES];     /* M50: each position's 
  * x100t_fx_select[ACTIVE_WORDS]. */
 #define ACTIVE_WORDS 48
 static void copy_name(char *to, const char *from);
-static char active_file[NAME_BYTES];
+#ifdef X100T_FAVORITE_GUARD
+static char active_file[16];            /* M87: NAME_BYTES, zero to the end of the four report words */
+#else
+static char active_file[NAME_BYTES];    /* as every image before M87; words 3's bytes 1 and 2 are read past it */
+#endif
 static void active_set(const char *file)
 {
     unsigned int i;
@@ -1322,6 +1430,18 @@ static void parse_library(void);
 static void favorite_labels(void);
 static void library_listed(int status);
 
+#ifdef X100T_FAVORITE_GUARD
+/* M87 (X100T_M87_FAVORITE_PROTECTION.md): FAVORITE RECIPES and CUSTOM SETTING NAMES rewrite SETTINGS.JSN, and power lost during that
+ * write leaves it cut short. The text being replaced is first written to SETTINGS.BAK, which is read only when SETTINGS.JSN
+ * is there but is no JSON object. */
+static int settings_backup;
+static int settings_usable(void)
+{
+    return read_length > 0 && read_length < TEXT_BYTES && parse() > 0 && tokens[0].type == JSMN_OBJECT;
+}
+#endif
+
+static void opened(int status, int value);
 static void closed(int status)
 {
     (void)status;
@@ -1341,6 +1461,14 @@ static void closed(int status)
         next_film();
         return;
     }
+#ifdef X100T_FAVORITE_GUARD
+    if (slot < 0 && !settings_backup && read_length < TEXT_BYTES && !settings_usable()) {
+        settings_backup = 1;
+        make_path("", "SETTINGS.BAK");
+        storage_open_file_async(opened, path, 0);
+        return;
+    }
+#endif
     if (read_length > 0 && read_length < TEXT_BYTES) {
         if (slot < 0)
             parse_assignments();
@@ -1508,7 +1636,7 @@ static const unsigned int *setting_children(int menu, int setting)
     return 0;
 }
 
-unsigned int x100t_fx_slot_icon(int menu, int setting, int value, int word)
+X100T_ARM_ENTRY unsigned int x100t_fx_slot_icon(int menu, int setting, int value, int word)
 {
     typedef unsigned int (*lookup)(int, int, int, int);
     const unsigned int *children;
@@ -1689,10 +1817,8 @@ static void parse_library(void)
         ++x100t_fx_library[LIB_REFUSED];
         return;
     }
-    if (candidate.partial) {
-        ++x100t_fx_library[LIB_PARTIAL];
-        return;
-    }
+    if (candidate.partial)
+        ++x100t_fx_library[LIB_PARTIAL];        /* M83: counted and listed (B-26) */
     library[library_count] = candidate;
     library_label(library_count, count, fx_library_file((unsigned int)library_entry));
     copy_name(library_files[library_count], fx_library_file((unsigned int)library_entry));
@@ -1700,6 +1826,12 @@ static void parse_library(void)
     ++x100t_fx_library[LIB_LOADED];
 }
 
+#if defined(X100T_OPTIONS) || defined(X100T_SLOT_NAMES)
+/* M87: rows the host lists after NAME RECIPE (child key, node, record), ended by a 0 node. */
+#define EXTRA_ROWS 4
+#define EXTRA_WORDS (2 + RECORD_WORDS)
+extern volatile unsigned int x100t_extra_rows[EXTRA_ROWS * EXTRA_WORDS + 8];
+#endif
 /* Children 0..count-1 in the RECIPES node; the SHOOTING list's RECIPES row only while there is one. */
 static void publish_library(void)
 {
@@ -1809,6 +1941,19 @@ static void publish_library(void)
             pair += 2;
             record += RECORD_WORDS;
         }
+#if defined(X100T_OPTIONS) || defined(X100T_SLOT_NAMES)
+        {
+            unsigned int k;                 /* M87: CUSTOM SETTINGS BKT, FILM ROLL, FRAMING STYLE, CUSTOM SETTING NAMES */
+            for (k = 0; k < EXTRA_ROWS && x100t_extra_rows[k * EXTRA_WORDS + 1]; ++k) {
+                pair[0] = x100t_extra_rows[k * EXTRA_WORDS];
+                pair[1] = x100t_extra_rows[k * EXTRA_WORDS + 1];
+                for (w = 0; w < RECORD_WORDS; ++w)
+                    record[w] = x100t_extra_rows[k * EXTRA_WORDS + 2 + w];
+                pair += 2;
+                record += RECORD_WORDS;
+            }
+        }
+#endif
         favorite_labels();
         pair[0] = MENU_END;
         pair[1] = 0;
@@ -1867,6 +2012,7 @@ static int save_named;
 static unsigned int save_length, save_number, save_written;
 static char save_file[NAME_BYTES];
 static void (*save_finished)(void);
+static void duplicate_saved(void);           /* M83: the save path tells a DUPLICATE apart (B-26) */
 
 static unsigned int put(unsigned int at, const char *s)
 {
@@ -2224,7 +2370,9 @@ static void save_verified(int status)
             return;
         }
     text[save_length] = 0;
-    if (!parse_into(&candidate, &count) || candidate.partial || library_count >= LIBRARY_MAX) {
+    /* M83 (B-26): SAVE CURRENT SETTINGS writes only what this body expresses, so its text must parse whole; a DUPLICATE
+     * copies a listed recipe's text as it is, keys this body does not apply included. */
+    if (!parse_into(&candidate, &count) || (candidate.partial && save_finished != duplicate_saved) || library_count >= LIBRARY_MAX) {
         save_done(SAVE_PARSE);
         return;
     }
@@ -2331,7 +2479,7 @@ void fx_recipe_save_run(void (*done)(void))
  * replaced (every other byte kept), then read back and compared; only then do the slot's recipe in RAM and the labels
  * change. With no SETTINGS.JSN the file is created. A file over 4,095 bytes or one that does not parse is refused. */
 enum { FAV_IDLE, FAV_PENDING, FAV_WRITING };
-enum { FAV_OK, FAV_NO_RECIPE = -30, FAV_NO_CARD = -31, FAV_SETTINGS = -32, FAV_TOO_LONG = -33, FAV_VERIFY = -34 };
+enum { FAV_OK, FAV_NO_RECIPE = -30, FAV_NO_CARD = -31, FAV_SETTINGS = -32, FAV_TOO_LONG = -33, FAV_VERIFY = -34, FAV_BUSY = -35 };
 static int fav_slot = -1, fav_remove;
 static char fav_file[NAME_BYTES];
 
@@ -2385,10 +2533,71 @@ static void relabel(unsigned int position)
     }
 }
 
+/* A library position's name part, without its favorite suffix. */
+static inline __attribute__((always_inline)) unsigned int name_part(const unsigned short *name)
+{
+    unsigned int m;
+    for (m = 0; name && name[m] && m < LIBRARY_LABEL_CHARS; ++m)
+        ;
+    if (m >= 4 && name[m - 4] == 0xe100 + ' ' && name[m - 2] == 0xe100 + 'C')
+        m -= 4;
+    return m;
+}
+
+#if defined(X100T_OPTIONS) || defined(X100T_SLOT_NAMES)
+/* M87: the C1-C7 choices of the mod's own lists, "C3  STREET": the slot's name, else its favorite's, else "C3" alone; and
+ * stock's SELECT and EDIT/SAVE CUSTOM SETTING rows, whose record names our text only while the slot has a name (stock's own,
+ * translated, label otherwise). Plan (x100t_slot_plan, shooting_menu.py): 0-6 the choice texts, 7 and 8 the two lists'
+ * records, 9-15 and 16-22 our label IDs for them, 23 and 24 their first text's address, 25 the step to the next. */
+#define STOCK_SELECT_TEXT 0x4beu
+#define STOCK_EDIT_TEXT 0x4cdu
+extern volatile unsigned int x100t_slot_plan[32];
+static void slot_labels(void)
+{
+    unsigned int s, n;
+    for (s = 0; s < SLOTS; ++s) {
+        unsigned short *label = (unsigned short *)x100t_slot_plan[s];
+        int position = position_of(assigned[s]);
+        char head[5] = "C1  ";
+        const char *name = 0;
+        head[1] = (char)('1' + s);
+#ifdef X100T_SLOT_NAMES
+        name = x100t_slot_name((int)s);
+        if (x100t_slot_plan[7]) {
+            volatile unsigned int *select = (volatile unsigned int *)x100t_slot_plan[7], *change = (volatile unsigned int *)x100t_slot_plan[8];
+            put_text((unsigned short *)(x100t_slot_plan[23] + s * x100t_slot_plan[25]), head, name, SLOT_LIST_CHARS);
+            put_text((unsigned short *)(x100t_slot_plan[24] + s * x100t_slot_plan[25]), head, name, SLOT_LIST_CHARS);
+            select[s * RECORD_WORDS + 1] = name ? x100t_slot_plan[9 + s] : STOCK_SELECT_TEXT + s;
+            change[s * RECORD_WORDS + 1] = name ? x100t_slot_plan[16 + s] : STOCK_EDIT_TEXT + s;
+        }
+#endif
+        if (!label)
+            continue;
+        if (name || position < 0) {
+            if (!name && !assigned[s][0])
+                head[2] = 0;
+            put_text(label, head, name ? name : assigned[s], LIBRARY_LABEL_CHARS);
+            continue;
+        }
+        put_text(label, head, 0, LIBRARY_LABEL_CHARS);
+        {
+            const unsigned short *from = x100t_fx_library_plan.texts[position][0];
+            unsigned int m = name_part(from);
+            for (n = 4; n - 4 < m && n < LIBRARY_LABEL_CHARS; ++n)
+                label[n] = from[n - 4];
+            label[n] = 0;
+        }
+    }
+}
+#endif
+
 /* "C1  NAME" from the library label's name part, the file name when the file is not in the library, or "C1  NONE". */
 static void favorite_labels(void)
 {
     unsigned int s, n;
+#if defined(X100T_OPTIONS) || defined(X100T_SLOT_NAMES)
+    slot_labels();
+#endif
     for (s = 0; s < SLOTS; ++s) {
         unsigned short *label = (unsigned short *)x100t_fx_actions[ACT_FAV_LABELS + s];
         int position = position_of(assigned[s]);
@@ -2407,17 +2616,71 @@ static void favorite_labels(void)
         put_text(label, head, 0, LIBRARY_LABEL_CHARS);
         {
             const unsigned short *name = x100t_fx_library_plan.texts[position][0];
-            unsigned int m;
-            for (m = 0; name && name[m] && m < LIBRARY_LABEL_CHARS; ++m)
-                ;
-            if (m >= 4 && name[m - 4] == 0xe100 + ' ' && name[m - 2] == 0xe100 + 'C')
-                m -= 4;
+            unsigned int m = name_part(name);
             for (n = 4; name && n - 4 < m && n < LIBRARY_LABEL_CHARS; ++n)
                 label[n] = name[n - 4];
             label[n] = 0;
         }
     }
 }
+
+#ifdef X100T_FAVORITE_GUARD
+/* M87 (X100T_M87_FAVORITE_PROTECTION.md): the favorite a confirmation is about to replace, by name (its file name when it is not
+ * in the library); " > NEW" follows when the whole fits. */
+static void replaced_note(unsigned short *note, int slot, const unsigned short *with)
+{
+    int position = position_of(assigned[slot]);
+    unsigned int n = 0, m, i;
+    if (!note)
+        return;
+    if (position < 0) {
+        put_text(note, assigned[slot], 0, LIBRARY_LABEL_CHARS);
+        n = LIBRARY_LABEL_CHARS;
+    } else {
+        const unsigned short *from = x100t_fx_library_plan.texts[position][0];
+        for (m = name_part(from); n < m; ++n)
+            note[n] = from[n];
+        note[n] = 0;
+    }
+    m = with ? name_part(with) : 0;
+    if (!m || n + 3 + m > LIBRARY_LABEL_CHARS)
+        return;
+    note[n++] = 0xe100 + ' ';
+    note[n++] = 0xe100 + '>';
+    note[n++] = 0xe100 + ' ';
+    for (i = 0; i < m; ++i)
+        note[n++] = with[i];
+    note[n] = 0;
+}
+
+void fx_favorite_request(void);
+
+int fx_favorite_holds(int slot)
+{
+    return slot >= 0 && slot < SLOTS && assigned[slot][0] != 0;
+}
+
+/* Stock's own SAVE CURRENT SETTINGS confirmation for a slot that has a favorite (x100t_fx_reset_text). */
+void fx_favorite_replaced_texts(int slot)
+{
+    char words[12] = "REPLACE C1?";
+    words[9] = (char)('1' + slot);
+    put_text((unsigned short *)x100t_fx_actions[ACT_FAV_QUESTION], words, 0, LIBRARY_LABEL_CHARS);
+    replaced_note((unsigned short *)x100t_fx_actions[ACT_FAV_NOTE], slot, 0);
+}
+
+/* The slot now holds saved settings the user confirmed, so its favorite, which would win every recall, is removed. The
+ * recipe file stays in the library. A failed write leaves the favorite as it was. */
+void fx_favorite_release(int slot)
+{
+    if (!fx_favorite_holds(slot))
+        return;
+    fav_slot = slot;
+    fav_remove = 1;
+    fav_file[0] = 0;
+    fx_favorite_request();
+}
+#endif
 
 /* The confirmation's question and note for slot `slot` (the slot's choice key). */
 void fx_favorite_prepare(int slot)
@@ -2442,6 +2705,15 @@ void fx_favorite_prepare(int slot)
     for (n = 0; head[n]; ++n)
         words[n] = head[n];
     words[n++] = (char)('1' + fav_slot);
+#ifdef X100T_FAVORITE_GUARD
+    if (!fav_remove && assigned[fav_slot][0]) {         /* M87: REPLACE C3?, then what is replaced and what replaces it */
+        words[n++] = '?';
+        words[n] = 0;
+        put_text(question, words, 0, LIBRARY_LABEL_CHARS);
+        replaced_note(note, fav_slot, x100t_fx_library_plan.texts[last - 1][0]);
+        return;
+    }
+#endif
     words[n++] = ' ';
     words[n++] = 'O';
     words[n++] = 'K';
@@ -2463,9 +2735,43 @@ void fx_favorite_request(void)
         x100t_fx_actions[ACT_FAV_STATUS] = (unsigned int)FAV_NO_RECIPE;
         return;
     }
+#ifdef X100T_SLOT_NAMES
+    if (x100t_fx_actions[ACT_FAV_STAGE] != FAV_IDLE) {          /* a name is being written */
+        ++x100t_fx_actions[ACT_FAV_REFUSED];
+        x100t_fx_actions[ACT_FAV_STATUS] = (unsigned int)FAV_BUSY;
+        return;
+    }
+#endif
     x100t_fx_actions[ACT_FAV_SLOT] = (unsigned int)fav_slot;
     x100t_fx_actions[ACT_FAV_STAGE] = FAV_PENDING;
 }
+
+#ifdef X100T_SLOT_NAMES
+static int fav_naming;
+static char names_new[SLOTS][SLOT_NAME_BYTES];
+void fx_slot_named(int status);
+
+/* CUSTOM SETTING NAMES' SET (x100t_text_entry.c): an empty text removes the name. 0 queued, else a refusal. */
+int fx_slot_name_request(unsigned int slot, const volatile char *name, unsigned int n)
+{
+    unsigned int s, i;
+    char next[SLOT_NAME_BYTES];
+    if (x100t_fx_actions[ACT_FAV_STAGE] != FAV_IDLE)
+        return FAV_BUSY;
+    for (i = 0; i < SLOT_NAME_BYTES; ++i)
+        next[i] = i < n ? name[i] : 0;
+    if (slot >= SLOTS || (n && !slot_name_valid(next, n)))
+        return FAV_SETTINGS;
+    for (s = 0; s < SLOTS; ++s)
+        for (i = 0; i < SLOT_NAME_BYTES; ++i)
+            names_new[s][i] = s == slot ? next[i] : slot_names[s][i];
+    fav_naming = 1;
+    fav_remove = 0;
+    fav_slot = (int)slot;
+    x100t_fx_actions[ACT_FAV_STAGE] = FAV_PENDING;
+    return 0;
+}
+#endif
 
 int fx_favorite_pending(void)
 {
@@ -2478,23 +2784,49 @@ static void fav_done(int status)
     if (status)
         ++x100t_fx_actions[ACT_FAV_FAILED];
     x100t_fx_actions[ACT_FAV_STAGE] = FAV_IDLE;
+#ifdef X100T_SLOT_NAMES
+    if (fav_naming) {
+        fav_naming = 0;
+        fx_slot_named(status);
+    }
+#endif
     save_finished();
 }
 
-/* The new SETTINGS.JSN: the old text with its "recipes" member's value replaced (or the member added), as save_text. */
+/* The new SETTINGS.JSN: the old text with its "recipes" member's value (M87: or "custom_names"') replaced, or the member
+ * added, as save_text. */
+#ifdef X100T_SLOT_NAMES
+static int fav_naming;                  /* the pending write is a C1-C7 name, not a favorite */
+static char names_new[SLOTS][SLOT_NAME_BYTES];
+#define FAV_MEMBER (fav_naming ? "custom_names" : "recipes")
+#define FAV_VALUE(s) (fav_naming ? names_new[s] : slots[s])
+static unsigned int fav_member(unsigned int at, const char *before)
+{
+    at = put(at, before);
+    at = put(at, FAV_MEMBER);
+    return put(at, "\": ");
+}
+#define fav_only(at) fav_member(at, "{\n \"")
+#define fav_added(at, empty) fav_member(at, empty ? "\"" : ",\n \"")
+#else
+#define FAV_MEMBER "recipes"
+#define FAV_VALUE(s) slots[s]
+#define fav_only(at) put(at, "{\n \"recipes\": ")
+#define fav_added(at, empty) put(at, empty ? "\"recipes\": " : ",\n \"recipes\": ")
+#endif
 static unsigned int fav_recipes_object(unsigned int at, const char (*slots)[NAME_BYTES])
 {
     unsigned int s, first = 1;
     at = put(at, "{");
     for (s = 0; s < SLOTS; ++s) {
         char key[4] = "c1";
-        if (!slots[s][0])
+        if (!FAV_VALUE(s)[0])
             continue;
         key[1] = (char)('1' + s);
         at = put(at, first ? "\n  \"" : ",\n  \"");
         at = put(at, key);
         at = put(at, "\": \"");
-        at = put(at, slots[s]);
+        at = put(at, FAV_VALUE(s));
         at = put(at, "\"");
         first = 0;
     }
@@ -2509,12 +2841,17 @@ static unsigned int fav_rewrite(int have_text)
     int count, value = -1, k;
     for (k = 0; k < SLOTS; ++k)
         copy_name(fav_slots[k], assigned[k]);
+#ifdef X100T_SLOT_NAMES
+    if (fav_naming)
+        ;
+    else
+#endif
     if (fav_remove)
         fav_slots[fav_slot][0] = 0;
     else
         copy_name(fav_slots[fav_slot], fav_file);
     if (!have_text) {
-        at = put(0, "{\n \"recipes\": ");
+        at = fav_only(0);
         at = fav_recipes_object(at, (const char (*)[NAME_BYTES])fav_slots);
         at = put(at, "\n}\n");
         return at < SAVE_TEXT_BYTES - 1 ? at : 0;
@@ -2523,7 +2860,7 @@ static unsigned int fav_rewrite(int have_text)
     if (count < 1 || tokens[0].type != JSMN_OBJECT)
         return 0;
     for (k = 1; k + 1 < count; k = after(k + 1, count))
-        if (exact(&tokens[k], "recipes")) {
+        if (exact(&tokens[k], FAV_MEMBER)) {
             value = k + 1;
             break;
         }
@@ -2541,7 +2878,7 @@ static unsigned int fav_rewrite(int have_text)
                 empty = 0;
         for (i = 0; i < close; ++i)
             save_text[at++] = text[i];
-        at = put(at, empty ? "\"recipes\": " : ",\n \"recipes\": ");
+        at = fav_added(at, empty);
         at = fav_recipes_object(at, (const char (*)[NAME_BYTES])fav_slots);
         at = put(at, "\n");
         for (i = close; i < (unsigned int)read_length && at < SAVE_TEXT_BYTES - 1; ++i)
@@ -2554,6 +2891,15 @@ static void fav_applied(void)
 {
     int k, position;
     unsigned int i;
+#ifdef X100T_SLOT_NAMES
+    if (fav_naming) {
+        for (k = 0; k < SLOTS; ++k)
+            for (i = 0; i < SLOT_NAME_BYTES; ++i)
+                slot_names[k][i] = names_new[k][i];
+        favorite_labels();
+        return;
+    }
+#endif
     for (k = 0; k < SLOTS; ++k) {
         int changed = !same_file(assigned[k], fav_slots[k]) || (!assigned[k][0]) != (!fav_slots[k][0]);
         if (!changed)
@@ -2643,9 +2989,52 @@ static void fav_write(int have_text)
     make_path("", "SETTINGS.JSN");
     storage_open_file_async(fav_opened_write, path, 1);
 }
+#ifdef X100T_FAVORITE_GUARD
+static void fav_opened_backup(int status, int value);
+static void fav_backup_closed(int status)
+{
+    if (status || save_written != (unsigned int)read_length) {     /* SETTINGS.JSN has not been touched */
+        fav_done(status ? status : FAV_VERIFY);
+        return;
+    }
+    fav_write(1);
+}
+static void fav_backup_did_write(int status, int bytes)
+{
+    save_written = status ? 0 : (unsigned int)bytes;
+    if (status)
+        storage_submit_handle(fav_backup_closed, handle);
+    else
+        storage_entry_async(fav_backup_closed, handle, 0, 0);
+}
+static void fav_backup_opened(int status, int value)
+{
+    if (status) {
+        fav_done(status);
+        return;
+    }
+    handle = value;
+    storage_write_file_async(fav_backup_did_write, handle, read_length, text);
+}
+#endif
 static void fav_closed_read(int status)
 {
     (void)status;
+#ifdef X100T_FAVORITE_GUARD
+    if (read_length < TEXT_BYTES) {
+        int usable = settings_usable();
+        if (usable && settings_backup) {            /* read from the backup, which stays until SETTINGS.JSN is whole again */
+            fav_write(1);
+            return;
+        }
+        if (usable || !settings_backup) {
+            settings_backup = 1;
+            make_path("", "SETTINGS.BAK");
+            storage_open_file_async(usable ? fav_backup_opened : fav_opened_backup, path, usable);
+            return;
+        }
+    }
+#endif
     if (read_length <= 0 || read_length >= TEXT_BYTES) {
         fav_done(read_length >= TEXT_BYTES ? FAV_TOO_LONG : FAV_SETTINGS);
         return;
@@ -2660,6 +3049,17 @@ static void fav_did_read(int status, int bytes)
     else
         storage_entry_async(fav_closed_read, handle, 0, 0);
 }
+#ifdef X100T_FAVORITE_GUARD
+static void fav_opened_backup(int status, int value)
+{
+    if (status) {
+        fav_done(FAV_SETTINGS);
+        return;
+    }
+    handle = value;
+    storage_read_async_wrapper(fav_did_read, handle, TEXT_BYTES, text);
+}
+#endif
 static void fav_write_new(int status)
 {
     (void)status;   /* an existing folder is not a failure; the open reports a real one */
@@ -2685,6 +3085,9 @@ void fx_favorite_run(void (*done)(void))
         fav_done(FAV_NO_CARD);
         return;
     }
+#ifdef X100T_FAVORITE_GUARD
+    settings_backup = 0;
+#endif
     make_path("", "SETTINGS.JSN");
     storage_open_file_async(fav_opened_read, path, 0);
 }
@@ -2698,6 +3101,12 @@ int fx_library_apply(unsigned int position)
         return 0;
     }
     recipe = &library[position];
+#ifdef X100T_FILM_ROLL
+    if (x100t_roll_locked()) {          /* M87: a locked roll's recipe */
+        ++x100t_fx_library[LIB_APPLY_REFUSED];
+        return 0;
+    }
+#endif
     if (!fx_recipe_apply_stock(recipe)) {
         ++x100t_fx_library[LIB_APPLY_REFUSED];
         return 0;
@@ -2727,6 +3136,9 @@ static void next_film(void)
         }
     }
     slot = -1;
+#ifdef X100T_FAVORITE_GUARD
+    settings_backup = 0;
+#endif
     make_path("", "SETTINGS.JSN");
     storage_open_file_async(opened, path, 0);
 }
@@ -2776,6 +3188,9 @@ static void forget(void)
     for (i = 0; i < SLOTS; ++i) {
         x100t_fx_recipes[i].valid = 0;
         assigned[i][0] = 0;
+#ifdef X100T_SLOT_NAMES
+        slot_names[i][0] = 0;
+#endif
     }
 }
 
@@ -2897,14 +3312,17 @@ static void unselect_prepare(int position)
  * applying it does (M57). A difference in a GLOBAL group (SETTING CONTROL) is counted apart: applying the recipe would
  * not change it. The question gives the counts, the note the items. Nothing is applied or written. Report from word 48
  * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */
-#define COMPARE_ITEMS 20
+#define COMPARE_ITEMS 22
 #define COMPARE_REPORT 48
 static const char *const compare_names[COMPARE_ITEMS] = {
     "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",
-    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO"};
+    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO", "VIGNETTE",
+    "SMOOTH SKIN"};                                                     /* M82 */
 static const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};
 static const unsigned char effect_item[FX_EFFECT_COUNT] = {10, 10, 11, 11, 12, 13, 11, 14, 15, 15, 15, 16, 16, 17, 17, 17, 17,
-                                                           18, 19, 19, 5, 6};   /* M72: half steps compare as HIGHLIGHT, SHADOW */
+                                                           18, 19, 19, 5, 6,    /* M72: half steps compare as HIGHLIGHT, SHADOW */
+                                                           20,                  /* M79 VIGNETTE */
+                                                           21};                 /* M82 SMOOTH SKIN */
 
 static unsigned int put_count(char *to, unsigned int at, unsigned int n)
 {
@@ -3428,7 +3846,8 @@ static void update_replaced(int status)
             return;
         }
     text[save_length] = 0;
-    if (!parse_into(&candidate, &count) || candidate.partial) {
+    /* M83 (B-26): UPDATE writes the live settings, which parse whole; RENAME keeps a partial recipe's other keys. */
+    if (!parse_into(&candidate, &count) || (candidate.partial && !rename_active)) {
         update_restore(MAN_VERIFY);
         return;
     }

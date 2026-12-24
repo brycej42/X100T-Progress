@@ -15,6 +15,7 @@
 #include "x100t_fx_settings.h"
 #include "x100t_shape.h"
 #include "x100t_text_entry.h"
+#include "x100t_shooting.h"
 
 #define MAGIC_V1 0x31535846u   /* FXS1: format 1, 44 bytes */
 #define MAGIC_V2 0x32535846u   /* FXS2: format 2, 512 bytes, 16 values per set */
@@ -57,11 +58,35 @@ const unsigned char x100t_fx_setting_slots[FX_SETTING_SPAN] = {
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x420-0x42f */
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, FX_NEGATIVE,                                          /* 0x430-0x43f */
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x440-0x44f */
-    S, S, S, S, S, S, S, S, S, S, S, S, S, S, FX_MONO_WC, FX_MONO_MG,                                  /* 0x450-0x45f */
+    S, S, S, S, S, S, S, S, S, S, S, S, FX_SMOOTH_SKIN, FX_VIGNETTE, FX_MONO_WC, FX_MONO_MG,           /* 0x450-0x45f (M79: VIGNETTE 0x45d; M82: SMOOTH SKIN 0x45c) */
 #else
     /* M76: RENAME RECIPE's page (0x410; TEXT ENTRY's in the development-only build) and its RECIPE row (0x411) */
-    P, A, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x410-0x41f */
-    S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x420-0x42f */
+    /* M79: VIGNETTE (0x412) */
+    /* M82: SMOOTH SKIN EFFECT (0x413) */
+    P, A, FX_VIGNETTE, FX_SMOOTH_SKIN,                                                                 /* 0x410-0x413 */
+    /* M87 (x100t_shooting.h): CUSTOM SETTINGS BKT's page (0x414) and rows, FRAMING STYLE (0x419), FILM ROLL's page (0x41a), */
+    /* rows and action row (0x420), CUSTOM SETTING NAMES' page (0x421), slot row and text rows */
+#ifdef X100T_CUSTOM_BKT
+    P, 48, 49, 50, 51,                                                                                 /* 0x414-0x418 */
+#else
+    S, S, S, S, S,
+#endif
+#ifdef X100T_FRAMING_STYLE
+    52,
+#else
+    S,
+#endif
+#ifdef X100T_FILM_ROLL
+    P, 53, 54, 55, 56, 57, A,                                                                          /* 0x41a-0x420 */
+#else
+    S, S, S, S, S, S, S,
+#endif
+#ifdef X100T_SLOT_NAMES
+    P, A, A, A, A, A,                                                                                  /* 0x421-0x426 */
+#else
+    S, S, S, S, S, S,
+#endif
+    S, S, S, S, S, S, S, S, S,                                                                         /* 0x427-0x42f */
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x430-0x43f */
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x440-0x44f */
     S, S, S, S, S, S, S, S, S, S, S, S, S, S, S, S,                                                    /* 0x450-0x45f */
@@ -305,14 +330,13 @@ static void finish_load(void)
         for (i = 0; i < FX_EFFECT_COUNT; ++i)
             x100t_fx_values[i] = x100t_fx_file.sets[FX_CURRENT_SET].values[i];
     }
-    {                                                                                          /* M78 VIGNETTE */
-        unsigned int grade = source != SOURCE_NONE && !earlier ? x100t_fx_file.sets[FX_CURRENT_SET].values[FX_VIGNETTE_VALUE] : 0u;
-        x100t_fx_values[FX_VIGNETTE_VALUE] = grade < FX_VIGNETTE_GRADES ? grade : 0u;
-    }
     for (i = 0; i < FX_POLICY_COUNT; ++i)                                                       /* M66 */
         x100t_fx_values[FX_POLICY_FIRST + i] = x100t_fx_file.policies >> i & 1u;
     x100t_fx_quality[0] = source != SOURCE_NONE && !earlier && x100t_fx_file.quality == 1u;    /* M58 */
     x100t_shape_restore(source != SOURCE_NONE && !earlier ? x100t_fx_file.aspect : 0u);           /* M75 */
+#ifdef X100T_OPTIONS
+    x100t_options_loaded(source != SOURCE_NONE && !earlier);                                    /* M87 */
+#endif
     future = read_result[0] == FUTURE_FORMAT || read_result[1] == FUTURE_FORMAT;
     x100t_fx_store[STORE_FORMAT] = format | (future ? READ_ONLY_FLAG : 0u);
     x100t_fx_store[STORE_SOURCE] = (unsigned int)source;
@@ -507,6 +531,12 @@ static void read_back(void)
 #endif
     reading = 0;
     fx_film_fallback();
+#ifdef X100T_CUSTOM_BKT
+    x100t_bkt_follow();
+#endif
+#ifdef X100T_FILM_ROLL
+    x100t_roll_tick();
+#endif
 }
 
 /* A load waits until stock is in REC (the bytes the host tests also read: UI mode 3, system mode 1) and stock's own media
@@ -600,7 +630,7 @@ int x100t_fx_ok_opens(void)
  * callback 0x19d7f0c passes the constant to the page-screen draw 0x19e6b98). All our pages use that screen; its group
  * comes from here: the manager's current node's group when it is one of our pages, else the screen's own 0x2e. */
 #define PAGE_SCREEN_GROUP 0x2eu
-unsigned int x100t_fx_page_screen_group(void)
+X100T_ARM_ENTRY unsigned int x100t_fx_page_screen_group(void)
 {
     const unsigned int *node = *(const unsigned int *const *)MANAGER;
     unsigned int i;
@@ -624,7 +654,7 @@ unsigned int x100t_fx_page_screen_group(void)
 #define ROW_ICONS 64         /* (label text, icon key) pairs: rows and page titles (M64: 16 at STATE + 0x980, all used); M65: 64 at STATE + 0x1580. A bitmap is shared by any number of pairs */
 extern const unsigned int x100t_fx_row_icons[ROW_ICONS * 2];
 
-void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
+X100T_ARM_ENTRY void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
 {
     typedef void (*pixel_draw)(int, int, unsigned int, int, unsigned int, unsigned short, unsigned short);
     unsigned int i;
@@ -654,7 +684,7 @@ void x100t_fx_row_grid(int column, int row, unsigned int id, int mode)
 #define LIBRARY_LAST_TEXT 87
 extern const unsigned int x100t_fx_library_plan[LIBRARY_PLAN_WORDS];
 
-void x100t_fx_row_value(int column, int columns, int row, int rows, int halign, int valign, unsigned int id, short option,
+X100T_ARM_ENTRY void x100t_fx_row_value(int column, int columns, int row, int rows, int halign, int valign, unsigned int id, short option,
                         unsigned short scale_x, unsigned short scale_y)
 {
     if (x100t_fx_library_plan[LIBRARY_FIRST_TEXT] && id >= x100t_fx_library_plan[LIBRARY_FIRST_TEXT] &&
@@ -675,7 +705,7 @@ void x100t_fx_row_value(int column, int columns, int row, int rows, int halign, 
 #define ITEM_Y 0xe
 #define PAGE_VALUE_END 580
 
-void x100t_fx_tree_item(unsigned char *item)
+X100T_ARM_ENTRY void x100t_fx_tree_item(unsigned char *item)
 {
     unsigned int id = *(unsigned int *)item;
     if (id > LAST_STOCK_BITMAP) {
@@ -781,7 +811,7 @@ static int fx_page_setting(unsigned int setting)
     unsigned int offset = setting - FX_FIRST_SETTING;
     return offset < FX_SETTING_SPAN && x100t_fx_setting_slots[offset] == FX_SLOT_PAGE;
 }
-unsigned int x100t_fx_page_value(int group, unsigned int setting, unsigned int key, int word)
+X100T_ARM_ENTRY unsigned int x100t_fx_page_value(int group, unsigned int setting, unsigned int key, int word)
 {
     if (fx_page_setting(setting) || setting == FX_RECIPE_SETTING ||
         setting == FX_FAVORITE_SETTING || setting == FX_DUPLICATE_SETTING || setting == FX_DELETE_SETTING || setting == FX_UPDATE_SETTING ||
@@ -905,22 +935,22 @@ void x100t_fx_page_title(unsigned int group)
             ((void (*)(unsigned int, int))TITLE_DRAW)(x100t_fx_pages[FX_PAGE_SLOTS + i], 0);
 }
 
-void x100t_fx_title_grid(int column, int row, unsigned int id)
+X100T_ARM_ENTRY void x100t_fx_title_grid(int column, int row, unsigned int id)
 {
     x100t_fx_row_grid(column, row, id, 1);
 }
 
-__attribute__((naked)) void x100t_page_title_entry(void)
+X100T_ARM_ENTRY __attribute__((naked)) void x100t_page_title_entry(void)
 {
     __asm__ volatile("mov r0, r7\n\tbl x100t_fx_page_title\n\tb menu_title_done\n");
 }
 
-__attribute__((naked)) void x100t_tab_shooting_entry(void)
+X100T_ARM_ENTRY __attribute__((naked)) void x100t_tab_shooting_entry(void)
 {
     __asm__ volatile("ldr r3, [fp, #-0xa8]\n\tb x100t_fx_tab_shooting\n");
 }
 
-__attribute__((naked)) void x100t_tab_setup_entry(void)
+X100T_ARM_ENTRY __attribute__((naked)) void x100t_tab_setup_entry(void)
 {
     __asm__ volatile("ldr r3, [fp, #-0xa8]\n\tb x100t_fx_tab_setup\n");
 }
@@ -945,6 +975,10 @@ int x100t_fx_commit(int first, int second, int event, int code)
         fx_library_apply(report[4]);
     if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f)
         fx_text_commit(report[3], report[4]);       /* M76: OK in a text-entry list; others are not ours */
+#ifdef X100T_FILM_ROLL
+    if ((event & 0xff) == 0x11 && (((unsigned int)event >> 16) & 0xff) == 0x1f && report[3] == FX_ROLL_SETTING)
+        x100t_roll_command(report[4]);
+#endif
     row = x100t_fx_reports[0];
     if (report[3] >= FX_FIRST_SETTING || (row && x100t_fx_reports[1 + (row - 1) * 8 + 1] >= FX_FIRST_SETTING)) {
         if (row < 16) {
@@ -1048,6 +1082,16 @@ void fx_settings_changed(unsigned int index, unsigned int value)
         }
         return;
     }
+#ifdef X100T_OPTIONS
+    if (index - FX_OPTION_FIRST < FX_OPTION_COUNT) {
+        x100t_option_store(index - FX_OPTION_FIRST, value);
+        return;
+    }
+#endif
+#ifdef X100T_FILM_ROLL
+    if (index < FX_SETTING_COUNT && x100t_roll_locked())
+        return;                                     /* M87: a locked roll's recipe */
+#endif
     if (index < FX_SETTING_COUNT && x100t_fx_values[index] != value) {
         x100t_fx_values[index] = value;
         fx_settings_request_save();
@@ -1186,7 +1230,7 @@ static int leave_confirmation(unsigned int handler, int machine, int event)
 
 /* On our RESET row, OK on OK resets the effects, then leaves exactly as CANCEL does: the cursor is set to CANCEL before
  * stock's handler runs. */
-int x100t_fx_confirm_ok(int machine, int event)
+X100T_ARM_ENTRY int x100t_fx_confirm_ok(int machine, int event)
 {
     volatile unsigned int *cursor = (volatile unsigned int *)(MENU_STATE + CONFIRM_CURSOR);
     unsigned int i;
@@ -1211,7 +1255,7 @@ int x100t_fx_confirm_ok(int machine, int event)
     return leave_confirmation(CONFIRM_OK_HANDLER, machine, event);
 }
 
-int x100t_fx_confirm_back(int machine, int event)
+X100T_ARM_ENTRY int x100t_fx_confirm_back(int machine, int event)
 {
     if (!reset_row_current()) {
         ++x100t_fx_reset[2];
@@ -1220,7 +1264,8 @@ int x100t_fx_confirm_back(int machine, int event)
     return leave_confirmation(CONFIRM_BACK_HANDLER, machine, event);
 }
 
-void x100t_fx_reset_text(int column, int row, unsigned int id, int mode)
+#define STOCK_SLOT_SAVE_TEXT 0x542u
+X100T_ARM_ENTRY void x100t_fx_reset_text(int column, int row, unsigned int id, int mode)
 {
     unsigned int i;
     int action = reset_row_current();
@@ -1251,5 +1296,21 @@ void x100t_fx_reset_text(int column, int row, unsigned int id, int mode)
                 break;
             }
     }
+#ifdef X100T_FAVORITE_GUARD
+    /* M87: stock's SAVE CUSTOM SETTING confirmation (questions 0x542-0x548, CUSTOM n SET OK?, CANCEL selected; run
+     * m87-probe-dlg) for a slot with a favorite: REPLACE Cn?, and under it the favorite's name, where the shooting menu's
+     * confirmation has its note. */
+    else if (id - STOCK_SLOT_SAVE_TEXT < 7u && fx_favorite_holds((int)(id - STOCK_SLOT_SAVE_TEXT))) {
+        unsigned int question = 0;
+        fx_favorite_replaced_texts((int)(id - STOCK_SLOT_SAVE_TEXT));
+        for (i = ACTIONS_FAVORITE_PAIRS; i + 1 < ACTIONS_FAVORITE_PAIRS_END && x100t_fx_actions[i]; i += 2)
+            if (x100t_fx_actions[i] == 0x536u)
+                question = x100t_fx_actions[i + 1];
+            else if (x100t_fx_actions[i] == 0x53du)
+                ((void (*)(int, int, unsigned int, int))TEXT_GRID_DRAW)(column, row, x100t_fx_actions[i + 1], mode);
+        if (question)
+            id = question;
+    }
+#endif
     ((void (*)(int, int, unsigned int, int))TEXT_GRID_DRAW)(column, row, id, mode);
 }

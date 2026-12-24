@@ -41,6 +41,8 @@ unsigned int x100t_shape_key(unsigned int key);
 unsigned int x100t_shape_row_key(unsigned int setting, unsigned int key);
 unsigned int x100t_shape_footer(unsigned int key, unsigned int width, unsigned int height);
 void x100t_shape_restore(unsigned int ratio);
+int x100t_shape_current(unsigned int *rw, unsigned int *rh);                 /* M81 */
+extern volatile unsigned int x100t_shape_report[SHAPE_REPORT_WORDS];      /* M81 */
 int x100t_shape_bounds(unsigned int width, unsigned int height, unsigned int rw, unsigned int rh,
                        unsigned int *out_width, unsigned int *out_height);
 

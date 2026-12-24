@@ -35,7 +35,9 @@ FujiMod's terms (see [emulator-patches/README.md](emulator-patches/README.md)).
 - Taylor Chapman's engines, our adaptation of his halation engine, and the icon motifs are not included. They are
   authorized for our local use only.
 - Jake Teton-Landis's private firmware facts, libraries and tools are not included.
-- The eight held-back files are not included ([docs/HELD_BACK.md](docs/HELD_BACK.md)).
+- The ten held-back files are not included ([docs/HELD_BACK.md](docs/HELD_BACK.md)).
+- `tests/test_m86_raw_conversion.py` is GPL-2.0-only: its `complete_jpeg` is a short Python port of the marker walk
+  in FujiMod's emulator (GPL-2.0), credited in the file.
 - libfuji's PTP/IP packet layout (MIT, Daniel Cook) is described as data in a run tool, with attribution; no libfuji
   code is included.
 

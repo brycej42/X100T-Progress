@@ -14,7 +14,9 @@ from pathlib import Path
 DEV = Path(__file__).resolve().parents[1]
 if str(DEV / 'src') not in sys.path:
     sys.path.insert(0, str(DEV / 'src'))
-from x100t_dev import fx_menu, memory_layout as ml, still_effects as se  # noqa: E402
+from x100t_dev import fx_menu, memory_layout as ml, shooting_menu, still_effects as se  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from m87_sources import without  # noqa: E402
 
 SOURCE = (DEV / 'mod/x100t_fx_settings.c').read_text()
 HEADER = (DEV / 'mod/x100t_fx_settings.h').read_text()
@@ -26,7 +28,7 @@ COMMENT = re.compile(r'/\*.*?\*/', re.S)
 
 def slot_table(diagnostic):
     table = SOURCE[SOURCE.index('x100t_fx_setting_slots['):].replace('\r\n', '\n')
-    table = table[table.index('{') + 1:table.index('};')]
+    table = without(table[table.index('{') + 1:table.index('};')])       # M87 correction (2026-12-23): the M87 options' entries are switched (tests/m87_sources.py)
     table = BRANCHES.sub(lambda m: m.group(1) if diagnostic else m.group(2), table)
     table = COMMENT.sub('', table)
     return [e.strip() for e in table.replace('\n', ' ').split(',') if e.strip()]
@@ -45,12 +47,13 @@ def test_default_build_has_no_diagnostic_entries():
     # policies (X100T_M67_ACTIVE_RECIPE.md).
     assert len(default) == 128 and default[32:42] == ['A', 'P'] + [str(v) for v in range(24, 32)]
     # M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): its rows 0x40c-0x40f (A), page 0x410 (P) and RECIPE row 0x411 (A).
-    assert default[42:44] == ['A', 'A'] and default[44:48] == ['A'] * 4 and default[48:50] == ['P', 'A'] and default[50:] == ['S'] * 78
+    assert default[42:44] == ['A', 'A'] and default[44:48] == ['A'] * 4 and default[48:50] == ['P', 'A'] and default[50:] == ['FX_VIGNETTE', 'FX_SMOOTH_SKIN'] + ['S'] * 76  # M82 correction (2026-12-16): 0x413 is SMOOTH SKIN EFFECT (value 23), the next spare slot (X100T_M82_SMOOTH_SKIN.md); M79 correction (2026-12-15): 0x412 is VIGNETTE (value 22), the first spare slot (X100T_M79_NATIVE_VIGNETTE.md)
     assert default[0x3fd - 0x3e0:0x400 - 0x3e0] == ['FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG']
     assert not fx_menu.DIAGNOSTIC_CAPACITY
     # M66 correction: a ninth page, SETTING CONTROL, on the first spare group (0x2c) with page setting 0x401.
     # M76 correction (2026-12-11): a tenth, RENAME RECIPE, on the next spare group (0x15) with page setting 0x410.
-    assert fx_menu.PAGE_GROUPS == (0x2e, 0x2f, 0x29, 0x28, 0x1a, 0x19, 0x18, 0x1d, 0x2c, 0x15)
+    # M87 correction (2026-12-23): the M87 options' pages follow, on the spare groups shooting_menu.GROUPS names.
+    assert fx_menu.PAGE_GROUPS == (0x2e, 0x2f, 0x29, 0x28, 0x1a, 0x19, 0x18, 0x1d, 0x2c, 0x15) + shooting_menu.GROUPS
     assert fx_menu.PAGE_SETTINGS == tuple(range(0x3f0, 0x3f8)) + (0x401, 0x410)
     assert 'DIAGNOSTIC' not in json.dumps(fx_menu.NESTED_ICONS) and 'DIAGNOSTIC' not in repr(fx_menu.CREATIVE)
 
@@ -75,8 +78,8 @@ def test_capacity_build_menu(monkeypatch):
     finally:
         monkeypatch.delenv('X100T_FX_DEFINES')
         importlib.reload(fx_menu)
-    assert not fx_menu.DIAGNOSTIC_CAPACITY and len(fx_menu.PAGE_GROUPS) == 10     # M66 correction: + SETTING CONTROL; M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): + group 0x15
-    assert groups == (0x2e, 0x2f, 0x29, 0x28, 0x1a, 0x19, 0x18, 0x1d, 0x2c, 0x15, 0x0d, 0x0a, 0x1c)
+    assert not fx_menu.DIAGNOSTIC_CAPACITY and len(fx_menu.PAGE_GROUPS) == 10 + len(shooting_menu.GROUPS)     # M66 correction: + SETTING CONTROL; M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): + group 0x15
+    assert groups == (0x2e, 0x2f, 0x29, 0x28, 0x1a, 0x19, 0x18, 0x1d, 0x2c, 0x15, 0x0d, 0x0a, 0x1c) + shooting_menu.GROUPS
     assert settings == tuple(range(0x3f0, 0x3f8)) + tuple(range(0x410, 0x415))
     assert ids == (0x43f, 0x45e, 0x45f)
     for level in range(1, 6):

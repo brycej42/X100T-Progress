@@ -30,16 +30,19 @@ Nothing below involves a physical camera; hardware stays untouched until the evi
 | M69–M71 | Wireless module in the emulator; test scenes at the sensor; stock tone and NR traced to their hardware words; historical seal integrity |
 | M72–M74 | Half-step HIGHLIGHT and SHADOW TONE, in menus, Q, C1–C7 and after restart; FILM SIMULATION BKT with all 20 films; continuous shooting |
 | M75–M76 | Added aspect ratios in IMAGE SIZE and Q, with per-image Exif; a native text-entry screen; RENAME RECIPE |
-| M77–M78 | NAME RECIPE; upstream emulator work integrated into experimental builds; the duplicate-name fix; VIGNETTE for development only. Sealed: 3,536 tests passed |
+| M77–M78 | NAME RECIPE; upstream emulator work integrated into experimental builds; the duplicate-name fix; VIGNETTE for development |
+| M79–M81 | Native VIGNETTE; the emulator power-offs found to be stock AUTO POWER OFF; playback, RESIZE and CROP of the added sizes; PC AUTO SAVE in experimental builds |
+| M82–M84 | Native SMOOTH SKIN; partial recipes; Thumb-2 and the playback hooks qualified and made default; task stack bounds |
+| M85–M87 | Live-view masking of the added ratios; each bracket frame keeps its own film; CUSTOM SETTINGS BKT; C1–C7 names; favorite protection; phone copies in every ratio; -Oz. Sealed: 4,226 tests passed |
 
 ## Next
 
-1. **Wireless in the emulator:** make stock host its access point, so a virtual phone can connect.
-2. **Emulator supply-off (B-20)** after playback refusals and in PC AUTO SAVE.
-3. **Playback of non-3:2 pictures:** RAW CONVERSION, RESIZE and CROP refuse after a 65:24 FINE+RAW shot.
-4. **VIGNETTE** as a menu row, and **SMOOTH SKIN**, which fits the memory budget but needs a new driver.
-5. **Carried:** card-fault recovery paths, C1–C7 names, framing guidelines and remaining-frames figures for added
-   sizes.
+1. **FILM ROLL and FRAMING STYLE in the default image,** after more trials.
+2. **Movie files (B-10):** only one frame in four reaches the encoder in emulation.
+3. **The RAF preview correction in the approved emulator,** so conversions and stack measurements use one emulator.
+4. **HALATION and CLARITY in RAW CONVERSION,** once a verified working buffer is found.
+5. **Framing guides,** on the route the LINE style uses; the remaining-photos count for added sizes (B-16).
+6. **Carried:** SMOOTH SKIN on licensed portraits, sensor noise (B-02), the optical viewfinder (B-30).
 
 Ranking and evidence: `docs/reports/X100T_NEXT_MILESTONE.md`; open blockers: `docs/reports/X100T_BLOCKER_DATABASE.md`.
 
@@ -52,7 +55,7 @@ files are added once their redistribution rights are established ([docs/HELD_BAC
 
 - **Grain TEXTURE:** the manual lists no options.
 - **Extended noise reduction:** the emulator does not model noise-reduction pixels (B-02).
-- **Framing guidelines, surround view, desqueeze:** the X100T's overlay drawing routine is not located (B-15).
+- **Surround view, desqueeze:** not started; the optical viewfinder is not modeled (B-30).
 - **Recipe EXIF in camera:** the capture buffer's capacity is unknown.
 - **Movie and Wi-Fi:** not exercised.
 - **All hardware work:** see SAFETY.md.

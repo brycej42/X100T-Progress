@@ -17,13 +17,19 @@ DEV = Path(__file__).resolve().parents[1]
 if str(DEV / 'src') not in sys.path:
     sys.path.insert(0, str(DEV / 'src'))
 from x100t_dev import fx_menu, recipe_editor  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from m87_sources import without  # noqa: E402
 
 BIN = DEV / 'llvm-mingw-20261020-ucrt-x86_64/bin'
 WORK = DEV / 'reports/settings-host'
 # M58 correction: NEGATIVE (value 17, two choices) makes eighteen values; COUNT is the values this build knows and
 # writes. v3's default count stays 17: an M57-written file.
 # M64 correction: MONOCHROMATIC COLOR (values 18-19, nineteen choices each) makes twenty.
-LIMITS = (3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5)     # M72 correction (2026-12-08): + half-step HIGHLIGHT / SHADOW TONE
+LIMITS = (3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5, 4, 3)  # M72 correction (2026-12-08): + half-step HIGHLIGHT / SHADOW TONE
+# M79 correction (2026-12-15, X100T_M79_NATIVE_VIGNETTE.md): + VIGNETTE (value 22, OFF / WEAK / MEDIUM / STRONG), now a
+# settings value like the other effects rather than M78's separately loaded byte.
+# M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): + SMOOTH SKIN EFFECT (value 23, OFF / WEAK / STRONG), in
+# format 3's existing value slots: no new record.
 COUNT = len(LIMITS)
 KEYS = ('op', 'status', 'format', 'read_only', 'source', 'generation', 'target', 'loads', 'saves')
 MISSING, DAMAGED, RANGE, VERIFY_FAILED, FUTURE, READ_ONLY = -7, -1, -2, -3, -4, -5
@@ -121,7 +127,7 @@ def test_empty_card_loads_defaults_and_first_save_writes_fxsets_bin(harness, tmp
     assert sets_of(data)[7][1:18] == (0,) * 13 + (1, 0, 3, 0)
     assert not (d / 'FXSETS.ALT').exists() and not (d / 'EFFECTS.BIN').exists()
     again, = drive(harness, d, 'load')
-    assert (again['status'], again['format'], again['generation']) == (0, 3, 1) and again['values'][13:] == [1, 0, 3, 0, 0, 0, 0, 0, 0]     # M58 correction: NEGATIVE (value 17) at its default; M64: MONOCHROMATIC COLOR too; M72 (2026-12-08): half-step tone too
+    assert (again['status'], again['format'], again['generation']) == (0, 3, 1) and again['values'][13:] == [1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]     # M82 correction (2026-12-16): + SMOOTH SKIN at OFF; M79 correction (2026-12-15): + VIGNETTE at OFF; M58 correction: NEGATIVE (value 17) at its default; M64: MONOCHROMATIC COLOR too; M72 (2026-12-08): half-step tone too
 
 
 def test_saves_alternate_and_count_generations(harness, tmp_path):
@@ -141,7 +147,7 @@ def test_format_2_migrates_every_value_slot_and_name(harness, tmp_path):
     d = card(tmp_path, EFFECTS_BIN=older, EFFECTS_ALT=old)
     load, save = drive(harness, d, 'load', 'set', 14, 2, 'save')
     assert (load['status'], load['format'], load['source'], load['generation']) == (0, 2, 1, 41)
-    assert load['values'] == list(M56_VALUES) + [0, 0, 0, 0, 0, 0, 0, 0, 0]       # DATE STAMP and (M58 correction) NEGATIVE and (M64) MONOCHROMATIC COLOR and (M72, 2026-12-08) half-step tone take their defaults
+    assert load['values'] == list(M56_VALUES) + [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]       # M82 correction (2026-12-16): + SMOOTH SKIN; M79 correction (2026-12-15): + VIGNETTE; DATE STAMP and (M58 correction) NEGATIVE and (M64) MONOCHROMATIC COLOR and (M72, 2026-12-08) half-step tone take their defaults
     assert load['target'] == 0 and save['status'] == 0 and save['generation'] == 42
     data = (d / 'FXSETS.BIN').read_bytes()
     assert valid3(data)
@@ -166,7 +172,7 @@ def test_format_1_migrates_as_the_current_set(harness, tmp_path):
     d = card(tmp_path, EFFECTS_BIN=v1((2, 1, 3, 2, 1, 1, 0, 0)))     # format 1 values were at most 3 (M44)
     load, save = drive(harness, d, 'load', 'save')
     assert (load['status'], load['format'], load['generation']) == (0, 1, 0)
-    assert load['values'] == [2, 1, 3, 2, 1, 1] + [0] * 16     # M58 correction: eighteen values; M64: twenty; M72 (2026-12-08): twenty-two
+    assert load['values'] == [2, 1, 3, 2, 1, 1] + [0] * 18     # M82 correction (2026-12-16): twenty-four; M79 correction (2026-12-15): twenty-three; M58 correction: eighteen values; M64: twenty; M72 (2026-12-08): twenty-two
     bad, = drive(harness, card(tmp_path / 'b', EFFECTS_BIN=v1((0, 0, 4, 0, 0, 0, 0, 0))), 'load')
     assert (bad['status'], bad['format']) == (RANGE, 0)
     assert save['status'] == 0 and valid3((d / 'FXSETS.BIN').read_bytes())
@@ -218,14 +224,18 @@ def test_value_out_of_range_refuses_the_record(harness, tmp_path, index):
 
 
 def test_values_a_later_build_added_survive_a_save(harness, tmp_path):
-    values = [1] * 17 + [0, 0, 9, 0, 0, 200]           # values 17-22: unknown here, kept as they are
-    d = card(tmp_path, FXSETS_BIN=v3({0: (values, b'C1'), 7: (values, b'')}, 4, count=23))
+    # M79 correction (2026-12-15): value 22 is VIGNETTE now, so the value this build does not know moves to 23 (count 24);
+    # the same property (an unknown later value survives a save) is asserted.
+    # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): value 23 is SMOOTH SKIN now (set to WEAK here), so the
+    # unknown value moves to 24 (count 25); the same property is asserted.
+    values = [1] * 17 + [0, 0, 9, 0, 0, 2, 1, 200]        # value 24: unknown here, kept as it is
+    d = card(tmp_path, FXSETS_BIN=v3({0: (values, b'C1'), 7: (values, b'')}, 4, count=25))
     load, save = drive(harness, d, 'load', 'set', 0, 2, 'save')
     assert load['status'] == 0 and save['status'] == 0
     data = (d / 'FXSETS.ALT').read_bytes()
-    assert struct.unpack_from('<I', data, 24)[0] == 23
-    assert list(sets_of(data)[7][1:24]) == [2] + [1] * 16 + [0, 0, 9, 0, 0, 200]
-    assert list(sets_of(data)[0][1:24]) == values
+    assert struct.unpack_from('<I', data, 24)[0] == 25
+    assert list(sets_of(data)[7][1:26]) == [2] + [1] * 16 + [0, 0, 9, 0, 0, 2, 1, 200]
+    assert list(sets_of(data)[0][1:26]) == values
 
 
 def test_future_version_is_refused_and_never_overwritten(harness, tmp_path):
@@ -294,6 +304,9 @@ def test_setting_ids_agree_between_c_assembly_and_menu():
     table = table[table.index('{') + 1:table.index('};')]
     # M65 correction: the table has a development-only X100T_DIAGNOSTIC_CAPACITY branch; the default build is the #else branch.
     import re as _re
+    # M87 correction (2026-12-23): the M87 options (default or not) take 0x414-0x426 of the spare slots, each under its own switch;
+    # with the switches off the table is M86's (tests/m87_sources.py, tests/test_m87_shooting.py checks the switched one).
+    table = without(table)
     table = _re.sub(r'#ifdef X100T_DIAGNOSTIC_CAPACITY.*?#else\n(.*?)#endif\n', r'\1', table, flags=_re.S)
     entries = [e.strip() for line in table.split('\n') for e in line.split('/*')[0].split(',') if e.strip()]
     assert len(entries) == 128      # M64 correction: 48 IDs; M65 correction: the span is 128 IDs (0x3e0-0x45f)
@@ -302,7 +315,10 @@ def test_setting_ids_agree_between_c_assembly_and_menu():
     # policies (X100T_M67_ACTIVE_RECIPE.md).
     # M76 correction (2026-12-11, X100T_M76_RECIPE_NAMING.md): RENAME RECIPE's text-entry rows NAME, CHARACTER, DELETE,
     # SET (0x40c-0x40f) are action rows, its page 0x410 a page setting and its RECIPE row 0x411 an action row.
-    assert entries[32:] == ['A', 'P'] + [str(v) for v in range(24, 32)] + ['A', 'A'] + ['A'] * 4 + ['P', 'A'] + ['S'] * 78
+    # M79 correction (2026-12-15): 0x412 is VIGNETTE (value 22), the first of the spare slots.
+    # M82 correction (2026-12-16): 0x413 is SMOOTH SKIN EFFECT (value 23), the next spare slot.
+    assert entries[32:] == ['A', 'P'] + [str(v) for v in range(24, 32)] + ['A', 'A'] + ['A'] * 4 + ['P', 'A'] + ['FX_VIGNETTE', 'FX_SMOOTH_SKIN'] + ['S'] * 76
+    assert fx_menu.setting_of(fx_menu.VIGNETTE_VALUE) == 0x412 and fx_menu.setting_of(fx_menu.SKIN_VALUE) == 0x413
     names = ['FX_GRAIN_ROUGHNESS', 'FX_GRAIN_SIZE', 'FX_HALATION_STRENGTH', 'FX_HALATION_COLOR', 'FX_CHROME_EFFECT', 'FX_CHROME_BLUE',
              'FX_HALATION_SIZE', 'FX_CLARITY', 'FX_LEAKS', 'FX_LEAKS_COLOR', 'FX_LEAKS_EXPIRED', 'FX_BORDERS', 'FX_BORDERS_STYLE',
              'FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER', 'FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG']

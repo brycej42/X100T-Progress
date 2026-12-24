@@ -134,7 +134,7 @@ def test_names_with_unsupported_characters_are_never_opened():
     capture = RECIPES[RECIPES.index('static void rename_capture'):RECIPES.index('static void rename_move')]
     assert 'rename_lengths[position] = -1;' in capture and capture.count('return;') >= 3
     assert "(c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == ' '" in RECIPES
-    assert 'refuse(TEXT_UNSUPPORTED);' in ENTRY_C and 'refuse(TEXT_EDGE_SPACE);' in ENTRY_C
+    assert 'refuse(OF_PAGE_ TEXT_UNSUPPORTED);' in ENTRY_C and 'refuse(OF_PAGE_ TEXT_EDGE_SPACE);' in ENTRY_C     # M87 correction (2026-12-23): the engine serves two pages; OF_PAGE_ names the one
 
 
 def test_diagnostic_page_stays_out_of_the_default_build():

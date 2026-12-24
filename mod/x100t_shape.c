@@ -56,6 +56,16 @@ static int shaping(void)
     return x100t_shape_ratio && x100t_shape_ratio <= SHAPE_RATIO_COUNT && STOCK_ASPECT == STOCK_ASPECT_3_2;
 }
 
+/* M81: the added ratio in effect over stock 3:2 (0 when none), for the RAF geometry writer (x100t_raf_geometry.c). */
+int x100t_shape_current(unsigned int *rw, unsigned int *rh)
+{
+    if (!shaping())
+        return 0;
+    *rw = shape_ratios[x100t_shape_ratio][0];
+    *rh = shape_ratios[x100t_shape_ratio][1];
+    return 1;
+}
+
 static unsigned int ratio_w(void) { return shape_ratios[x100t_shape_ratio][0]; }
 static unsigned int ratio_h(void) { return shape_ratios[x100t_shape_ratio][1]; }
 

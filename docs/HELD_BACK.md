@@ -1,6 +1,6 @@
 # Held-back source files
 
-Eight files are not published, because each one states that it follows, adapts or reads at run time, source we have no
+Ten files are not published, because each one states that it follows, adapts or reads at run time, source we have no
 right to redistribute. They stay out until those rights are established. This page records what can be published
 independently: the interface each file provides, what it depends on, and what it showed. The published code that
 calls them is unchanged, so those imports fail without the files.
@@ -14,6 +14,8 @@ calls them is unchanged, so those imports fail without the files.
 | `mod/x100t_mono_color.c`, `mod/x100t_mono_color.h` | 67, 22 | MONOCHROMATIC COLOR's toning stage, adapted from Taylor Chapman's tone-effects library |
 | `tests/test_m64_mono_color.py` | 280 | Its test, which restates the library's arithmetic and constants to compare against |
 | `src/x100t_dev/grain_reference.py` | 76 | A NumPy port of Taylor Chapman's grain oracle. It was published in this repository's M47 and M57 versions by mistake, and is removed from M78 on |
+| `mod/x100t_playback.c` | 276 | Playback, RESIZE, CROP and phone-copy hooks for the added sizes, adapted from Christopher Rudmin's shaped-capture playback in a private upstream change |
+| `mod/x100t_raf_geometry.c` | 120 | The RAF metadata rewrite for wide added sizes, adapted from Christopher Rudmin's aspect-ratio RAF code |
 
 ## `src/x100t_dev/film_assets.py`
 
@@ -143,3 +145,30 @@ NumPy for whole-plane comparison with the emulated ARM output, and its helpers `
 **It depends on** Taylor Chapman's grain oracle, loaded at run time for its tables.
 
 **What it showed:** the emulated grain pass matches the oracle row for row (`tests/test_grain_arm.py`).
+
+## `mod/x100t_playback.c`
+
+**It provides** the answers stock playback asks about a picture's size, so that each added size is treated as the stock
+3:2 frame it was cut from: `x100t_playback_allowed(width, height)`, `x100t_playback_class(width, height)`,
+`x100t_playback_resize(parameters)`, `x100t_playback_size_code(destination, source, size)`,
+`x100t_playback_encode_index(width, height, mode)`, and for phone copies `x100t_phone_class`, `x100t_phone_fits` and
+`x100t_phone_request`. Frames of any other size keep stock's answer. The default build includes it since M84
+(`X100T_PLAYBACK=0` builds without it).
+
+**It depends on** the approach and hook choice of Christopher Rudmin's shaped-capture playback, with the X100T 1.11
+addresses of the same stock routines.
+
+**What it showed:** quality icons, RAW CONVERSION, RESIZE and CROP for all eighteen added sizes, and phone copies in
+every ratio (`docs/reports/X100T_M80_NATIVE_PLAYBACK.md`, `X100T_M81_NATIVE_RESIZE.md`, `X100T_M84_PLAYBACK_DEFAULT.md`,
+`X100T_M87_WIRELESS_GEOMETRY.md`).
+
+## `mod/x100t_raf_geometry.c`
+
+**It provides** `x100t_raf_records(source, destination, tags, count)`: while the RAF's records are written, it rewrites
+the RAFData record of a wide added size (65:24, 17:6, 2.35:1) as a letterbox of the 3:2 frame, as stock does for 16:9.
+Every other RAF keeps stock's record. Opt-in (`X100T_RAF_GEOMETRY=1`).
+
+**It depends on** Christopher Rudmin's aspect-ratio RAF code, with the X100T 1.11 record layout measured from stock RAFs.
+
+**What it showed:** the record is rewritten as intended; stock RAW CONVERSION develops the full frame for every aspect
+anyway (`docs/reports/X100T_M81_RAF_GEOMETRY.md`, `X100T_M82_STOCK_RAW_BEHAVIOR.md`).

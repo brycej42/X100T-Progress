@@ -1,0 +1,13 @@
+{
+ "features": {
+  "RAW CONVERSION additions": {
+   "limitations_m80": "M79's 61-row table (0x1390bc0) is the wireless/print classifier, not playback's; playback walks the allowed-pairs table 0x1e947b4 in overlay 4b, where no added size (M 4:3 included) is listed. Opt-in hooks (X100T_PLAYBACK=1) answer the added sizes as their stock frame: RAW icon and an enabled RAW CONVERSION for all 18 added sizes; a 65:24 RAF develops (builds 4 and 9) as a full 3:2 frame because the RAF is stock 3:2. Default build unchanged (X100T_M80_NATIVE_PLAYBACK.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m80": "with the opt-in playback hooks the added sizes show RAW/size icons and offer RESIZE, but RESIZE of an added size stalls at RESIZE OK? (B-21); CROP stock; hooks off by default (X100T_M80_NATIVE_PLAYBACK.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m80": "PC AUTO SAVE cannot run in our runner on build 9: the virtual PC is not exposed through the Python Board (B-23); smartphone unexercised (X100T_M80_PC_AUTO_SAVE.md, X100T_M80_SMARTPHONE.md)"
+  }
+ }
+}

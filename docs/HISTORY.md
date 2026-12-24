@@ -23,5 +23,10 @@ Wrong turns are kept in the reports, not rewritten. This page points to the ones
 | RAW difference | two builds seemed to develop the same RAW differently | the lens was still focusing when the picture was taken; with manual focus they match | `reports/X100T_M74_HANDOFF.md` |
 | Aspect Exif | a first fix recorded each crop decision at crop time | stock builds Exif before the encoder inputs, so each image read the previous decision; the final fix derives both from the image's own size | `reports/X100T_M75_HANDOFF.md` |
 | Duplicate names | a recipe could not keep its own unchanged name when a duplicate shared it | M78 accepts the unchanged name and still refuses changed or new duplicates | `reports/X100T_M78_RECIPE_STORAGE.md` |
+| Emulator power-offs (B-20) | the emulator seemed to cut power after playback refusals and in PC AUTO SAVE | stock AUTO POWER OFF, reproduced on unmodified firmware; not a defect | `reports/X100T_M79_B20_POWER_STATE.md` |
+| Playback size table | M79 named the 61-row table at 0x1390bc0 as playback's | it is the wireless and print classifier; playback uses the 27-row table at 0x1e947b4 | `reports/X100T_M80_PLAYBACK_SIZE_TABLE.md` |
+| Virtual PC (B-23) | M80 reported the virtual PC missing from Python | the nested access point already exposed it | `reports/X100T_M81_VIRTUAL_PC_BINDING.md` |
+| Framing hook | M84 hooked a geometry routine live view never calls | M85 hooks the display composer's framing call | `reports/X100T_M85_FRAMING.md` |
+| Bracket borders | FILM SIMULATION BKT printed PROVIA on all three borders | each frame now reads its own film from its stage | `reports/X100T_M86_DEVELOPMENT_IDENTITY.md` |
 | Memory census | M17 seemed to resolve fewer sites than M16 | different metrics were being compared; M19 also found post-indexed loads that earlier analyzers skipped | `reports/X100T_M19_M17_M18_RECONCILIATION.md` |
 | Census arithmetic | M25's boot effect total | it was mis-added, and the soundness of M18/M19 transfer was revised | `reports/X100T_M25_HANDOFF.md` |

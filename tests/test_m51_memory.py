@@ -32,7 +32,8 @@ def test_state_blocks_fit_and_do_not_overlap():
     # M53 correction: x100t_fx_manage (DUPLICATE and DELETE RECIPE, +0x2a00, 0x200 bytes) is the last block now; M51's
     # 26 blocks still end at 0x29c0.
     # M57 correction: the live values moved to +0x2c00 (32 words reserved) and the DATE STAMP report follows (+0x2ca0).
-    assert ml.check_state_blocks() == 0x2cc0     # M58 correction: x100t_fx_quality follows (+0x2ca0, 0x20)
+    # M58 correction: x100t_fx_quality follows (+0x2ca0, 0x20). M87 correction: then the shooting options (+0x2cc0, 0x40).
+    assert ml.check_state_blocks() == 0x2d00
     m51 = [b for b in ml.STATE_BLOCKS if b[0] < 0x29c0]
     assert ml.check_state_blocks(m51) == 0x29c0
 

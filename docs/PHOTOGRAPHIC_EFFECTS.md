@@ -1,7 +1,7 @@
 # Photographic effects: whose algorithm is which
 
 The FILM EFFECTS and CREATIVE EFFECTS pages combine three kinds of work. This page keeps them apart. Measurements
-come from the emulated camera at M47–M78 (`docs/reports/X100T_M47_IMAGE_QUALITY.md` and the later reports named
+come from the emulated camera at M47–M87 (`docs/reports/X100T_M47_IMAGE_QUALITY.md` and the later reports named
 below). **None of this is a claim of equivalence with Fujifilm's or
 FujiMod's output**, and nothing has run on a physical camera.
 
@@ -123,8 +123,15 @@ whole step its metadata records (`docs/reports/X100T_M72_HALF_STEP_TONE.md`).
 MONOCHROMATIC COLOR tones monochrome films with WARM-COOL and MAGENTA-GREEN (−9..+9). Its toning stage is adapted
 from Taylor Chapman's tone-effects library and is held back ([HELD_BACK.md](HELD_BACK.md)); the menu, availability
 rule, settings and recipes are ours. VIGNETTE is that library's engine with tomasrotger's port, built unchanged for
-development: it has no menu row, and WEAK, MEDIUM and STRONG darkened mid gray at the corners by 0.30, 0.60 and 0.86 EV
-(`docs/reports/X100T_M78_VIGNETTE.md`). Neither engine is included here.
+development at M78 and became a native CREATIVE EFFECTS row at M79. WEAK, MEDIUM and STRONG darkened mid gray at the
+corners by 0.30, 0.60 and 0.86 EV (`docs/reports/X100T_M78_VIGNETTE.md`, `X100T_M79_NATIVE_VIGNETTE.md`). Neither
+engine is included here.
+
+## SMOOTH SKIN (Christopher Rudmin's engine)
+
+SMOOTH SKIN is Christopher Rudmin's engine, built unchanged and offered as a native setting since M82; it is not
+included here. On procedural portrait fixtures it smooths, but it is not skin-selective, and it has not been checked
+on real portraits (`docs/reports/X100T_M83_SMOOTH_SKIN_PORTRAITS.md`).
 
 ## Processing order (ours)
 
@@ -161,6 +168,9 @@ against 7.8–9.0 in the emulator. They remain approximations: no X100T or X100V
 | `images/m58-negative.png`, `images/m58-negative-ultrafine-menus.png` | NEGATIVE with films and effects; the NEGATIVE and ULTRAFINE menus |
 | `images/m72-half-step-tone-list.png`, `images/m73-half-step-tone-q-menu.png` | half-step tone in the stock list and in Q |
 | `images/m76-image-size-aspects.png`, `images/m76-shooting-menu-6.png` | the added aspect ratios in IMAGE SIZE; SHOOTING MENU 6 |
+| `images/m80-playback-added-sizes.png` | playback of every added size, with its quality icons and RAW CONVERSION |
+| `images/m86-bracket-film-identity.png` | FILM SIMULATION BKT borders before and after each frame kept its own film |
+| `images/m87-film-roll-and-custom-names.png` | FILM ROLL's choice of C1–C7 by name, and the CUSTOM SETTING NAMES page |
 
 The emulated still model uses X-E2 sensor data, so these images show what the effects change, not X100T color
 accuracy.

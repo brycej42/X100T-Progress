@@ -11,6 +11,8 @@ DEV = Path(__file__).resolve().parents[1]
 if str(DEV / 'src') not in sys.path:
     sys.path.insert(0, str(DEV / 'src'))
 from x100t_dev import custom_run, fx_menu, memory_layout as ml, still_effects  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from m87_sources import without  # noqa: E402
 
 RECIPES = (DEV / 'mod/x100t_fx_recipes.c').read_text()
 SETTINGS = (DEV / 'mod/x100t_fx_settings.c').read_text()
@@ -38,6 +40,9 @@ def test_entries_classify_the_wider_span_through_one_table():
     table = table[table.index('{') + 1:table.index('};')]
     # M65 correction: the table has a development-only X100T_DIAGNOSTIC_CAPACITY branch; the default build is the #else branch.
     import re as _re
+    # M87 correction (2026-12-23): the M87 options (default or not) take 0x414-0x426 of the spare slots, each under its own switch;
+    # with the switches off the table is M86's (tests/m87_sources.py, tests/test_m87_shooting.py checks the switched one).
+    table = without(table)
     table = _re.sub(r'#ifdef X100T_DIAGNOSTIC_CAPACITY.*?#else\n(.*?)#endif\n', r'\1', table, flags=_re.S)
     entries = [e.strip() for line in table.split('\n') for e in line.split('/*')[0].split(',') if e.strip()]
     # M66 correction: SETTING CONTROL's page 0x401 and policies 0x402-0x409 follow UPDATE RECIPE's 0x400.
@@ -45,7 +50,7 @@ def test_entries_classify_the_wider_span_through_one_table():
     # policies (X100T_M67_ACTIVE_RECIPE.md).
     assert len(entries) == 128 and entries[32:42] == ['A', 'P'] + [str(v) for v in range(24, 32)]
     # M76 correction (2026-12-11): RENAME RECIPE (X100T_M76_RECIPE_NAMING.md): its rows 0x40c-0x40f (A), page 0x410 (P) and RECIPE row 0x411 (A).
-    assert entries[42:44] == ['A', 'A'] and entries[44:48] == ['A'] * 4 and entries[48:50] == ['P', 'A'] and entries[50:] == ['S'] * 78
+    assert entries[42:44] == ['A', 'A'] and entries[44:48] == ['A'] * 4 and entries[48:50] == ['P', 'A'] and entries[50:] == ['FX_VIGNETTE', 'FX_SMOOTH_SKIN'] + ['S'] * 76  # M82 correction (2026-12-16): 0x413 is SMOOTH SKIN EFFECT (value 23), the next spare slot (X100T_M82_SMOOTH_SKIN.md); M79 correction (2026-12-15): 0x412 is VIGNETTE (value 22), the first spare slot (X100T_M79_NATIVE_VIGNETTE.md)
     assert 'setting == FX_DELETE_SETTING || setting == FX_UPDATE_SETTING' in SETTINGS
 
 
@@ -62,7 +67,8 @@ def test_rows_and_icons():
 # ---------------- state ----------------
 def test_update_block_fits_without_moving_any_other_block():
     assert (0x1400, 0x100, 'x100t_fx_update (M64 UPDATE RECIPE)', 'recipe management', 'boot') in ml.STATE_BLOCKS
-    assert ml.check_state_blocks() == 0x2cc0
+    # M87 correction (2026-12-23): the shooting options' block (0x2cc0-0x2cff) follows the last one
+    assert ml.check_state_blocks() == 0x2d00 and any(block[:2] == (0x2cc0, 0x40) for block in ml.STATE_BLOCKS)
     assert still_effects.MANAGE_WORDS * 4 == 0x200 and still_effects.UPDATE_WORDS * 4 == 0x100
     assert 'x100t_fx_update = {STATE + 0x1400:#x}' in (DEV / 'src/x100t_dev/still_effects.py').read_text()
     assert 'board.write_memory(STATE + 0x1400, update_plan(' in (DEV / 'src/x100t_dev/still_effects.py').read_text()

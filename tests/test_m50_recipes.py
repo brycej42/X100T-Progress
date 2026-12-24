@@ -50,7 +50,10 @@ def test_a_saved_recipe_joins_only_after_read_back():
 
 def test_favorites_rewrite_only_the_recipes_member_and_verify():
     rewrite = body(RECIPES, 'static unsigned int fav_rewrite(int have_text)')
-    assert 'exact(&tokens[k], "recipes")' in rewrite and 'tokens[value].start' in rewrite and 'tokens[value].end' in rewrite
+    # M87 correction (2026-12-23): the same writer keeps C1-C7 names, so the member is chosen by the save (X100T_M87_CUSTOM_PROFILE_NAMES.md);
+    # a favorite's is still "recipes".
+    assert '#define FAV_MEMBER (fav_naming ? "custom_names" : "recipes")' in RECIPES and '#define FAV_MEMBER "recipes"' in RECIPES
+    assert 'exact(&tokens[k], FAV_MEMBER)' in rewrite and 'tokens[value].start' in rewrite and 'tokens[value].end' in rewrite
     verified = body(RECIPES, 'static void fav_verified(int status)')
     assert verified.index('text[i] != save_text[i]') < verified.index('fav_applied()')
 

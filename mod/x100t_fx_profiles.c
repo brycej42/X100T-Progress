@@ -11,6 +11,7 @@
  * shown and canceled. The fields are the 41 unconditional ones in stock's copy, read from its code.
  * Effects change in RAM at once, before the next photograph. Only a commit reaches the card. */
 #include "x100t_fx_settings.h"
+#include "x100t_shooting.h"
 
 #define MAP_SETTING_CODE 0x8a1600u
 #define PROFILE_READ 0x8a35b8u
@@ -129,6 +130,10 @@ void x100t_fx_copy(int source, int target, int use_default)
 {
     int from = slot_index(source), to = slot_index(target);
     unsigned int i;
+#ifdef X100T_FILM_ROLL
+    if (x100t_roll_locked())
+        return;                         /* M87: a locked roll's recipe: no C1-C7 recall, and so no save of one either */
+#endif
     x100t_copy_original(source, target, use_default);
     if (from < 0 || from > FX_CURRENT_SET || to < 0 || to > FX_CURRENT_SET)
         return;
@@ -148,6 +153,9 @@ void x100t_fx_copy(int source, int target, int use_default)
             store_owned(set, live);
             set->present = 1;
             ++x100t_fx_profile_counts[COUNT_SLOT_SAVES];
+#ifdef X100T_FAVORITE_GUARD
+            fx_favorite_release(to);    /* M87: the user confirmed REPLACE Cn? */
+#endif
         }
         fx_settings_request_save();
     }

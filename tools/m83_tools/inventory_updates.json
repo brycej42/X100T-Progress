@@ -1,0 +1,25 @@
+{
+ "features": {
+  "NOISE REDUCTION modes": {
+   "limitations_m83": "a private upstream change's field verified: ui_input_settings +0x48C is one 32-bit word (one store, 0x900f70), stored as level + 2 (native: -2 -> 0, 0 -> 2, +2 -> 4); no level beyond the stock five added, no coefficient invented; B-02 unchanged (X100T_M83_NOISE_REDUCTION.md)"
+  },
+  "RAW CONVERSION additions": {
+   "limitations_m83": "stock 1.11 develops S 16:9 and S 1:1 originals to L 3:2 4896x3264 too (Q and REFLECT pixel-identical, RAF unchanged), completing M82's nine-size table (X100T_M83_NATIVE_PLAYBACK.md)"
+  },
+  "Recipes: library of up to 255 named recipes, 7 favorites on C1-C7": {
+   "limitations_m83": "B-26 resolved in emulation: a recipe with keys this body does not apply (FujiMod's tone_effects list, e.g. \"vignette weak, rolloff strong\") is listed and applied for everything this body has; DUPLICATE keeps its text byte for byte, a cold boot lists the copy, COMPARE and favorites work; UPDATE writes the live settings; favorite C2 holding a partial recipe is selected natively; RENAME with a partial recipe host-tested only (X100T_M83_PARTIAL_RECIPES.md)"
+  },
+  "CUSTOM SETTINGS BKT": {
+   "limitations_m83": "a private upstream change facts verified statically on 1.11: menu_tree_roots[0x77] = 0xa9f944 (drive menu) and the +0x16BC capture counter (ldrh, capped at 9999); design deferred (X100T_M83_CUSTOM_SETTINGS_BKT.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m83": "opt-in playback hooks qualified in emulation: RESIZE complete for all 36 added-size transitions (L->M/S/640, M->S/640, S->640), M81's set rerun on the M83 image; three mixed cards (29 frames with FINE+RAW pairs, ULTRAFINE, RESIZE and CROP output) identical to stock except the added sizes' icons and RAW CONVERSION for an added-size pair, unchanged across a stock power-off and cold boot; PROTECT refuses ERASE on stock and added frames and removing it restores ERASE; malformed, foreign-model and missing-pair files fall through to stock; CROP not rerun on the M83 image; hooks stay opt-in (X100T_M83_NATIVE_PLAYBACK.md, X100T_M83_DEFAULT_CONFIGURATION.md)"
+  },
+  "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)": {
+   "limitations_m83": "the private upstream repository's overlay_draw_canvas_packet maps to X100T 0x19aba94; the stock grid bodies (0x1aa4f78, 0x1aa6d94, 0x1aa8bb0) run natively from the REC and half-press paths, but no visible guide was produced and no OVF claim is made (B-15 narrowed) (X100T_M83_NATIVE_FRAMING.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m83": "B-24 unchanged: the experimental MT5931 model is station-only (no P2P device or group-owner path); no M83 run"
+  }
+ }
+}

@@ -15,6 +15,8 @@ for p in ('reports', 'reports/m17_tools', 'src'):
     if str(DEV / p) not in sys.path:
         sys.path.insert(0, str(DEV / p))
 from m27_tools import witness_independent as W  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from m87_sources import sealed  # noqa: E402
 
 PROV = DEV / 'reports/m38-prov'
 SITES = [0x19fc9dc + 0x60 * slot for slot in range(7)]
@@ -88,6 +90,42 @@ def test_fix_in_source():
 # reports/m67_tools/hunks.py; undone before M66's.
 # M77 correction (2026-12-11): naming at creation, as (M77 text, M76 text) generated from the sealed M76 file by
 # reports/m77_tools/hunks.py; undone before M76's.
+# M82 correction (2026-12-16): SMOOTH SKIN EFFECT in recipes (value 23, key smooth_skin, compared as SMOOTH SKIN) and the
+# Thumb-2 option's ARM entry marker on x100t_fx_slot_icon, as (M82 text, M81 text) generated from the sealed M81 file by
+# reports/m82_tools/hunks.py; undone before M79's (X100T_M82_SMOOTH_SKIN.md, X100T_M82_INTERWORKING_AUDIT.md).
+M82_RECIPE_HUNKS = (
+    (' * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */\n_Static_assert(sizeof(struct fx_recipe) == 54, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two; M79: twenty-three; M82: twenty-four, in the byte that was padding */\nextern volatile unsigned int x100t_fx_recipe_status[8];\n',
+     ' * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */\n_Static_assert(sizeof(struct fx_recipe) == 54, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two; M79: twenty-three */\nextern volatile unsigned int x100t_fx_recipe_status[8];\n'),
+    ('static const struct choice vignette_texts[] = { {"", 0}, {"vignette weak", 1}, {"vignette medium", 2}, {"vignette strong", 3}, {0, 0} };\n/* M82 SMOOTH SKIN EFFECT: FujiMod\'s schema key smooth_skin (recipe-file.schema.json at a private upstream change c7d37600). */\nstatic const struct choice skin_levels[] = { {"off", 0}, {"weak", 1}, {"strong", 2}, {0, 0} };\nstruct key { const char *name; const struct choice *choices; int index; };\n',
+     'static const struct choice vignette_texts[] = { {"", 0}, {"vignette weak", 1}, {"vignette medium", 2}, {"vignette strong", 3}, {0, 0} };\nstruct key { const char *name; const struct choice *choices; int index; };\n'),
+    ('    {"negative", leak_expired, FX_NEGATIVE},            /* M58 NEGATIVE, FujiMod\'s schema: off, on */\n    {"tone_effects", vignette_texts, FX_VIGNETTE},\n    {"smooth_skin", skin_levels, FX_SMOOTH_SKIN}, {0, 0, 0}             /* M82 */\n};\n',
+     '    {"negative", leak_expired, FX_NEGATIVE},            /* M58 NEGATIVE, FujiMod\'s schema: off, on */\n    {"tone_effects", vignette_texts, FX_VIGNETTE}, {0, 0, 0}\n};\n'),
+    ('\nX100T_ARM_ENTRY unsigned int x100t_fx_slot_icon(int menu, int setting, int value, int word)\n{\n',
+     '\nunsigned int x100t_fx_slot_icon(int menu, int setting, int value, int word)\n{\n'),
+    (' * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */\n#define COMPARE_ITEMS 22\n#define COMPARE_REPORT 48\n',
+     ' * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */\n#define COMPARE_ITEMS 21\n#define COMPARE_REPORT 48\n'),
+    ('    "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",\n    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO", "VIGNETTE",\n    "SMOOTH SKIN"};                                                     /* M82 */\nstatic const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};\n',
+     '    "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",\n    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO", "VIGNETTE"};\nstatic const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};\n'),
+    ('                                                           18, 19, 19, 5, 6,    /* M72: half steps compare as HIGHLIGHT, SHADOW */\n                                                           20,                  /* M79 VIGNETTE */\n                                                           21};                 /* M82 SMOOTH SKIN */\n\n',
+     '                                                           18, 19, 19, 5, 6,    /* M72: half steps compare as HIGHLIGHT, SHADOW */\n                                                           20};                 /* M79 VIGNETTE */\n\n'),
+)
+M79_RECIPE_HUNKS = (     # M79 (2026-12-15): VIGNETTE is recipe value 22, key tone_effects, compared as VIGNETTE (X100T_M79_NATIVE_VIGNETTE.md)
+    (' * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */\n_Static_assert(sizeof(struct fx_recipe) == 54, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two; M79: twenty-three */\nextern volatile unsigned int x100t_fx_recipe_status[8];\n',
+     ' * STATE + 0x2400 (still_effects.py RECIPE_BYTES). */\n_Static_assert(sizeof(struct fx_recipe) == 52, "recipe layout read by still_effects.store");     /* M64: twenty values; M72: twenty-two */\nextern volatile unsigned int x100t_fx_recipe_status[8];\n'),
+    ('static const struct choice stamp_corners[] = { {"right", 0}, {"left", 1}, {0, 0} };\n/* M79 VIGNETTE: FujiMod\'s tone_effects text as its tone_text.c writes VIGNETTE alone ("" for none). A text naming any\n * other tone effect (rolloff, shadows, highlights, balance) is one this body cannot apply. */\nstatic const struct choice vignette_texts[] = { {"", 0}, {"vignette weak", 1}, {"vignette medium", 2}, {"vignette strong", 3}, {0, 0} };\nstruct key { const char *name; const struct choice *choices; int index; };\n',
+     'static const struct choice stamp_corners[] = { {"right", 0}, {"left", 1}, {0, 0} };\nstruct key { const char *name; const struct choice *choices; int index; };\n'),
+    ('    {"date_stamp_format", stamp_formats, FX_STAMP_FORMAT}, {"date_stamp_corner", stamp_corners, FX_STAMP_CORNER},\n    {"negative", leak_expired, FX_NEGATIVE},            /* M58 NEGATIVE, FujiMod\'s schema: off, on */\n    {"tone_effects", vignette_texts, FX_VIGNETTE}, {0, 0, 0}\n};\n',
+     '    {"date_stamp_format", stamp_formats, FX_STAMP_FORMAT}, {"date_stamp_corner", stamp_corners, FX_STAMP_CORNER},\n    {"negative", leak_expired, FX_NEGATIVE}, {0, 0, 0}     /* M58 NEGATIVE, FujiMod\'s schema: off, on */\n};\n'),
+    ('            found = 1;\n            continue;\n        }\n        if (exact(key, "tone_effects")) {             /* M79: VIGNETTE alone applies; any other tone effect is skipped */\n            int choice = value->type == JSMN_STRING ? find_exact(value, vignette_texts) : -1;\n            if (value->type != JSMN_STRING || !string_within(index + 1, 96))\n                return 0;\n            if (choice < 0) {\n                candidate->partial = 1;\n                ++x100t_fx_recipe_status[RECIPE_SKIPPED_KEYS];\n            } else {\n                candidate->values[FX_VIGNETTE] = (unsigned char)choice;\n                found = 1;\n            }\n            continue;\n',
+     '            found = 1;\n            continue;\n'),
+    (' * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */\n#define COMPARE_ITEMS 21\n#define COMPARE_REPORT 48\n',
+     ' * of its block: differing items, GLOBAL items (bit masks in compare_names order), comparisons made. */\n#define COMPARE_ITEMS 20\n#define COMPARE_REPORT 48\n'),
+    ('    "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",\n    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO", "VIGNETTE"};\nstatic const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};\n',
+     '    "FILM", "ISO", "DR", "WB", "WB SHIFT", "HIGHLIGHT", "SHADOW", "COLOR", "SHARPNESS", "NR",\n    "GRAIN", "HALATION", "CHROME", "FX BLUE", "CLARITY", "LEAKS", "BORDERS", "STAMP", "NEGATIVE", "MONO"};\nstatic const unsigned char stock_item[FX_STOCK_COUNT] = {1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9};\n'),
+    ('static const unsigned char effect_item[FX_EFFECT_COUNT] = {10, 10, 11, 11, 12, 13, 11, 14, 15, 15, 15, 16, 16, 17, 17, 17, 17,\n                                                           18, 19, 19, 5, 6,    /* M72: half steps compare as HIGHLIGHT, SHADOW */\n                                                           20};                 /* M79 VIGNETTE */\n\n',
+     'static const unsigned char effect_item[FX_EFFECT_COUNT] = {10, 10, 11, 11, 12, 13, 11, 14, 15, 15, 15, 16, 16, 17, 17, 17, 17,\n                                                           18, 19, 19, 5, 6};   /* M72: half steps compare as HIGHLIGHT, SHADOW */\n\n'),
+)
+
 M77_RECIPE_HUNKS = (     # M77 (2026-12-11): naming at creation, NEW RECIPE on NAME RECIPE (X100T_M77_RECIPE_INTEGRATION.md)
     ("        /* M76: NAME RECIPE (M77: always listed; its RECIPE row lists NEW RECIPE, key 0, then the library's rows, keys\n         * 1..n), or the development-only TEXT ENTRY page, last */\n        if (x100t_fx_text[TEXT_PAIR + 1]) {\n",
      "        /* M76: RENAME RECIPE (listed while the library holds a recipe; its RECIPE row lists the library's rows), or the\n         * development-only TEXT ENTRY page, last */\n        if (x100t_fx_text[TEXT_PAIR + 1] && (library_count || !x100t_fx_text[TEXT_RECIPE_SETTING])) {\n"),
@@ -409,9 +447,41 @@ M64_UPDATE_RECIPE_HUNKS = (
 )
 
 
+# M83 correction (2026-12-16): B-26, FujiMod's tone_effects list (VIGNETTE's item applies, other items mark the recipe
+# partial) and partial recipes listed in RECIPES, kept whole by RENAME and DUPLICATE, as (M83 text, M82 text) generated
+# from the sealed M82 file by reports/m83_tools/hunks.py; undone before M82's (X100T_M83_PARTIAL_RECIPES.md).
+M83_RECIPE_HUNKS = (
+    ('        if (exact(token, choices->name))\n            return choices->value;\n    return -1;\n}\n\n/* M83 (B-26, X100T_M83_PARTIAL_RECIPES.md): tone_effects is FujiMod\'s list of tone effects, "vignette weak, rolloff\n * strong, ...", items separated by commas (recipe-file.schema.json; empty means every tone effect is off). VIGNETTE\'s\n * item applies; any other item names a tone effect this body does not have, which makes the recipe partial. Returns\n * VIGNETTE\'s value (0 when no item names it), or -1 for a malformed list (an empty item, or VIGNETTE named twice). */\nstatic int tone_list(const jsmntok_t *token, int *other)\n{\n    int position = token->start, vignette = -1;\n    *other = 0;\n    if (token->start == token->end)\n        return 0;\n    while (position <= token->end) {\n        jsmntok_t item = *token;\n        int choice;\n        while (position < token->end && text[position] == \' \')\n            ++position;\n        item.start = position;\n        while (position < token->end && text[position] != \',\')\n            ++position;\n        item.end = position;\n        while (item.end > item.start && text[item.end - 1] == \' \')\n            --item.end;\n        if (item.end == item.start)\n            return -1;\n        choice = find_exact(&item, vignette_texts);\n        if (choice > 0) {\n            if (vignette >= 0)\n                return -1;\n            vignette = choice;\n        } else {\n            *other = 1;\n        }\n        ++position;                                 /* past the comma, or past the end */\n    }\n    return vignette < 0 ? 0 : vignette;\n}\n\nstatic int find(const jsmntok_t *token, const struct choice *choices)\n',
+     '        if (exact(token, choices->name))\n            return choices->value;\n    return -1;\n}\n\nstatic int find(const jsmntok_t *token, const struct choice *choices)\n'),
+    ('        }\n        if (exact(key, "tone_effects")) {             /* M79: VIGNETTE alone applies; M83: the list\'s other items are skipped */\n            int other, choice;\n            if (value->type != JSMN_STRING || !string_within(index + 1, 96))\n                return 0;\n            choice = tone_list(value, &other);\n            if (choice < 0)\n                return 0;\n            candidate->values[FX_VIGNETTE] = (unsigned char)choice;\n            if (other) {\n                candidate->partial = 1;\n                ++x100t_fx_recipe_status[RECIPE_SKIPPED_KEYS];\n            }\n',
+     '        }\n        if (exact(key, "tone_effects")) {             /* M79: VIGNETTE alone applies; any other tone effect is skipped */\n            int choice = value->type == JSMN_STRING ? find_exact(value, vignette_texts) : -1;\n            if (value->type != JSMN_STRING || !string_within(index + 1, 96))\n                return 0;\n            if (choice < 0) {\n                candidate->partial = 1;\n                ++x100t_fx_recipe_status[RECIPE_SKIPPED_KEYS];\n            } else {\n                candidate->values[FX_VIGNETTE] = (unsigned char)choice;\n                found = 1;\n            }\n'),
+    (" * listed (x100t_fx_directory.c, first LIBRARY_MAX in name order) and each listed file is read and checked by the same\n * parser as a slot's recipe. A file that fails or names a card film that did not load is counted and left out. M83\n * (B-26, X100T_M83_PARTIAL_RECIPES.md): a file with keys this body does not apply (partial) is counted and listed; it\n * applies everything this body has, and RENAME and DUPLICATE keep its text whole. Each kept recipe's name, with its\n * favorite slot, goes into its position's reserved texts; the RECIPES row is listed only when one is kept. The parsed\n",
+     " * listed (x100t_fx_directory.c, first LIBRARY_MAX in name order) and each listed file is read and checked by the same\n * parser as a slot's recipe. A file that fails, names a card film that did not load, or carries keys this body does not\n * apply (partial) is counted and left out, so every listed row applies in full. Each kept recipe's name, with its\n * favorite slot, goes into its position's reserved texts; the RECIPES row is listed only when one is kept. The parsed\n"),
+    ('    }\n    if (candidate.partial)\n        ++x100t_fx_library[LIB_PARTIAL];        /* M83: counted and listed (B-26) */\n    library[library_count] = candidate;\n',
+     '    }\n    if (candidate.partial) {\n        ++x100t_fx_library[LIB_PARTIAL];\n        return;\n    }\n    library[library_count] = candidate;\n'),
+    ('static void (*save_finished)(void);\nstatic void duplicate_saved(void);           /* M83: the save path tells a DUPLICATE apart (B-26) */\n\n',
+     'static void (*save_finished)(void);\n\n'),
+    ("    text[save_length] = 0;\n    /* M83 (B-26): SAVE CURRENT SETTINGS writes only what this body expresses, so its text must parse whole; a DUPLICATE\n     * copies a listed recipe's text as it is, keys this body does not apply included. */\n    if (!parse_into(&candidate, &count) || (candidate.partial && save_finished != duplicate_saved) || library_count >= LIBRARY_MAX) {\n        save_done(SAVE_PARSE);\n",
+     '    text[save_length] = 0;\n    if (!parse_into(&candidate, &count) || candidate.partial || library_count >= LIBRARY_MAX) {\n        save_done(SAVE_PARSE);\n'),
+    ("    text[save_length] = 0;\n    /* M83 (B-26): UPDATE writes the live settings, which parse whole; RENAME keeps a partial recipe's other keys. */\n    if (!parse_into(&candidate, &count) || (candidate.partial && !rename_active)) {\n        update_restore(MAN_VERIFY);\n",
+     '    text[save_length] = 0;\n    if (!parse_into(&candidate, &count) || candidate.partial) {\n        update_restore(MAN_VERIFY);\n'),
+)
+
+
 def test_m37_mod_unchanged_except_the_fix():
     old = (PROV / 'x100t_fx_recipes.c.m37').read_text()
-    new = (DEV / 'mod/x100t_fx_recipes.c').read_text()
+    # M87 correction (2026-12-23): the chain below runs on the file M86 sealed. M87's additions are all behind switches, and
+    # with every switch off the image is M86's byte for byte (tests/test_m87_evidence.py, plan-m87-m86).
+    new = sealed('mod/x100t_fx_recipes.c')
+    for m83, m82 in M83_RECIPE_HUNKS:                  # M83 correction (2026-12-16): B-26 partial recipes
+        assert new.count(m83) == 1
+        new = new.replace(m83, m82)
+    for m82, m81 in M82_RECIPE_HUNKS:                  # M82 correction (2026-12-16): SMOOTH SKIN in recipes; ARM entry marker
+        assert new.count(m82) == 1
+        new = new.replace(m82, m81)
+    for m79, m78 in M79_RECIPE_HUNKS:                  # M79 correction (2026-12-15): VIGNETTE in recipes
+        assert new.count(m79) == 1
+        new = new.replace(m79, m78)
     for m77, m76 in M77_RECIPE_HUNKS:                  # M77 correction (2026-12-11): naming at creation
         assert new.count(m77) == 1
         new = new.replace(m77, m76)

@@ -9,7 +9,7 @@ import os
 import struct
 import sys
 
-from . import film_assets
+from . import film_assets, shooting_menu
 from .film_menu import DATA, END, KEYS_NOT_FILMS, NODE_CHILDREN, NODE_RECORDS, NODE_SIZE, RECORD_WORDS, TEXT_FIRST, TEXT_LAST, pack
 
 SHOOTING = 0xaadd4c
@@ -96,6 +96,7 @@ TEXT_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. '
 TEXT_DELETE = ('LAST CHARACTER', 'ALL CHARACTERS')
 if TEXT_ENTRY:
     PAGE_GROUPS += SPARE_PAGE_GROUPS[1:2]       # 0x15
+PAGE_GROUPS += shooting_menu.GROUPS             # M87: 0x0d, 0x0a, 0x1c
 # Page settings: a range of their own, clear of the effect values (0x3e0-0x3e7); the mod translates them as stock
 # translates MOVIE SET-UP's 0x17d (x100t_fx_page_translate), so a page row shows no value.
 PAGE_SETTINGS = (0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6, 0x3f7)     # M56: CREATIVE EFFECTS, FILM BORDERS; M57: DATE STAMP; M64: MONOCHROMATIC COLOR
@@ -156,6 +157,16 @@ CREATIVE = ('CREATIVE EFFECTS', 'film-borders', (
     ('MONOCHROMATIC COLOR', ((18, 'WARM-COOL', MONO_STEPS), (19, 'MAGENTA-GREEN', MONO_STEPS))),))
 if not DIAGNOSTIC_CAPACITY:
     CREATIVE = CREATIVE[:2] + (CREATIVE[2] + (SETTING_CONTROL,),)
+# M79 VIGNETTE (FujiMod's grades; X100T_M79_NATIVE_VIGNETTE.md): CREATIVE EFFECTS' last row. FujiMod lists it on its FILM
+# EFFECTS page, but ours is full (seven rows, one screen: test_m48), and the last row moves no earlier row. Value 22 is
+# setting 0x412 (0x45d in the capacity build).
+VIGNETTE_ROW = (22, 'VIGNETTE', ('OFF', 'WEAK', 'MEDIUM', 'STRONG'))
+CREATIVE = CREATIVE[:2] + (CREATIVE[2] + (VIGNETTE_ROW,),)
+# M82 SMOOTH SKIN EFFECT (FujiMod's label and levels; X100T_M82_SMOOTH_SKIN.md): CREATIVE EFFECTS' seventh row, after
+# VIGNETTE, so no earlier row moves; the page shows six rows, so it is alone on the second screen (run m82-k-ui). Value
+# 23 is setting 0x413 (0x45c in the capacity build).
+SKIN_ROW = (23, 'SMOOTH SKIN EFFECT', ('OFF', 'WEAK', 'STRONG'))
+CREATIVE = CREATIVE[:2] + (CREATIVE[2] + (SKIN_ROW,),)
 if DIAGNOSTIC_CAPACITY:
     def diagnostic_chain(level, leaf):
         label = f'DIAGNOSTIC {level}'
@@ -183,6 +194,12 @@ LEAKS_FIRST_SETTING = 0x3f8
 # NEGATIVE (17, M58) at 0x3fd, MONOCHROMATIC COLOR (18-19, M64) at 0x3fe-0x3ff.
 SETTING_IDS = (tuple(range(0x3e0, 0x3e8)) + tuple(range(LEAKS_FIRST_SETTING, LEAKS_FIRST_SETTING + 5)) + tuple(range(0x3ec, 0x3f0)) +
                ((0x43f, 0x45e, 0x45f) if DIAGNOSTIC_CAPACITY else (0x3fd, 0x3fe, 0x3ff)))
+# M79 VIGNETTE: value 22 (after the M72 half steps, which have no setting of their own) at the next free ID after RENAME
+# RECIPE's rows; the capacity build, whose pages use 0x410-0x414, puts it at 0x45d.
+VIGNETTE_VALUE = 22
+VIGNETTE_SETTING = 0x45d if DIAGNOSTIC_CAPACITY else 0x412
+SKIN_VALUE = 23                                         # M82 SMOOTH SKIN EFFECT
+SKIN_SETTING = 0x45c if DIAGNOSTIC_CAPACITY else 0x413
 
 
 def setting_of(offset):
@@ -190,6 +207,10 @@ def setting_of(offset):
     policy (M66: values 24-31 at 0x402-0x409)."""
     if offset >= POLICY_FIRST:
         return POLICY_FIRST_SETTING + offset - POLICY_FIRST
+    if offset == VIGNETTE_VALUE:
+        return VIGNETTE_SETTING
+    if offset == SKIN_VALUE:
+        return SKIN_SETTING
     return SETTING_IDS[offset]
 
 
@@ -469,6 +490,11 @@ def plan(menu, first_text):
         text_entry_page(menu, text, icon_key, page_record, value_record, row_template, page_template, movie_row, fill,
                         groups, settings, titles, icons, pairs, rows, creative_pair[0] + 1 + len(TABLE['select']),
                         library_texts)
+    shooting_menu.add(menu=menu, text=text, icon_key=icon_key, page_record=page_record, value_record=value_record,
+                      row_template=row_template, page_template=page_template, movie_row=movie_row, fill=fill, titles=titles,
+                      icons=icons, pairs=pairs, rows=rows, first_key=creative_pair[0] + 2 + len(TABLE['select']),
+                      value_shift=value_shift, title_role=MOVIE_TITLE_TEXT, shooting=SHOOTING, group_roots=GROUP_ROOTS,
+                      guard=(GROUP_ROOTS + 4 * MOVIE_GROUP, MOVIE_SETUP))                          # M87
     # M65 MONOCHROMATIC COLOR availability: stock asks each row's state as (page setting, row key); the mod dims
     # CREATIVE EFFECTS' MONOCHROMATIC COLOR row and every row of its page unless the live film is one it tones.
     mono_key = [item[0] for item in items].index('MONOCHROMATIC COLOR')

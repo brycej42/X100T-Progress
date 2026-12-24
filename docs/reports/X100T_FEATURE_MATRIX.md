@@ -339,3 +339,34 @@ Notes:
 - 30 NOT IMPLEMENTED.
 
 **Notes:** FILM BORDERS is an original implementation without NEGATIVE; DATE STAMP is blocked by settings capacity.
+
+## Update 2026-12-23, milestone 86
+
+Emulator results only. No feature has run on a camera.
+
+| Feature | State | Report |
+|---|---|---|
+| Real crop of the added ratios in live view, BLACK | In the proposed default; LCD and EVF measured, optical viewfinder unknown | X100T_M86_FRAMING.md |
+| Film icons in playback | In the proposed default; nine added films and loaded card films | X100T_M86_PLAYBACK_ICONS.md |
+| Each bracket photo keeps its own film and effects | In the proposed default (B-27 resolved) | X100T_M86_DEVELOPMENT_IDENTITY.md |
+| CUSTOM SETTINGS BKT | Development build only; no DRIVE entry of its own | X100T_M86_CUSTOM_SETTINGS_BKT.md |
+| RAW CONVERSION with added films and effects | Works on experimental builds 10 to 12; HALATION, CLARITY and VIGNETTE unavailable there | X100T_M86_RAW_CONVERSION.md |
+| Photo transfer to a phone | Stock's own; whole files on build 12. Smaller copies of the added ratios are cropped (B-29) | X100T_M86_WIRELESS_TRANSFER.md |
+| PC AUTO SAVE | Stock's own; six files identical on build 12 | X100T_M86_WIRELESS_TRANSFER.md |
+| Movie with an added film | Film visible while recording; no file is saved in emulation (B-10) | X100T_M86_MOVIE.md |
+| FILM ROLL, names for C1-C7 | Host models only | X100T_M86_FILM_ROLL.md, X100T_M86_RECIPES.md |
+
+## Update 2026-12-24, milestone 87
+
+Emulator results only. No feature has run on a camera.
+
+| Feature | State | Report |
+|---|---|---|
+| CUSTOM SETTINGS BKT, any three of C1-C7 | In the proposed default, with its own menu page | X100T_M87_CUSTOM_SETTINGS_BKT.md |
+| Question before a favorite is replaced | In the proposed default | X100T_M87_FAVORITE_PROTECTION.md |
+| Names for C1-C7 | In the proposed default (B-17 resolved) | X100T_M87_CUSTOM_PROFILE_NAMES.md |
+| Smaller phone copies keep the added ratios | In the proposed default (B-29 resolved) | X100T_M87_WIRELESS_GEOMETRY.md |
+| VIGNETTE in RAW CONVERSION | In the proposed default; CLARITY and HALATION unavailable there | X100T_M87_RAW_CONVERSION.md |
+| FILM ROLL with a frame counter | Option, off by default | X100T_M87_FILM_ROLL.md |
+| FRAMING STYLE: BLACK, LINE, SEMI-TRANSPARENT, OFF | Option; BLACK is the default without it. LCD and EVF; optical finder unknown (B-30) | X100T_M87_FRAMING.md |
+| Movie file | Not available in emulation (B-10, narrowed) | X100T_M87_MOVIE.md |

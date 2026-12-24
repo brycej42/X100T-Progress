@@ -110,6 +110,14 @@ x100t_write_entry:
     mov r0, #0
     pop {pc}
 1:
+#if defined(X100T_CUSTOM_BKT) || defined(X100T_FILM_ROLL)
+    push {r0-r3, r12, lr}   @ M87: a locked roll's film and tone settings take no write
+    bl x100t_stock_write
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    movne r0, #0
+    bxne lr
+#endif
     .word STOCK_WRITE_WORD
     b STOCK_WRITE_BACK
 
@@ -136,8 +144,26 @@ x100t_apply_entry:
     mov r0, #0
     pop {pc}
 1:
+#if defined(X100T_CUSTOM_BKT) || defined(X100T_FILM_ROLL)
+    push {r0-r3, r12, lr}
+    bl x100t_stock_write
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    movne r0, #0
+    bxne lr
+#endif
     .word STOCK_APPLY_WORD
     b STOCK_APPLY_BACK
+
+#if defined(X100T_CUSTOM_BKT) || defined(X100T_FILM_ROLL)
+@ M87: every photo's development (the call at 0x117d380, r0 the capture stage, two more arguments on the stack).
+.global x100t_develop_entry
+x100t_develop_entry:
+    push {r0-r3, r12, lr}
+    bl x100t_photo_developing
+    pop {r0-r3, r12, lr}
+    b STOCK_DEVELOP
+#endif
 
 @ Stock's setting-to-child-key translation: the cursor and each row's value come from it.
 .global x100t_translate_entry
@@ -250,7 +276,10 @@ x100t_aspect_entry:
 .global x100t_copy_entry
 x100t_copy_entry:
     b x100t_fx_copy
+@ M82 (X100T_M82_INTERWORKING_AUDIT.md): typed as an ARM function, so a call from Thumb code (x100t_fx_profiles.c
+@ with X100T_THUMB) links as BLX; an untyped label linked as a Thumb BL into ARM code (run m82-tq-thumb-m50-fav-assign).
 .global x100t_copy_original
+.type x100t_copy_original, %function
 x100t_copy_original:
     .word STOCK_COPY_WORD
     b STOCK_COPY_BACK

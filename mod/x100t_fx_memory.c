@@ -23,6 +23,9 @@ int fx_memory_acquire(struct fx_memory *memory, unsigned int minimum, unsigned i
     return 0;
 }
 
+#ifdef X100T_PIPELINE_MEMORY
+volatile unsigned int x100t_fx_memory_peak;
+#endif
 void *fx_memory_take(struct fx_memory *memory, unsigned int bytes)
 {
     unsigned int size = (bytes + FX_MEMORY_ALIGN - 1) & ~(FX_MEMORY_ALIGN - 1);
@@ -31,6 +34,10 @@ void *fx_memory_take(struct fx_memory *memory, unsigned int bytes)
         return 0;
     at = memory->base + memory->used;
     memory->used += size;
+#ifdef X100T_PIPELINE_MEMORY
+    if (memory->used > x100t_fx_memory_peak)        /* M81 Track E: the lease's high-water mark in this pass */
+        x100t_fx_memory_peak = memory->used;
+#endif
     return (void *)at;
 }
 

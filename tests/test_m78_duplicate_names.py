@@ -14,8 +14,8 @@ DUPLICATE = json.loads((DEV / 'reports/m78-prov/cards/duplicate.json').read_text
 def test_own_name_is_checked_before_the_duplicate_lookup():
     own = ENTRY_C[ENTRY_C.index('static int own_name('):]
     own = own[:own.index('\n}\n')]
-    assert 'position == TEXT_NEW' in own and 'fx_rename_name(position - 2u, name, limit()) != (int)n' in own
-    assert '!own_name(position, n) && fx_name_taken(edit(), n, position == TEXT_NEW ? -1 : (int)position - 2)' in ENTRY_C
+    assert 'position == TEXT_NEW' in own and 'fx_rename_name(position - 2u, name, limit(OF_PAGE)) != (int)n' in own      # M87 correction (2026-12-23): OF_PAGE names one of two pages
+    assert '!own_name(OF_PAGE_ position, n) && fx_name_taken(edit(OF_PAGE), n, position == TEXT_NEW ? -1 : (int)position - 2)' in ENTRY_C
 
 
 def test_duplicate_card_holds_two_files_with_one_name():

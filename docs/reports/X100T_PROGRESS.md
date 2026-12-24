@@ -756,3 +756,240 @@ GO/NO-GO: NO-GO.
 - Historical limitation (carried): **563 entries remain unrecovered and are not verified** (X100T_M69_HISTORICAL_INTEGRITY.md).
 
 **NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 79 (2026-12-15): power state explained, native VIGNETTE, playback geometry located
+
+- **B-20 closed:** it is stock AUTO POWER OFF, reproduced on pure stock and moved by the native setting (2 MIN about 102 s, 5 MIN about 282 s, OFF none in more than 1,200 s). It is a legitimate shutdown and was not suppressed (X100T_M79_B20_POWER_STATE.md).
+- **VIGNETTE native:** OFF/WEAK/MEDIUM/STRONG as the last row of CREATIVE EFFECTS, with the dithered engine.
+  - Every grade, reset, C1, recipes and cold boot were verified in the emulator.
+  - Corner falloff on flat gray: 0.32, 0.63 and 0.94 EV.
+  - OFF output is pixel-identical to before (X100T_M79_NATIVE_VIGNETTE.md).
+- **Playback (a private upstream change):** stock classifies by the decoded JPEG size against a 61-row table that lacks the added sizes. That is why RAW is missing and RAW CONVERSION, RESIZE and CROP are refused. Not corrected yet (X100T_M79_PLAYBACK_GEOMETRY.md).
+- **Emulator candidate 9:** FujiMod main unpatched, opt-in. B-19 is fixed upstream. Upstream's X100T PC AUTO SAVE test retrieves a photo on its tree.
+- **Deferred:** SMOOTH SKIN, fractional RAW CONVERSION and the smartphone workflow.
+- **Memory:** 311,828 of 327,680 bytes (+256).
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified**.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 80 (2026-12-15): native playback identity, build 9 runner and memory map
+
+- **Playback table corrected:** M79's 61-row table (0x1390bc0) is the wireless/print classifier. Playback walks the allowed-pairs table 0x1e947b4 in overlay 4b, where no added size is listed, M 4:3 included (X100T_M80_PLAYBACK_SIZE_TABLE.md).
+- **Native playback, opt-in (`X100T_PLAYBACK=1`):** adapted from a private upstream change (Christopher Rudmin).
+  - All 18 added sizes show the RAW and size icons, and RAW CONVERSION is enabled.
+  - A 65:24 RAF develops as a full 3:2 frame, identical on builds 4 and 9.
+  - RESIZE of an added size stalls (B-21), so the default build plays back as M79 did (X100T_M80_NATIVE_PLAYBACK.md).
+- **RAF:** 10 records at every aspect. The added aspects carry stock 3:2 RAFData, and the RAF is kept stock. No desktop or Lightroom claim (X100T_M80_RAF_COMPATIBILITY.md).
+- **Build 9 runner:** a supervisor runs every experimental job as an isolated child with an external watchdog and records AUTO POWER OFF in its manifest.
+  - After stock AUTO POWER OFF the runner blocks in the native `Board.screenshot` (B-22).
+  - The mod installs and photographs identically on builds 9 and 4 (X100T_M80_BUILD9_RUNNER.md, X100T_M80_BUILD9_MOD_QUALIFICATION.md).
+- **Wireless:**
+  - PC AUTO SAVE cannot run in our runner: build 9 does not expose the virtual PC to Python (B-23).
+  - The smartphone path is unexercised.
+- **Memory:**
+  - Heap break 0xdf9000–0xe1b000 across boot, menu, shot, playback and RESIZE.
+  - The shot's lease is 2,466,592 B; effect scratch takes ≤ 514,696 B of it.
+  - RAW CONVERSION has no lease (X100T_M80_RUNTIME_MEMORY.md).
+- **Image:** 313,204 of 327,680 bytes (+1,376). Nothing relocated (X100T_M80_FOOTPRINT.md).
+- **Deferred:** SMOOTH SKIN, the Chrome table relocation, fractional RAW CONVERSION, native framing and storage.
+- **Inventory:** unchanged (65 entries; no class change).
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified**.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 81 (2026-12-16): native RESIZE, RAF geometry, power state, PC AUTO SAVE and SMOOTH SKIN
+
+- **RESIZE (B-21 resolved, opt-in hooks):** the stall was the JPEG encoder halting (`0x1cb6b2c`, `b .`) on a size its table at 0x1cbbe20 does not list. The hook `x100t_playback_encode_index` answers the 18 added sizes with their stock frame's index. All six L ratios and M 65:24 now resize at their aspect, with no shift (X100T_M81_NATIVE_RESIZE.md).
+- **CROP:** a centered three-step zoom at L 3:2 and L 65:24 writes a valid 3:2 file (X100T_M81_NATIVE_CROP.md).
+- **RAF geometry (PARTIAL):**
+  - RAFData mapped: the JPEG size is at +0x1388.
+  - The opt-in letterbox rewrite (`X100T_RAF_GEOMETRY=1`) writes wide aspects as stock 16:9 does.
+  - Emulator RAW CONVERSION develops 4896×3264 even for stock 16:9 (B-25) (X100T_M81_RAF_GEOMETRY.md).
+- **Default activation:** playback hooks stay opt-in (X100T_M81_PLAYBACK_ACTIVATION.md).
+- **Build 10 (B-22 resolved):** the session power state is exposed, and the runner checks it before every screenshot. AUTO POWER OFF, switch OFF/ON and wake end cleanly (X100T_M81_POWER_STATE_BINDING.md).
+- **Wireless:**
+  - B-23 corrected: the nested `access_point.pc` already gives a virtual PC.
+  - PC AUTO SAVE transferred six genuine X100T files byte for byte (X100T_M81_PC_AUTO_SAVE.md).
+  - Smartphone blocked at MT5931 P2P device mode (B-24).
+- **Memory:** the in-pass high-water mark is 503,168 B of the 2,466,592 B shot lease (X100T_M81_PIPELINE_MEMORY.md).
+- **SMOOTH SKIN (development only):** upstream's engine runs unchanged on one core and tracks the model (X100T_M81_SMOOTH_SKIN.md).
+- **Capacity:**
+  - The Chrome tables stay, because RAW CONVERSION needs them.
+  - Thumb-2 would save 14,978 B; measured, not applied.
+  - The image is 314,604 of 327,680 bytes (+1,400 inactive) (X100T_M81_CHROME_TABLE_OPTIMIZATION.md).
+- **VIGNETTE:** FILM SIMULATION BKT verified; it is skipped in RAW CONVERSION by design (X100T_M81_VIGNETTE.md).
+- **Inventory:** unchanged (65 entries; no class change). Blockers: B-21 and B-22 resolved, B-23 corrected, B-24 and B-25 added.
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified**.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 82 (2026-12-16): stock RAW behavior, playback qualification, Thumb-2, native SMOOTH SKIN
+
+- **Stock RAW CONVERSION (B-25 resolved, class A):** unmodified stock 1.11 develops L/M/S 3:2, 16:9 and 1:1 FINE+RAW originals to L 3:2 4896×3264. The pixels are identical across Q, REFLECT and a changed current size. The RAF's crop is recorded and ignored (X100T_M82_STOCK_RAW_BEHAVIOR.md).
+- **Playback (opt-in hooks):**
+  - CROP completes from all 18 added sizes.
+  - ERASE and a mixed card behave.
+  - Stock opens no CROP for added sizes.
+  - Hooks stay opt-in: cold boot and PROTECT with hooks are unexercised (X100T_M82_PLAYBACK_ACTIVATION.md).
+- **Thumb-2 (opt-in, `X100T_THUMB`):**
+  - The four files save 14,144 B (image 306,268 B against 320,412 B ARM).
+  - Interworking is audited: 15 verified thunks, 0 defects.
+  - Functional replay agrees on 19 of 21 sources; the other two fail identically in both states. JPEG pixels and card files are identical, and every difference is timing or layout.
+  - Default stays ARM (X100T_M82_THUMB2_OPTIMIZATION.md, X100T_M82_INTERWORKING_AUDIT.md).
+- **SMOOTH SKIN (native):**
+  - A CREATIVE EFFECTS row (OFF/WEAK/STRONG), stored as value 23 in format 3, with no new record.
+  - Supported by RESET, C1–C7, the recipe key `smooth_skin` and COMPARE.
+  - Natively chosen levels reproduce M81's pixels.
+  - RAW CONVERSION reports status 6 with no lease (X100T_M82_SMOOTH_SKIN.md).
+- **Upstream a private upstream change:**
+  - 84 setters verified by trace string; our 11 overrides agree.
+  - PROVIA icon and WB index defects do not apply (X100T_M82_SETTER_AUDIT.md, X100T_M82_UPSTREAM_3833_RECONCILIATION.md).
+- **Stack:** the still pass is bounded at 1,568 B (ARM and Thumb). The SMOOTH SKIN stage is 732 B (X100T_M82_STACK_MEASUREMENTS.md).
+- **Chrome:** M68's RAW CONVERSION workflows are pixel-identical; the 50,372 B tables are kept (X100T_M82_CHROME_MEMORY.md).
+- **VIGNETTE recipes:** apply, save, COMPARE and C3 verified. A partial recipe is not listed natively (B-26, since M79) (X100T_M82_VIGNETTE_RECIPES.md).
+- **Image:** 320,412 of 327,680 bytes (+5,808 against M81's default: native SMOOTH SKIN).
+- **Inventory:** unchanged (65 entries; no class change). Blockers: B-25 resolved, B-26 added.
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified**.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 83 (2026-12-17/18): default build consolidation, Thumb-2 and playback qualification, partial recipes
+
+- **Archives:**
+  - A write guard refused writes into sealed evidence during M83's tools, the Thumb suite and the final regression.
+  - The M81 peek.json incident is kept visible; its time was not reset.
+  - Before/after snapshots: 71,895 protected files, 0 content or metadata changes, 0 added, 0 missing. m69–m82
+    verify with unchanged manifests (X100T_M83_ARCHIVE_PROTECTION.md).
+- **Thumb-2 (qualified in emulation, opt-in `X100T_THUMB`):**
+  - The whole suite passes with Thumb set: 3,678 passed, 79 handled faults, the same distribution as M82.
+  - 21 ARM/Thumb source pairs: 7 identical, 14 with only attributed differences, 0 unexplained. The two stale replay
+    routes are repaired.
+  - Interworking: 73 crossing edges, 0 defects. The Thumb image has 163 ARM and 225 Thumb functions.
+  - a private upstream change's kernel status-write correction is adapted (four words, Thumb only).
+  - ARM stays the default (X100T_M83_THUMB2_QUALIFICATION.md, X100T_M83_DEFAULT_CONFIGURATION.md).
+- **Playback (opt-in hooks, qualified in emulation):**
+  - RESIZE for all 36 added-size transitions, with M81's set rerun on the M83 image.
+  - Three mixed cards play back identically to stock except the added sizes' icons, before and after a stock power-off
+    and cold boot.
+  - PROTECT and ERASE work on stock and added frames.
+  - Malformed, foreign and missing-pair files fall through to stock.
+  - Stock S 16:9 and S 1:1 develop to L 3:2.
+  - M82's 18 CROP sizes were not rerun on the M83 image.
+  - The hooks stay opt-in (X100T_M83_NATIVE_PLAYBACK.md).
+- **B-26 resolved in emulation:**
+  - Partial recipes are listed and applied; DUPLICATE is byte-identical; favorite C2 and UPDATE work.
+  - RENAME of a partial recipe is host-tested only (X100T_M83_PARTIAL_RECIPES.md).
+- **SMOOTH SKIN portraits:** procedural fixtures only. Cheek texture is 0.92–0.95 of OFF at WEAK and 0.84–0.90 at
+  STRONG; the filter is not skin-selective (X100T_M83_SMOOTH_SKIN_PORTRAITS.md).
+- **Stack:** a read-only watch found no mod access below the 1,568 B static bound. The owning task's limit is unknown
+  (X100T_M83_STACK_MARGIN.md).
+- **-Oz:** ARM 317,944 B (−2,756), Thumb 303,704 B (−2,724); measured, not adopted
+  (X100T_M83_COMPILER_OPTIMIZATION.md).
+- **Framing (B-15 narrowed):** the canvas-packet routine is 0x19aba94. The stock grid bodies run but draw nothing in
+  emulation. OVF was not exercised (X100T_M83_NATIVE_FRAMING.md).
+- **NR:** +0x48C is one word holding level + 2. No level was added; B-02 stays open (X100T_M83_NOISE_REDUCTION.md).
+- **CUSTOM SETTINGS BKT:** root 0xa9f944 and counter +0x16BC verified; design deferred
+  (X100T_M83_CUSTOM_SETTINGS_BKT.md).
+- **Film calibration:** stage map only; no table changed; a private upstream change's Cr/Cb correction not applied
+  (X100T_M83_FILM_CALIBRATION.md).
+- **Regression:** 3,687 passed, 0 failed, 0 skipped; 78 handled faults; 0 input mutations. Loader and supervisor: 22
+  passed (X100T_M83_REGRESSION.md).
+- **Image:** 320,700 of 327,680 bytes (+288 against M82: B-26). Thumb opt-in 306,428 B.
+- **Inventory:** unchanged (65 entries; no class change). Blockers: B-26 resolved, B-15 narrowed, none added. The
+  ledger has 81 records.
+- Historical limitation (carried): **563 entries remain unrecovered and are not verified**.
+
+**NO SAFE REGION VERIFIED. PHYSICAL TESTING NOT READY. NO CAMERA EXECUTION. GO/NO-GO: NO-GO.**
+
+## Milestone 84 (2026-12-18/19): default configuration consolidation, framing diagnosis, stack bounds
+
+- **Default configuration adopted (emulator):** native playback hooks and Thumb-2 for the four management files.
+  - The image is 306,428 B (21,252 B free), M83's qualified Thumb bytes (0dd055e5).
+  - Fallbacks: `X100T_PLAYBACK=0` and `X100T_THUMB=ARM` (320,700 B).
+  - CROP passes on all 18 added sizes in ARM and Thumb with identical measurements. On mixed cards, Thumb = ARM, and
+    stock frames are unchanged against stock playback.
+  - Interworking audit: 0 defects. ARM and Thumb every-effect JPEGs are byte-identical (X100T_M84_PLAYBACK_DEFAULT.md,
+    X100T_M84_THUMB_DEFAULT.md).
+- **Final regression** on the default, run alone: 3,699 passed, 0 failed, 78 handled faults (M83's distribution), 0
+  input mutations. Loader and supervisor: 22 passed. Attempt 1 failed on a source line the framing patch changed; it
+  is preserved (X100T_M84_FINAL_REGRESSION.md).
+- **B-15 narrowed:** the opt-in framing hook (FUN_01143320) is never called in live view. The clip comes from the
+  composer FUN_013113b0 (geometry tables 0x1469158 / 0x146944c / 0x146952c, BL 0x13117a0) through 0x178d79c,
+  FUN_01204fd8, FUN_0096af54 and FUN_00964294. Saved JPEGs are correctly shaped, but the preview shows the full 3:2
+  frame (X100T_M84_FRAMING.md).
+- **Stacks:** the still pass runs on task 27 (priority 9), stack [0xD7DF00, 0xD7EB00), 3,072 B. Its every-effect
+  high-water mark is 1,752 B, leaving a 1,320 B margin. Measured passively from stock's id-byte stack fill
+  (X100T_M84_TASK_STACK.md).
+- **Bracketing:** FILM SIM, ISO and WB BKT develop one acquisition three times; AE and DR make three acquisitions.
+  CUSTOM SETTINGS BKT is deferred until the per-development index is known (B-27).
+- **NR:** stock −2/0/+2 recorded correctly; pixels identical in emulation (B-02 blocked).
+- **Upstream:** read-only review, plus the supplement (openfugaku-tools). Build 10 lacks a private upstream change/#1531/#1507; build 11 is
+  ranked for M85.
+
+## Milestone 85 (2026-12-19/20): native framing, experimental build 11, stack owners, recipes
+
+- **B-15 narrowed (emulator, opt-in `X100T_FRAMING=1`):** the composer hook at BL 0x13117a0 (mod/x100t_framing.c) clips
+  live view to the six added ratios.
+  - On the LCD the clip equals the computed crop. The JPEG covers 97.5–99.2% of the field, centered within 3.2 px,
+    the band of stock 3:2/16:9/1:1.
+  - The clip holds through half-press, Q, DISP, playback return and recall after a power cycle.
+  - On the EVF (experimental build 10, eye sensor) every cut edge matches; AF, MF and exposure indicators stay drawn.
+  - OVF: no claim. BLACK only; LINE and SEMI-TRANSPARENT are not implemented. The default is unchanged
+    (X100T_M85_FRAMING.md).
+- **Experimental build 11** (openfugaku-tools 20f74bcc with 59734163b, a private upstream change, a private upstream change, a private upstream change, a private upstream change, plus the B-22 patch;
+  package 6692a8b0): it reproduces build 10's pixels in all 20 JPEG pairs (18 byte-identical) across boots, menus,
+  captures, playback, RAW CONVERSION, FILM SIM and DR BKT, AUTO POWER OFF, the power switch and 1/15–1/1000 s.
+  - Movie fails identically on both builds.
+  - Cache timing changes only virtual timing, by X-E2S costs.
+  - Build 10 stays the reference (X100T_M85_BUILD11.md).
+- **Stacks:** B-28's FILM SIM BKT route is repaired. Task 27 (priority 9, 3,072 B) peaks at 1,752 B (margin 1,320 B) in
+  every effect workflow, including brackets and their -Oz build.
+  - RAW CONVERSION does not develop on task 27; task 29 is the candidate.
+  - The lowest margin of any task is stock's task 110 (344 B).
+  - Counters are balanced over repeated cycles. Starvation and the IRQ stack are unmeasured (X100T_M85_TASK_STACK.md).
+- **B-27 narrowed:** three identical stock pass entries per JPEG, interleaved inside a bracket; no slot is read during
+  development. CUSTOM SETTINGS BKT is not implemented (X100T_M85_CUSTOM_SETTINGS_BKT.md).
+- **Recipes:** C1 and C7 restore a partial favorite, and a partial favorite in C3 survives a cold boot (emulator).
+- **FILM ROLL:** the host model counts acquisitions (27 tests).
+- **-Oz:** byte-identical and DEFERRED.
+- **Grain PRs:** not adopted.
+- **Final regression** (default, alone): 3,752 passed, 0 failed, 79 handled faults (M82's distribution), 0 input
+  mutations. Loader and supervisor: 22 passed (X100T_M85_FINAL_REGRESSION.md).
+
+## Milestone 86 (2026-12-22): per-photo film records, conversion with effects, phone transfer, new default
+
+- **New default image: 307,576 B, 20,104 B free.** It adds three things to M85's: the BLACK framing mask (560 B), film icons in playback
+  (236 B) and the photo record (352 B). Each has a switch that turns it off (`X100T_FRAMING=0`, `X100T_PLAYBACK_ICONS=0`,
+  `X100T_PHOTO_RECORD=0`).
+- **B-27 resolved.** Stock names each photo's capture stage in the MakerNote call right before that photo is encoded. The mod now takes the film
+  from there. All three frames of a film bracket equal separate single shots, pixel for pixel (X100T_M86_DEVELOPMENT_IDENTITY.md).
+- **CUSTOM SETTINGS BKT, development only.** CUSTOM SETTINGS BKT works in a development build: one exposure gives three photos, each pixel-identical to a single shot with that custom setting. (X100T_M86_CUSTOM_SETTINGS_BKT.md).
+- **B-28 resolved.** The approved emulator drops zero bytes at the start of a RAF preview; stock fails there too. On builds 10 to 12 RAW
+  CONVERSION works with the effects, and all 20 films convert to 20 distinct pictures (X100T_M86_RAW_CONVERSION.md).
+- **B-24 resolved on experimental build 12.** The emulated camera had no network name and no other network in range. With both, a virtual
+  phone joins and receives photos byte for byte (X100T_M86_SMARTPHONE.md, X100T_M86_WIRELESS_TRANSFER.md).
+- **B-29 added:** stock's smaller phone copies of the added ratios are cropped to 4:3. RESIZE OFF sends the whole photo.
+- **Build 12 is the primary experimental emulator.** It equals build 11 in 18 workflows: 21 files and 189 screens identical.
+- **Movie:** recording starts and stock stops it with WRITE ERROR, so no file can be examined. The chosen film survives. *M86 correction:*
+  M85's "movie" runs were MOTION PANORAMA (X100T_M86_MOVIE.md).
+- **Scheduling:** the interface loop ran 330 times inside one 5.5-second pass and never waited longer than 0.078 s (virtual time).
+- **Recipes:** C2, C4, C5 and C6 recall a partial recipe, also after a cold start. A favorite stays in charge of its slot after EDIT/SAVE.
+- **-Oz:** 304,820 B on the new default, same screens and pictures in the framing matrix; still an option, not adopted.
+- **Final regression:** 3,983 passed, 0 failed, 0 skipped, 0 input mutations; 79 handled emulator faults, the same as M85. Loader and supervisor: 22 passed.
+
+## Milestone 87 (2026-12-24): complete workflows and an optimized default
+
+- **New default image: 311,529 B, 16,151 B free**, plan `5abb7042…`. It adds five features to M86's and builds seven files with -Oz. Each has a switch (`=0`):
+  `X100T_PHONE_COPY`, `X100T_FAVORITE_GUARD`, `X100T_RAW_VIGNETTE`, `X100T_CUSTOM_BKT`, `X100T_SLOT_NAMES`, `X100T_OZ_COLD`.
+- **B-29 resolved.** Smaller phone copies keep the photo's shape: all nine ratios at L, M and S (X100T_M87_WIRELESS_GEOMETRY.md).
+- **CUSTOM SETTINGS BKT is a camera feature.** One press, one exposure, three JPEGs from any three of C1 to C7. Every frame compared equals its single shot, pixel for
+  pixel. With RAW it takes one photo, as stock's own brackets do (X100T_M87_CUSTOM_SETTINGS_BKT.md).
+- **A favorite is never replaced without asking.** REPLACE C3? with CANCEL chosen first; cancel and menu close keep it (X100T_M87_FAVORITE_PROTECTION.md).
+- **C1 to C7 can be named** on the camera, and the names show in stock's lists and the bracket (B-17 resolved; X100T_M87_CUSTOM_PROFILE_NAMES.md).
+- **VIGNETTE works in RAW CONVERSION.** CLARITY and HALATION do not: stock lends no memory there (X100T_M87_RAW_CONVERSION.md).
+- **Options, off by default:** FILM ROLL with a frame counter in live view, and FRAMING STYLE (LINE, SEMI-TRANSPARENT, OFF), on LCD and finder (B-15 resolved;
+  X100T_M87_FILM_ROLL.md, X100T_M87_FRAMING.md). B-30 (optical finder) is split off. B-31 is new: emulated playback stops at its fifth or sixth visit, on stock too.
+- **Movie (B-10) narrowed:** only one frame in four reaches the encoder (X100T_M87_MOVIE.md). **RAF preview (B-28):** the approved decoder's 20-byte fault is
+  corrected and tested in a copy; the approved emulator itself is unchanged (X100T_M87_RAF_PREVIEW.md).
+- **Long sessions:** FILM ROLL of 12, 24, 36 and twice 36 frames, 100 photos with menus and film changes, and 36 photos across every film, slot and bracket, each in one power-on: all complete, no growth (X100T_M87_ENDURANCE.md).
+- **Final regression:** 4,226 passed, 0 failed, 0 skipped; 78 handled faults, 0 tests removed, 243 added. Loader and supervisor 23 passed (X100T_M87_FINAL_REGRESSION.md).

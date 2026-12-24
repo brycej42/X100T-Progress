@@ -1,7 +1,191 @@
 # Next milestones
 
-**Next milestone (79), ranked from M78 evidence (see `X100T_M78_HANDOFF.md`). M78 does not begin it.**
+**Next milestone (88), ranked from M87 evidence (see `X100T_M87_HANDOFF.md`). M87 does not begin it.**
 
+1. **FILM ROLL and FRAMING STYLE in the default image,** after more trials with interrupted rolls and stock's other overlays.
+2. **Movie file (B-10):** why one frame in four reaches the encoder (`X100T_M87_MOVIE.md`).
+3. **Approved emulator:** qualify the RAF preview correction there, so conversion and stacks use one emulator (`X100T_M87_RAF_PREVIEW.md`).
+4. **HALATION and CLARITY in RAW CONVERSION:** find a verified working buffer (`X100T_M87_RAW_CONVERSION.md`).
+5. **Framing guides,** on the drawing route LINE uses (`X100T_M87_FRAMING.md`).
+6. **Grain:** a coarser LARGE grain for the engine's author to judge (`X100T_M87_GRAIN.md`).
+7. **Remaining-photos count for added sizes** (B-16).
+8. **Carried:** licensed portraits for SMOOTH SKIN; sensor noise (B-02); the optical finder (B-30).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (87): ranked from M86 evidence (see `X100T_M86_HANDOFF.md`):
+
+1. **Phone copies of the added ratios (B-29):** give them their own copy size where stock reads its table (0x1d315ac, 0x1d32280, 0x1d33250),
+   and prove the encoder accepts it (`X100T_M86_WIRELESS_TRANSFER.md`).
+2. **CUSTOM SETTINGS BKT as a real feature:** its own DRIVE row, a slot picker, RAW+JPEG, card films, and an interrupted press
+   (`X100T_M86_CUSTOM_SETTINGS_BKT.md`).
+3. **A note when saving over a favorite:** EDIT/SAVE keeps the linked recipe in charge and says nothing (`X100T_M86_RECIPES.md`).
+4. **Framing:** LINE and SEMI-TRANSPARENT; the remaining-photos count for added ratios (B-16) (`X100T_M86_FRAMING.md`).
+5. **Movie file (B-10):** find why the emulated card refuses the stream. Only then can films in movies be judged (`X100T_M86_MOVIE.md`).
+6. **Approved emulator:** take the RAF preview fix (a private upstream change) and qualify it, so conversion and stacks use one emulator.
+7. **FILM ROLL natively,** from the host model and the menu proposal (`X100T_M86_FILM_ROLL.md`).
+8. **Names for C1-C7 and RENAME RECIPE** (B-04, B-17).
+9. **Carried:** licensed portraits for SMOOTH SKIN; -Oz if space runs short; B-02.
+
+Superseded note (86): ranked from M85 evidence (see `X100T_M85_HANDOFF.md`):
+
+1. **RAW CONVERSION with effects (B-28):** measure task 29 (and task 27) during a conversion with every effect on
+   the experimental runner (M81 timing). Or repair the approved runner's playback decode ("JPEG marker prefix is
+   invalid"). Then state the margin (`X100T_M85_TASK_STACK.md`).
+2. **B-27:** locate stock's per-development film copy, or a one-per-development lifecycle event with its series reset.
+   Prove it on distinct, identical, repeated, continuous and aborted brackets. Only then CUSTOM SETTINGS BKT
+   (`X100T_M85_CUSTOM_SETTINGS_BKT.md`).
+3. **Framing default decision:** a full regression on the framing image; JPEG-to-field alignment on the EVF; the LINE
+   and SEMI-TRANSPARENT modes; the stock guides (`X100T_M85_FRAMING.md`).
+4. **-Oz adoption:** a full regression on the 303,704 B candidate (`X100T_M85_MEMORY.md`).
+5. **Build 11 as reference:** the remaining matrix (recipes, the 18 CROP sizes, playback of added sizes) against build
+   10. The movie gap at PC 0x939e50 / 0xfff6f000 (B-10) (`X100T_M85_BUILD11.md`).
+6. **Scheduling:** main_ui ready-wait and the IRQ-mode stack, passively (`X100T_M85_TASK_STACK.md`).
+7. **Carried:**
+   * C4–C6 and EDIT/SAVE CUSTOM SETTING with a partial favorite;
+   * licensed portraits for SMOOTH SKIN;
+   * FILM ROLL natively (host model only);
+   * B-02, B-16, B-17, B-24.
+
+Superseded note (85): ranked from M84 evidence (see `X100T_M84_HANDOFF.md`):
+
+1. **Native framing (B-15):** re-site the framing hook to the composer FUN_013113b0's BL at 0x13117a0 (or the aspect
+   index FUN_013110d8). Then qualify:
+   * the scanout clip equals the M84 windows on LCD and EVF;
+   * the saved JPEG equals the region shown.
+
+   OVF stays unclaimed (`X100T_M84_FRAMING.md`).
+2. **Experimental build 11:** openfugaku-tools main pinned with a private upstream change (together with 59734163b), a private upstream change and a private upstream change, plus
+   the B-22 patch. Qualify it against builds 4/10 on the still matrix. Builds 4–10 stay unchanged
+   (`X100T_M84_UPSTREAM_REVIEW.md`).
+3. **Blocker register:** regenerate it with B-15 (narrowed), B-27 and B-28 (`X100T_M84_BLOCKERS.md`).
+4. **B-27, then CUSTOM SETTINGS BKT:** the per-development index of a FILM SIMULATION BKT press, read only
+   (`X100T_M84_CUSTOM_SETTINGS_BKT.md`).
+5. **Stack:** the margin for FILM SIM BKT and RAW CONVERSION (B-28), and the IRQ-mode stack bounds
+   (`X100T_M84_TASK_STACK.md`).
+6. **Scheduling:** identify the X100T record dispatcher and measure its ready wait passively
+   (`X100T_M84_TASK_SCHEDULING.md`).
+7. **-Oz** on the cold files, with its own regression (`X100T_M84_MEMORY.md`).
+8. **Carried:**
+   * cold boot with a partial favorite;
+   * C1 and C3–C7 partials;
+   * licensed portraits for SMOOTH SKIN;
+   * B-02, B-16, B-17, B-24;
+   * FILM ROLL host tests.
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (84): ranked from M83 evidence (see `X100T_M83_HANDOFF.md`):
+
+1. **Playback default activation:** requalify the default configuration with `X100T_PLAYBACK=1` (the full regression, a pair replay with hooks off against hooks on, and M82's 18 CROP sizes on that image), then decide whether the seven stock hook sites become default (`X100T_M83_NATIVE_PLAYBACK.md`, `X100T_M83_DEFAULT_CONFIGURATION.md`).
+2. **Native framing (B-15):** find why the stock grid bodies (0x1aa4f78, 0x1aa6d94, 0x1aa8bb0) draw nothing on the X100T live view (plane, layer or enable word), then draw added-ratio boundaries on the LCD and EVF without a full-resolution buffer; the OVF only if exercised (`X100T_M83_NATIVE_FRAMING.md`).
+3. **Thumb-2 default decision:** whether the four EXR II kernel-word writes (a private upstream change) are acceptable in a default install; otherwise keep the qualified Thumb build opt-in. Optionally qualify the -Oz Thumb candidate (`X100T_M83_THUMB2_QUALIFICATION.md`, `X100T_M83_COMPILER_OPTIMIZATION.md`).
+4. **CUSTOM SETTINGS BKT:** a minimal design on the verified drive root 0xa9f944 and capture counter +0x16BC, with each frame's complete profile (`X100T_M83_CUSTOM_SETTINGS_BKT.md`).
+5. **Stack limit:** identify, read only, the stack allocation of the task that runs the still pass, so the measured bound becomes a margin (`X100T_M83_STACK_MARGIN.md`).
+6. **B-02:** a stock source for NR coefficients beyond ±2 before any extension (`X100T_M83_NOISE_REDUCTION.md`).
+7. **Film calibration:** per-stage X100T measurements before any X-E2S-derived Cr/Cb change (a private upstream change) (`X100T_M83_FILM_CALIBRATION.md`).
+8. **Carried:** RENAME with a partial recipe natively, and a cold boot with a partial favorite assigned; licensed portrait photographs for SMOOTH SKIN; B-17 (C1-C7 names); B-24 (P2P device mode); B-16; native storage (a private upstream change); film roll mode (a plan only); the HALATION fallback in BKT; −47/−48/−49 with card faults; card films in BKT; the 18 s AUTO POWER OFF offset; the timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (83): ranked from M82 evidence (see `X100T_M82_HANDOFF.md`):
+
+1. **Playback default activation:** cold boot and PROTECT with the hooks, and a malformed-file set (truncated EXIF, unknown size codes) through native playback. Then decide whether recognition, RESIZE and CROP turn on by default (`X100T_M82_PLAYBACK_ACTIVATION.md`).
+2. **Thumb-2 adoption:** rebuild the failing historical replays (m57-u-page, m64-u-back) from current rows, then rerun the 21-job equivalence set. If it holds, decide whether the four-file Thumb build becomes the default, recovering 14,144 B (`X100T_M82_THUMB2_OPTIMIZATION.md`).
+3. **SMOOTH SKIN photographic validation:** natural portraits (skin, hair, eyes, fabric) at WEAK and STRONG, with the face detector's regions. Optionally the two-core variant (25beeb75) (`X100T_M82_SMOOTH_SKIN.md`).
+4. **B-26:** trace the native card scan for a recipe whose `tone_effects` names an unappliable tone (`X100T_M82_VIGNETTE_RECIPES.md`).
+5. **Stack margin:** measure the stock task stack that runs the still pass, and paint it to get a dynamic high-water mark (`X100T_M82_STACK_MEASUREMENTS.md`).
+6. **Smartphone (B-24):** MT5931 P2P device mode (`X100T_M82_SMARTPHONE.md`).
+7. **Native framing (a private upstream change, B-15)** and crop-preserving RAW CONVERSION (optional enhancement) (`X100T_M82_NATIVE_FRAMING.md`).
+8. **Carried:** native storage (a private upstream change); the HALATION fallback in BKT; −47/−48/−49 with card faults; B-16, B-17; card films in BKT; the 18 s AUTO POWER OFF offset; the timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (82): ranked from M81 evidence (see `X100T_M81_HANDOFF.md`):
+
+1. **RAW CONVERSION of added sizes (B-25):** trace which RAFData words stock conversion reads (or confirm it ignores the crop), on the emulator and on a desktop reader without claiming Lightroom. Then decide: retain the crop, or grey RAW CONVERSION for added sizes. Only then re-decide default activation of the playback hooks (`X100T_M81_PLAYBACK_ACTIVATION.md`).
+2. **Thumb-2 for the four -Oz files (14,978 B):** `BLX` at hook sites, bit 0 on pointers given to stock, then native walkthroughs of menus, storage and recipes (`X100T_M81_CHROME_TABLE_OPTIMIZATION.md`).
+3. **SMOOTH SKIN product:** a menu row, a stored setting (settings format change), recipe key, walkthrough and natural-portrait validation (`X100T_M81_SMOOTH_SKIN.md`).
+4. **Smartphone (B-24):** model MT5931 P2P device mode from the stock command sequence; then the smartphone flow on isolated loopback (`X100T_M81_SMARTPHONE.md`).
+5. **CROP coverage:** zoom levels, box positions, M and S sources, and the other four added ratios (`X100T_M81_NATIVE_CROP.md`).
+6. **Engine stack depth:** `-fstack-usage` or stack painting inside the pass (`X100T_M81_PIPELINE_MEMORY.md`).
+7. **VIGNETTE remainder:** recipe duplicate, update, rename and compare; a natural-scene set (`X100T_M81_VIGNETTE.md`).
+8. **Carried:**
+   * fractional RAW CONVERSION;
+   * native framing (a private upstream change) and storage (a private upstream change);
+   * the HALATION fallback in BKT;
+   * −47/−48/−49 with card faults;
+   * B-15, B-16, B-17;
+   * card films in BKT;
+   * the 18 s AUTO POWER OFF offset;
+   * the timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (81): ranked from M80 evidence (see `X100T_M80_HANDOFF.md`):
+
+1. **Crop RESIZE (B-21):** find the engine-job check (from `0x1d25698`) that rejects a crop-shaped output size at source +0x1d8, then:
+   * give RESIZE a valid shaped size, or refuse it natively for added sizes;
+   * then turn the playback hooks on by default (`X100T_M80_NATIVE_PLAYBACK.md`), with a native walkthrough of RESIZE and CROP for all 18 added sizes.
+2. **Build 9 runner (B-22):** before each TRACE sample, record `power_supply()` and the scanout state, and sample a frame only while a scanout output is presented. Then rerun the seven shutdown cases (`X100T_M80_BUILD9_RUNNER.md`).
+3. **PC AUTO SAVE in our runner (B-23):** an opt-in build that exposes upstream's virtual PC through the Python `Board`. Then the 13 stages, with a byte comparison of stock and mod outputs.
+4. **SMOOTH SKIN:**
+   * measure the lease during the pass with every effect on;
+   * integrate SMOOTH SKIN (code about 4,700 B, scratch 95,240 B from the 2,466,592 B shot lease);
+   * menu row, walkthrough, recipes and skin-tone validation (`X100T_M80_SMOOTH_SKIN.md`).
+5. **VIGNETTE remainder:**
+   * RAW CONVERSION and FILM SIMULATION BKT with VIGNETTE on the experimental runner;
+   * recipe duplicate, update, rename and compare;
+   * a natural-scene set (`X100T_M80_VIGNETTE.md`).
+6. **Footprint:** Chrome tables into the shot lease (option C), with bit-exact output against today's, its time cost, and a RAW CONVERSION fallback (`X100T_M80_FOOTPRINT.md`).
+7. **RAF aspect:** evaluate a private upstream change's V1 crop serializer against the 10-record requirement and a desktop reader, without claiming Lightroom compatibility (`X100T_M80_RAF_COMPATIBILITY.md`).
+8. **Memory map completion:** sample the heap and lease inside the shot pipeline (half-press to file write), and during continuous capture, FILM SIMULATION BKT and shutdown (`X100T_M80_RUNTIME_MEMORY.md`).
+9. **Carried:**
+   * the smartphone workflow (stock access point);
+   * fractional RAW CONVERSION;
+   * native framing (a private upstream change) and storage (a private upstream change);
+   * the HALATION fallback in BKT;
+   * −47/−48/−49 with card faults;
+   * B-15, B-16, B-17;
+   * card films in BKT;
+   * the 18 s AUTO POWER OFF offset;
+   * the timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (80): ranked from M79 evidence (see `X100T_M79_HANDOFF.md`):
+
+1. **Playback of added sizes (a private upstream change):**
+   * extend stock's playback size table (`0x1390bc0`, search at `0x1061868`) with every added size and its true class, through a mod hook, without spoofing 3:2;
+   * check that RAW CONVERSION, RESIZE and CROP accept the new classes, with a native walkthrough of each;
+   * measure the info display for every added size (`X100T_M79_PLAYBACK_GEOMETRY.md`).
+2. **PC AUTO SAVE in our runner:**
+   * on candidate build 9 with AUTO POWER OFF set to OFF through native keys first;
+   * then with mod outputs (largest 10.8 MB) and a hashed transfer;
+   * bound the runner's `WAITW`, `UNTILJPG` and `R:` loops in virtual time for build 9 (`X100T_M79_WIRELESS.md`, `X100T_M79_EMULATOR_CANDIDATE.md`).
+3. **Smartphone workflow on build 9:** find what makes stock host its access point, then association, DHCP, ARP, TCP and a hashed transfer.
+4. **Build 9 qualification:** mod install (stage G) and replay of the M79 plan on build 9, then decide whether it replaces build 4 as the experimental default.
+5. **VIGNETTE completion:**
+   * ULTRAFINE;
+   * RAW CONVERSION and FILM SIMULATION BKT with VIGNETTE;
+   * a natural-scene photographic set;
+   * the JPEG-size check against a private upstream change's 12.29 MB.
+6. **Memory:** qualify moving the Chrome tables (50,372 B) into the record-object lease. Measure the lease's free size with every effect on, as SMOOTH SKIN's prerequisite (`X100T_M79_MEMORY_OPTIMIZATION.md`).
+7. **SMOOTH SKIN** once item 6 shows room for 95,240 B of scratch (`X100T_M79_SMOOTH_SKIN.md`).
+8. **Carried:**
+   * HALATION fallback in FILM SIMULATION BKT;
+   * −47/−48/−49 with injected card faults;
+   * C1-C7 names (B-17);
+   * B-15, B-16;
+   * card films in FILM SIMULATION BKT;
+   * fractional RAW CONVERSION;
+   * the 18 s AUTO POWER OFF offset (`X100T_M79_B20_POWER_STATE.md` §5);
+   * a private upstream change item 1 (film-simulation icons of added films in playback);
+   * timer-task stack watermark (a private upstream change).
+
+No upstream contact. Hardware stays untouched until the `X100T_M14_FUTURE_EVIDENCE_PREREQUISITES.md` gates are met and separately authorized.
+
+Superseded note (79): ranked from M78 evidence (see `X100T_M78_HANDOFF.md`):
 1. **Make stock host its access point:**
    * find which stored setting or profile makes stock send SET_BSS_INFO mode 2 and a beacon;
    * or repair the browser-camera overlay for the X100T (audio node, P13; a power-on settings record for camera settings);

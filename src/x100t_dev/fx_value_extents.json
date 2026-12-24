@@ -52,7 +52,21 @@
   "+9": 553,
   "-9": 553,
   "CUSTOM": 630,
-  "GLOBAL": 628
+  "GLOBAL": 628,
+  "C1": 547,
+  "C2": 553,
+  "C3": 553,
+  "C4": 554,
+  "C5": 554,
+  "C6": 553,
+  "C7": 553,
+  "CURRENT": 649,
+  "36": 553,
+  "24": 554,
+  "12": 553,
+  "BLACK": 610,
+  "LINE": 591,
+  "SEMI": 586
  },
  "evidence": {
   "run": "reports/custom-run/m46-arch10 (moved to reports/m46-prov/diag/ after use)",
@@ -94,7 +108,21 @@
   "+9": "reports/m64-prov/extents/m64-m-extent9-drive-27-panel.png WARM-COOL, x 520-553",
   "-9": "reports/m64-prov/extents/m64-m-extent9-drive-27-panel.png MAGENTA-GREEN, x 520-553",
   "CUSTOM": "M66 run m66-c-page drive-15 GRAIN EFFECT and HALATION, drive-17 NEGATIVE and DATE STAMP (selected), x 519-630, unshifted",
-  "GLOBAL": "M66 run m66-c-page drive-15 COLOR CHROME (gray row), x 519-628, unshifted"
+  "GLOBAL": "M66 run m66-c-page drive-15 COLOR CHROME (gray row), x 519-628, unshifted",
+  "C1": "M87 probe of CUSTOM SETTINGS BKT, FRAME 1",
+  "C2": "M87 probe, FRAME 2",
+  "C3": "M87 probe, FRAME 3",
+  "C4": "M87 run m87-flow-ext drive-22 FRAME 1, x 520-554",
+  "C5": "not drawn: C as in C4, the digit 5 ends where +5 does (554)",
+  "C6": "not drawn: C as in C4, the digit 6 ends where +6 does (553)",
+  "C7": "M87 run m87-flow-ext drive-28 FRAME 1, x 520-553",
+  "CURRENT": "M87 run m87-flow-ext drive-43 FILM RECIPE, x 520-649",
+  "36": "M87 probe of FILM ROLL, ROLL LENGTH",
+  "24": "M87 run m87-flow-ext drive-43 ROLL LENGTH, x 520-554",
+  "12": "M87 run m87-flow-ext drive-49 ROLL LENGTH, x 521-553",
+  "BLACK": "M87 probe of FRAMING STYLE",
+  "LINE": "M87 run m87-flow-ext drive-62, x 520-591",
+  "SEMI": "M87 run m87-flow-ext drive-67, the first four letters of SEMI-TRANSPARENT, x 520-586"
  },
  "unmeasured": []
 }

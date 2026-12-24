@@ -1157,3 +1157,132 @@ Baseline first: 1,446 passed, 0 failed, 0 skipped (270.29 s; reports/pytest-m25-
 * **First final run, kept:** `reports/m74-prov/final-nofh/`.
   * Run with `-p no:faulthandler`: 3,466 passed in 854.51 s, 0 input mutations of 66,528.
   * It records no handled faults because faulthandler was off, so it was rerun with M73's invocation above to make the fault counts comparable.
+
+## Milestone 79 (2026-12-15)
+
+* **Final regression, run alone:** `reports/m79-prov/final/`, faulthandler on.
+  * 3,552 passed, 0 failed, 0 skipped, in 863.68 s.
+  * 79 handled faults, identical to M78 by test and frame.
+  * 0 input mutations of 110,023; 0 unexpected changes.
+* **New tests:** `tests/test_m79_vignette_native.py` (15 cases).
+* **Corrected pins:** fifteen test files carry an "M79 correction" (X100T_M79_REGRESSION.md, X100T_M79_NATIVE_VIGNETTE.md §4).
+* **Stopped first run:** kept at `m59-experimental/m79/final-stopped-1` (X100T_M79_REGRESSION.md §2).
+
+## Milestone 80 (2026-12-15)
+
+* **Final regression, run alone:** `reports/m80-prov/final/`, with faulthandler on.
+  * 3,575 passed, 0 failed, 0 skipped, in 884.15 s.
+  * 79 handled faults, identical to M79's by test and frame.
+  * 0 input mutations of 113,470; 0 unexpected changes.
+* **New tests:** `tests/test_m80_playback.py` (23 cases: the playback mod compiled for a 32-bit host against the stock table read from x100t-111). Outside `tests/`: `experimental/m80_supervisor/test_supervise.py` (12 cases).
+* **Corrected pins:** two blocker-database pins carry an "M80 correction" (`tests/test_m78_standing.py`, `tests/test_m77_naming_and_builds.py`; X100T_M80_REGRESSION.md section 2).
+* **Count:** 3,552 + 23 = 3,575, with 0 removed (X100T_M80_TEST_INVENTORY.md).
+
+## Milestone 81 (2026-12-16)
+
+* **Final regression, run alone:** `reports/m81-prov/final/`, with faulthandler on.
+  * 3,610 passed, 0 failed, 0 skipped, in 977.04 s.
+  * 78 handled faults (M80: 79); the difference is the known 10/11 variation of `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card`.
+  * 0 input mutations of 116,968; 0 unexpected changes.
+* **New tests:**
+  * `tests/test_m81_playback.py` (12 cases: the encoder table, the index of every added size, near misses, the hook words);
+  * `tests/test_m81_raf_geometry.py` (20: the RAF transform on a 32-bit host, every guard, the install word);
+  * `tests/test_m81_dev_switches.py` (3: the SMOOTH SKIN engine bytes, default-build exclusion, the runner's power check).
+* **Corrected pins** ("M81 correction"):
+  * `tests/test_m80_playback.py` (2496×920);
+  * `tests/test_m78_standing.py` and `tests/test_m77_naming_and_builds.py` (B-24, B-25);
+  * `tests/test_m78_vignette.py` (M81's define-gated calls removed before the order check);
+  * `experimental/m63_loader/test_loader.py` (unknown build '11').
+* **Count:** 3,575 + 35 = 3,610, with 0 removed.
+
+## Milestone 82 (2026-12-16)
+
+* **Final regression, run alone:** `reports/m82-prov/final/`, with faulthandler on.
+  * 3,626 passed, 0 failed, 0 skipped, in 894.88 s.
+  * 79 handled faults (M81: 78); the difference is the known 10/11 variation of `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card`.
+  * 0 input mutations of 120,842; 0 unexpected changes.
+* **New tests:**
+  * `tests/test_m82_interworking.py` (5: `ArmSymbols` refusal, the Thumb file set, the ARM entry marks, the typed trampoline, a link test of `bl`/`blx` by symbol type);
+  * `tests/test_m82_smooth_skin.py` (6: value 23 in format 3, setting ids, the CREATIVE EFFECTS row, FujiMod's recipe key, the pass's setting read and conversion refusal, the engine linked by default);
+  * `tests/test_m82_evidence.py` (4: stock RAW, setter audit, hook words against the firmware, stack bounds).
+* **One more parametrized case:** `tests/test_m57_settings.py::test_value_out_of_range_refuses_the_record[23]` (FX_LIMITS has 24 entries).
+* **Corrected pins** ("M82 correction"), for the native SMOOTH SKIN value and the M82 blocker database: test_m38_gates, test_m47_effects, test_m48_settings, test_m55_leaks, test_m56_borders, test_m57_settings, test_m58_negative, test_m64_mono_color, test_m64_recipe_update, test_m65, test_m66, test_m78_vignette, test_m79_vignette_native, test_m81_dev_switches, test_m78_standing, test_m77_naming_and_builds (X100T_M82_REGRESSION.md).
+* **Outside `tests/`:** `experimental/m63_loader/test_loader.py` and `experimental/m80_supervisor/test_supervise.py`, 22 passed (`reports/m82-prov/loader-qual.log`).
+* **Count:** 3,610 + 15 + 1 = 3,626, with 0 removed.
+
+## Milestone 83 (2026-12-17/18)
+
+* **Final regression, run alone:** `reports/m83-prov/final/`, with faulthandler on and the M83 write guard.
+  * 3,687 passed, 0 failed, 0 skipped, in 948.15 s; pytest exit 0.
+  * 78 handled faults (M82: 79), in the same tests and innermost frames; the known stock boot test had 10 of its usual 10–11 (`faults.txt`).
+  * Freeze: 125,788 immutable inputs, 0 mutations, 0 unexpected. The 32 differences are 23 generated test outputs, 5 temporary working files, 1 generated test fixture and 3 files of the run's own output (`freeze-categories.txt`).
+* **New tests:**
+  * `tests/test_m83_evidence.py` (15: kernel status words and their native reads, the NR field, the drive root and
+    counter, the build matrix and mem* review, SMOOTH SKIN portraits, inventory/ledger/blockers, RESIZE outputs and
+    M81's set rerun, stock S RAW, the mixed cards, PROTECT, malformed files, Thumb-image stores);
+  * `tests/test_m83_partial_recipes.py` (17: FujiMod's tone_effects lists, malformed lists,
+    absent/OFF/zero/default values, VIGNETTE with SMOOTH SKIN, invalid values);
+  * `tests/test_m83_write_guard.py` (29: protected and allowed paths, every write path refused, junctions and
+    symlinks, a reused historical helper, output directories, snapshot content against metadata, the shim in child
+    processes).
+* **Corrected pins** ("M83 correction"): test_m38_gates (the B-26 recipe hunks), test_m79_vignette_native (FujiMod's
+  tone_effects list) and test_m77_naming_and_builds (the M83 blocker database) (X100T_M83_REGRESSION.md).
+* **Outside `tests/`:** `experimental/m63_loader/test_loader.py` and `experimental/m80_supervisor/test_supervise.py`, run separately after the regression: 22 passed, exit 0 (`reports/m83-prov/loader-qual.log`).
+* **Count:** 3,626 + 61 (15 + 17 + 29) = 3,687, with 0 removed.
+* **Thumb configuration:** the whole suite with `X100T_THUMB` set, 3,678 passed, 0 failed, 79 handled faults
+  (`reports/m83-prov/thumb/thumb-regress.log`).
+
+## Milestone 84 (2026-12-18/19)
+
+* **Final regression** (default: Thumb-2 for the four files, playback hooks on; alone, faulthandler, guard 84):
+  3,699 passed, 0 failed, 0 skipped, 943.98 s, exit 0 (`reports/m84-prov/final/`).
+* **New:** `tests/test_m84_framing.py` (12: geometry table clips from the image, the 8 BL sites, opt-in switch,
+  narrowing only mode 0 aspect 1 on LCD/finder/640 canvas, exact windows, shape within 1% of the JPEG, stock clips
+  without a ratio).
+* **Corrected:** `test_m80_playback.py::test_playback_hooks_are_opt_in` → `test_playback_hooks_follow_the_default`
+  (M84 default; annotated).
+* **Count:** 3,687 + 12 = 3,699, with 0 removed.
+* **Handled faults:** 78, identical per test and innermost frame to M83's final regression. Input mutations: 0.
+  `reports/framing-host/framing_host.exe` is the new test's host binary.
+* **Attempt 1:** 1 failed, 3,698 passed (test_m82_smooth_skin source-line check broken by the framing patch). It was
+  fixed in `still_effects.py` without changing the test, and is preserved in `m59-experimental/m84/attempts/final-regression-1`.
+* **Outside `tests/`:** loader and supervisor, 22 passed, exit 0 (`reports/m84-prov/loader-supervisor.log`).
+* **Earlier in M84:** the whole suite with the intended default set explicitly gave 3,687 passed, 0 failed
+  (`reports/m84-prov/thumb/regress-D.log`).
+
+## Milestone 85 (2026-12-19/20)
+
+* **Final regression** (default: Thumb-2 for the four files, playback hooks on, framing off; alone, faulthandler, guard
+  85): 3,752 passed, 0 failed, 0 skipped, 945.81 s, exit 0 (`reports/m85-prov/final/`).
+* **New:** `tests/test_m85_framing.py` (13), `tests/test_m85_blocker_database.py` (23), `tests/test_m85_film_roll_model.py`
+  (27).
+* **Removed:** from `tests/test_m84_framing.py`, the 5 functions (10 collected tests) that tested the M84 routine
+  removed with the hook move: the eight-site check, the six-ratio narrowing, the windows, the JPEG shape and the
+  no-ratio check. Two stock-table checks are kept (annotated).
+* **Corrected:**
+  * `test_m77_naming_and_builds.py`, `test_m78_standing.py` and `test_m83_evidence.py` for the 28-record register
+    (annotated);
+  * `experimental/m63_loader/test_loader.py` for build 11 (the unknown build is now '12').
+* **Count:** 3,699 − 10 + 63 = 3,752.
+* **Handled faults:** 79, M82's final distribution exactly: `test_card_and_sweep.py::test_fresh_boot_restores_the_stock_card`
+  gives 11 here against 10 in M84; alone it gives 10 twice.
+* **Input mutations:** 0 (23 generated test outputs, 5 temporary files). Taylor 27/27 sealed, tone 7 unchanged, Jake
+  status identical.
+* **Outside `tests/`:** loader and supervisor, 22 passed, exit 0 (`reports/m85-prov/loader-supervisor.log`).
+* **After the regression:** the blocker register was regenerated for a B-10 evidence line, and its 23 tests passed. The
+  standing documents were updated, and the standing set was rerun.
+
+## Milestone 86 (2026-12-22)
+
+* **Final regression** (new default: framing, playback icons and photo record on; alone, faulthandler, guard 86): 3,983 passed, 0 failed, 0 skipped, 0 input mutations; 79 handled emulator faults, the same as M85. Loader and supervisor: 22 passed.
+* **New:** `tests/test_m86_*.py`. The inventory is in X100T_M86_FINAL_REGRESSION.md and X100T_M86_TEST_INVENTORY.md.
+* **Corrected (annotated "M86 correction"):** `test_m84_framing.py` and `test_m85_framing.py` (framing is on by default);
+  `test_m85_blocker_database.py`, `test_m77_naming_and_builds.py`, `test_m78_standing.py` and `test_m83_evidence.py` (29 records);
+  `test_m85_film_roll_model.py` (loads M85's model by path); `experimental/m63_loader/test_loader.py` (build 12 registered).
+
+## Milestone 87 (2026-12-24)
+
+* **Final regression** (the new default with -Oz; alone, faulthandler, guard 87): 4,226 passed, 0 failed, 0 skipped; 78 handled faults, 0 tests removed, 243 added. Loader and supervisor 23 passed (X100T_M87_FINAL_REGRESSION.md).
+* **New:** `tests/test_m87_*.py` with host programs in `tests/host/`. The inventory is in X100T_M87_FINAL_REGRESSION.md.
+* **Corrected (annotated "M87 correction"):** tests of the menu, settings and memory that counted rows, pages or bytes; the blocker register's tests (31 records);
+  `experimental/m63_loader/test_loader.py`. No comparison was loosened.

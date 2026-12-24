@@ -143,12 +143,14 @@ def test_holes_without_negative_draw_nothing(negative_host):
 # ---------------- settings, recipe key, menu ----------------
 def test_settings_recipe_and_menu():
     header = (DEV / 'mod/x100t_fx_settings.h').read_text()
-    assert 'FX_NEGATIVE,' in header and '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}' in header   # M72 correction (2026-12-08): + half-step tone
+    assert 'FX_NEGATIVE,' in header and '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5, 4, 3}' in header   # M82 correction (2026-12-16): + SMOOTH SKIN (three levels); M79 correction (2026-12-15): + VIGNETTE; M72 correction (2026-12-08): + half-step tone
     assert fx_menu.setting_of(17) == 0x3fd
     assert recipe_editor.EFFECTS['negative'] == ('off', 'on')
     creative = fx_menu.CREATIVE[2]
     # M64 correction: + MONOCHROMATIC COLOR; M66 correction (2026-12-06): + SETTING CONTROL (default build)
-    assert [item[0] for item in creative] == ['FILM BORDERS', 17, 'DATE STAMP', 'MONOCHROMATIC COLOR', 'SETTING CONTROL']
+    # M79 correction (2026-12-15): VIGNETTE's value row (22) follows SETTING CONTROL.
+    # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): SMOOTH SKIN EFFECT's value row (23) follows VIGNETTE.
+    assert [item[0] for item in creative] == ['FILM BORDERS', 17, 'DATE STAMP', 'MONOCHROMATIC COLOR', 'SETTING CONTROL', 22, 23]
     assert creative[1] == (17, 'NEGATIVE', ('OFF', 'ON'))
     recipes = (DEV / 'mod/x100t_fx_recipes.c').read_text()
     assert '{"negative", leak_expired, FX_NEGATIVE}' in recipes

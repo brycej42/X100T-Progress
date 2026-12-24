@@ -1,0 +1,339 @@
+{
+ "blockers": [
+  {
+   "id": "B-01",
+   "title": "No safe region verified on hardware",
+   "blocks": [
+    "every physical feature",
+    "camera execution"
+   ],
+   "evidence": "X100T_HARDWARE_SAFETY_CASE.md; M13-M21 safety cases",
+   "unblock": "a verified safe region and an approved physical test plan",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-02",
+   "title": "Emulator does not model spatial filtering or NR",
+   "blocks": [
+    "NOISE REDUCTION modes",
+    "SMOOTH SKIN",
+    "GRAIN TEXTURE"
+   ],
+   "evidence": "experimental still.rs header and test spatial_filter_configuration_is_retained_and_its_gap_still_refuses (X100T_M71_NOISE_REDUCTION.md); M72: the three M71 bus watches show NR touches only FFF44010/14 and one FFF44300 bit, at the shot (X100T_M72_NOISE_REDUCTION.md); M73: stock NR -2..+2 at ISO 200/800/3200 traced, and every X70 named-mode word is programmed on the X100T; the experimental still model retains but does not apply words 0x04-0x34 (X100T_M73_NOISE_REDUCTION.md); M78: a private upstream change records the X100T NR menu nodes; a level below -2 still cannot be checked (X100T_M78_NOISE_REDUCTION.md); M83: a private upstream change's field +0x48C verified as one word stored as level + 2 (native -2/0/+2 -> 0/2/4); no level below -2 added (X100T_M83_NOISE_REDUCTION.md); M84 (X100T_M84_NOISE_REDUCTION.md): stock NR -2/0/+2 is stored at +0x48C as 0/2/4 and recorded in maker note 0x100e (0x0200/0x0000/0x0100), yet the three JPEGs decode to identical pixels (m84-probe-nr-m2/-0/-p2): the emulator applies no NR stage",
+   "unblock": "a still-engine spatial filter model in an experimental-only build whose output follows these words, or camera evidence",
+   "status": "OPEN (evidence extended in M84)"
+  },
+  {
+   "id": "B-03",
+   "title": "Half-step tone needed mod-owned half values and a lookup hook",
+   "blocks": [
+    "Extended tone and color steps (half-steps; COLOR beyond ±2)"
+   ],
+   "evidence": "M71 contract (X100T_M71_EXTENDED_TONE.md); M72 build: values 20/21 in the unchanged format-3 file, hooks at the 8 lookup call sites, native pickers; emulator photographs (X100T_M72_HALF_STEP_TONE.md, X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md); M73: qualified across DR, ISO, all 20 built-in films, Q, recipes and CL (X100T_M73_TONE_QUALIFICATION.md)",
+   "unblock": "done in the emulator mod; camera evidence needs B-01. COLOR beyond ±2 remains separate, unbuilt work",
+   "status": "RESOLVED IN EMULATOR (camera not exercised: B-01)"
+  },
+  {
+   "id": "B-04",
+   "title": "No text-entry host with a caller buffer",
+   "blocks": [
+    "recipe naming",
+    "C1-C7 names",
+    "ADD RATIO custom aspect entry"
+   ],
+   "evidence": "X100T_M62_NATIVE_KEYBOARD.md; X100T_M71_NATIVE_KEYBOARD.md",
+   "unblock": "the screen owning fields 0xcbc608/0xcbc62e, found by a write watch",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-05",
+   "title": "X100T encoder-crop sites not located",
+   "blocks": [
+    "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)"
+   ],
+   "evidence": "X100T_M71_SHAPE_ASPECT.md; X100T_M67_SHAPE_ASPECT.md; M75: the encoder input and packet sites 0x1169848/0x1169984/0x1169de0/0x1169f28, the Exif block builder 0x116803c and the IMAGE SIZE setters located and hooked; nine added choices photographed with Exif equal to each image (X100T_M75_CROP_ARCHITECTURE.md)",
+   "unblock": "camera evidence (B-01)",
+   "status": "RESOLVED IN EMULATOR (camera not exercised: B-01)"
+  },
+  {
+   "id": "B-06",
+   "title": "Sensor-scene colors are not colorimetric",
+   "blocks": [
+    "film accuracy claims beyond relative comparisons"
+   ],
+   "evidence": "X100T_M70_SENSOR_SCENE_VALIDATION.md; first oversaturating stage not isolated in M71",
+   "unblock": "stage-by-stage scene calibration against a reference",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-07",
+   "title": "Shutter model wraps outside 1/60-1/500",
+   "blocks": [
+    "photographic comparisons outside that range"
+   ],
+   "evidence": "X100T_M70_SHUTTER_MODEL.md",
+   "unblock": "an emulator integration-time model change (not in scope)",
+   "status": "OPEN (worked around by range)"
+  },
+  {
+   "id": "B-08",
+   "title": "Other EXR II bodies' firmware not materialized",
+   "blocks": [
+    "byte-level cross-body matching beyond the X70"
+   ],
+   "evidence": "133-byte LFS pointers (X100T_EXR2_RESEARCH_INDEX.md)",
+   "unblock": "the owner materializing them; the private upstream repository is read only here",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-09",
+   "title": "563 historical seal entries unrecovered",
+   "blocks": [
+    "full historical integrity claims"
+   ],
+   "evidence": "X100T_M69_HISTORICAL_INTEGRITY.md",
+   "unblock": "none known",
+   "status": "OPEN (disclosed)"
+  },
+  {
+   "id": "B-10",
+   "title": "Wi-Fi, HDMI, movie and USB debugging paths unmodeled or refused",
+   "blocks": [
+    "CHECK FOR UPDATES (Wi-Fi)",
+    "HDMI OUTPUT",
+    "F-LOG RECORDING / movie film simulation (no movie file can be written)",
+    "USB DEBUGGING / BUG REPORTS"
+   ],
+   "evidence": "M35-M37, M69 reports; M78: candidate build 7 (P14) attaches a synthetic phone through open_camera, but stock never hosts its access point (no 0x1c beacon); the browser-camera overlay is refused for X100T at fujimod 4ecd0dcc and 22341bb0 (X100T_M78_VIRTUAL_PHONE.md); M85 (X100T_M85_BUILD11.md): a stock movie start fails identically on experimental builds 10 and 11 with an unmapped write at 0xfff6f000 from PC 0x939e50 (a private upstream change's audio duplex does not reach it); recorded, not modeled; M86 correction: M85's movie test had pressed the MOTION PANORAMA row, so 0xfff6f000 is the panorama path, not movie. Real movie recording (Fn1) starts on builds 10-12: the 1080p60 encoder at 0xfff60b00 runs about 61 frames, then stock ends the clip itself with WRITE ERROR and no file is written, on stock and mod alike (X100T_M86_MOVIE.md). The virtual smartphone now completes transfers on build 12 (X100T_M86_WIRELESS_TRANSFER.md); M87 (X100T_M87_MOVIE.md): the emulated sensor delivers movie frames at 59.94 per second, but stock's writer (counter 0x18cbdfc) receives one encoded frame for every four (every 800,800 ticks, 61 in all); nothing takes sound out of the audio ring after the 29th, and stock runs movie_abort_writer 0x1cb37e0; image work time, the audio duplex, exposure and RAW read-back are ruled out; stock alone fails the same way",
+   "unblock": "the stage of stock's movie pipeline that waits for four frames, and the device state it waits on; HDMI and USB debugging models",
+   "status": "OPEN (narrowed in M87: one movie frame in four reaches the encoder; HDMI and USB debugging unmodeled)",
+   "m77": "Build 5 (FujiMod 4ecd0dcc + P12 fact) models the MT5931 access point, a virtual PC (PC AUTO SAVE discovery and registration) and a virtual phone (Board.from_inputs only; Board.open_camera has no phone option). Smartphone and PC AUTO SAVE end to end are not established on X100T (X100T_M77_SMARTPHONE_COMMUNICATION.md, X100T_M77_PC_AUTO_SAVE.md). HDMI/USB endpoints are in build 5 (fujimod a private upstream change) but not exercised."
+  },
+  {
+   "id": "B-11",
+   "title": "Experimental runner has no rear command-dial input",
+   "blocks": [
+    "Q menu value changes (half-step tone in Q)"
+   ],
+   "evidence": "M72 q runs: Q opens and displays half-step tiles; a tile value cannot be stepped (X100T_M72_TONE_MENU_INTEGRATION.md); M73: the X100T catalog declares command_dial (serial_gpio port 3 encoder) and the experimental runner already had ROT; M72 did not use it. 11 Q runs select half steps by dial, display = capture (X100T_M73_COMMAND_DIAL.md)",
+   "unblock": "done: it was a harness-use gap; no emulator change",
+   "status": "RESOLVED (harness gap; emulator unchanged)"
+  },
+  {
+   "id": "B-12",
+   "title": "No stock metadata field for a half-step tone value",
+   "blocks": [
+    "Half-step tone in RAW CONVERSION",
+    "exact half-step metadata in JPEG/RAF"
+   ],
+   "evidence": "M72 maker notes record the anchor integer (-16 per +1 level); RAF records the anchor; inventing fields is not allowed (X100T_M72_TONE_PHOTOGRAPHIC_VALIDATION.md); M73: conversion-only fractional selection (block 0xcbf34c, commit 0x1074668, x100t_fx_tone_suspended) is feasible in outline but the conversion rows and commit offsets are not traced (X100T_M73_TONE_RAW_CONVERSION.md); M74: unchanged, the conversion rows were not traced (X100T_M74_TONE_RAW_CONVERSION.md)",
+   "unblock": "an established field or contract for a fractional tone value; until then RAW CONVERSION develops at the recorded integer",
+   "status": "OPEN (by design)"
+  },
+  {
+   "id": "B-13",
+   "title": "X100T face-detector result latency unmeasured",
+   "blocks": [
+    "FILM SIMULATION BKT outside the emulator's declared model"
+   ],
+   "evidence": "stock and plan-f brackets save no frame without face results (m74-d-*-fbkt); with the declared empty results (latency 223,200 ticks from X-E2S camera card 67) every bracket completes (X100T_M74_FILM_BRACKETING.md); X100T_BRACKET_REPORT.md found a commit race for results that arrive too early",
+   "unblock": "an X100T camera measurement of the face detector completion latency",
+   "status": "OPEN"
+  },
+  {
+   "id": "B-14",
+   "title": "Burst memory ownership for still passes not established",
+   "blocks": [
+    "mod effects in CONTINUOUS frames"
+   ],
+   "evidence": "the mod skips its passes when the drive word 0xca2704+0x0c is 1 (Taylor's rule); CL frames with Color Chrome equal the neutral single shot (m74-b-g-cl-chrome); lifting the rule needs lease ownership across planes in flight and a per-frame time budget (X100T_M74_BURST_EFFECTS.md)",
+   "unblock": "trace stock's burst buffer ownership and measure per-frame pass cost; decide a disclosure in the UI",
+   "status": "OPEN (policy)"
+  },
+  {
+   "id": "B-15",
+   "title": "X100T live-view overlay drawing not reproduced (M83: routine located; the stock grid draws nothing in emulation)",
+   "blocks": [
+    "FRAMING GUIDELINE (grids, golden ratio/spiral, dynamic symmetry)",
+    "SURROUND VIEW / DESQUEEZE / DESQUEEZE JPEG",
+    "live-view boundary for IMAGE SIZE added ratios (65:24, 4:3, 5:4, 17:6, 2.35:1, 7:6)"
+   ],
+   "evidence": "the X70 framing library draws through overlay_draw_canvas_packet (X70 0x19cb9bc) from three descriptor-update routines; none has an X100T byte match, while display_apply_scale_layout (0x96b078), s53c_apply_display_buffers (0x1204fd8) and overlay_set_dimensions (0x19ac448) do (X100T_M75_FRAMING_GUIDELINES.md); event 0x50's consumer not found (X100T_M65_FRAMING.md); M83: the private upstream repository's overlay_draw_canvas_packet maps to X100T 0x19aba94 (called from 164 return addresses natively); the grid bodies 0x1aa8bb0 (and 0x1aa4f78, 0x1aa6d94) run from the REC (0x1c5a3c4) and half-press (0x1c5f964) paths with r2=1, yet no visible guide appears; packets are 0x70 B on the stack (X100T_M83_NATIVE_FRAMING.md); M84 (X100T_M84_FRAMING.md): FUN_01143320 (table 0x13a46d0) is never called in live view; the scanout clip is FUN_00964294 (shadow 0xc61554) fed each frame by FUN_01204fd8 from 0x178d79c, which FUN_012054e4 writes from the layer descriptor of the composer FUN_013113b0 (BL 0x13117a0; geometry tables 0x1469158 / 0x146944c / 0x146952c, 0x24-byte entries, aspect index FUN_013110d8); M85 (X100T_M85_FRAMING.md): the composer hook (mod/x100t_framing.c at BL 0x13117a0, opt-in X100T_FRAMING=1) writes the margins of the stock-shaped descriptor for the six added ratios; emulator LCD clips equal the computed crops (65:24 (0,107,720,266), 4:3 (40,0,640,480), 5:4 (60,0,600,480), 17:6 (0,112,720,255), 2.35:1 (0,86,720,307), 7:6 (80,0,560,480)) with the JPEG covering 97.5-99.2% of the field, centered within 3.2 px, the band of stock 3:2/16:9/1:1; clips hold through half-press, Q, DISP, playback return, M/S sizes and a power-cycle recall; EVF (experimental build 10, EYE:1) cut edges equal the computed finder crops; OVF no claim; M86: the crop area equals the saved crop for all nine ratios on builds 10 and 11, LCD, half-press and finder, with JPEG, RAF and playback unchanged (X100T_M86_FRAMING.md, reports/m86-prov/framing/matrix.json); no claim for the optical finder; M87 (X100T_M87_FRAMING.md): the stock grid body 0x1aa8bb0 is called at 0x1c5a8c4 (stand-by) and 0x1c60d00 (half-press); a 0x70-byte packet with resource 0xff000919, a kind, a rectangle, an attribute, an opacity and a color drawn through 0x19aba94 after 0x19ab938 presents over live view, so LINE and SEMI-TRANSPARENT are drawn natively The finder has its own routine (0x1aa4f78, from 0x1c59b90 and 0x1c5e410); LINE, SEMI-TRANSPARENT and the counter were run on it, and all six ratios checked change nothing inside the picture (reports/m87-prov/framing/matrix.json)",
+   "unblock": "none in the emulator for the added-ratio boundary; grids, spirals and DESQUEEZE are features not yet built (X100T_M87_FUTURE_FEATURES.md); the optical finder is B-30",
+   "status": "RESOLVED (emulator; M87: the overlay drawing path is found and presents)"
+  },
+  {
+   "id": "B-16",
+   "title": "No native remaining-frames entry for added IMAGE SIZE formats",
+   "blocks": [
+    "exact remaining-frames figure for 65:24, 4:3, 5:4, 17:6, 2.35:1 and 7:6"
+   ],
+   "evidence": "0x19e7628 reads a per-format table (0x1390fb4) into a count array at *(0xc5de98); the added keys show their size's 3:2 figure (m75-p-list); no area estimate was invented (X100T_M75_ASPECT_RATIOS.md); M76: the three added ratios show their size's 3:2 figure as well (X100T_M76_ADDITIONAL_ASPECTS.md)",
+   "unblock": "trace how stock fills the 0xc5de98 array (free space and a per-format average size)",
+   "status": "OPEN (disclosed: conservative figure shown)"
+  },
+  {
+   "id": "B-17",
+   "title": "No room for C1-C7 custom setting names in settings format 3",
+   "blocks": [
+    "custom setting names for C1-C7"
+   ],
+   "evidence": "format 3 leaves 52 reserved bytes, enough for only 7 six-character names; the per-set recipe[16] field is in use (X100T_M76_CUSTOM_SETTING_NAMES.md); M83: deferred again, no change; M86: names kept in FUJIMOD/CNAMES.BIN (160 bytes, checksum, seven names) instead of settings format 3; host tests only (reports/m86_tools/custom_names.py, tests/test_m86_menu_models.py); M87 (X100T_M87_CUSTOM_PROFILE_NAMES.md): names are a \"custom_names\" member of FUJIMOD/SETTINGS.JSN, typed on the mod's own character rows, shown on stock's two custom setting lists and the bracket's",
+   "unblock": "none in the emulator",
+   "status": "RESOLVED (emulator; M87)"
+  },
+  {
+   "id": "B-18",
+   "title": "Eye sensor input unknown (M69 GPIO assumption failed)",
+   "blocks": [
+    "VIEW MODE / EYE SENSOR checks"
+   ],
+   "evidence": "X100T_M77_EYE_SENSOR.md: control_bus0 status target byte 1 bit 0 (fujimod 2a8647d38, a private upstream change); runs m77-w-eye / m77-w-eye-none on build 5",
+   "unblock": "done in the emulator (build 5, opt-in); camera not exercised (B-01)",
+   "status": "RESOLVED IN EMULATOR (build 5; camera not exercised: B-01)"
+  },
+  {
+   "id": "B-19",
+   "title": "FujiMod main lacks the X100T configuration pointer (ADC keys uncalibrated)",
+   "blocks": [
+    "menu navigation on experimental build 5"
+   ],
+   "evidence": "build 5 unpatched (791b78b1): MENU/OK, selector, DISP/BACK, AEL/AFL, aperture ring report \"ADC calibration bytes are unavailable\"; P12 (M62) re-applied as build 5's only local change (m59-experimental/m77/m77-p12.patch); M79: FujiMod main 406f443d declares cfgdata_location 12453704 for X100T 1.11; candidate build 9 (unpatched) navigates the stock menus (runs m79-a-resize-6524-b9-apooff, m79-a-idle-rec-b9)",
+   "unblock": "done upstream (FujiMod main 406f443d); candidate build 9 needs no P12; build 5 keeps P12",
+   "status": "RESOLVED UPSTREAM (FujiMod main 406f443d; candidate build 9 needs no local patch)"
+  },
+  {
+   "id": "B-20",
+   "title": "Supply-off after playback refusals and in PC AUTO SAVE (power hold FFF88084 bit 0 released)",
+   "blocks": [
+    "PC AUTO SAVE",
+    "playback edit refusal paths (RESIZE/CROP on non-stock sizes)"
+   ],
+   "evidence": "M78 runs m78-c2-resize-6524 (after CANNOT EXECUTE), m78-c2-crop-6524, m78-c-crop-32 (OK on a greyed YES) and m78-b-pcset-cap/-nocap end in \"supply off: power hold FFF88084 bit 0 released for 100000 ticks\"; camera behavior there unknown (X100T_M78_PLAYBACK_GEOMETRY.md, X100T_M78_PC_AUTO_SAVE.md); M79 (X100T_M79_B20_POWER_STATE.md): reproduced on pure stock (stage A) in idle playback with no operation and after a completed 3:2 RESIZE; every supply-off falls 101.9-104.0 virtual s after the last key with AUTO POWER OFF at its 2 MIN default, 281.9-283.9 s at 5 MIN, none in 1,204 s and 1,309 s at OFF (set through native keys); key presses every 300 M instructions keep it on; the PC AUTO SAVE wait in M78 fell 102.56 s after the last OK. It is stock's AUTO POWER OFF, a legitimate shutdown",
+   "unblock": "none needed: runs that idle longer than about 100 s set AUTO POWER OFF to OFF through native keys first (as M68 planned); open detail: the 2 MIN setting ends 102-104 s after the last key (slope 1.006 against 5 MIN, offset about -18 s)",
+   "status": "CLOSED (not a defect: stock AUTO POWER OFF; camera not exercised)"
+  },
+  {
+   "id": "B-21",
+   "title": "RESIZE of an added IMAGE SIZE stalls at RESIZE OK?",
+   "status": "RESOLVED (emulator, opt-in hooks; M81)",
+   "blocks": [
+    "RESIZE of 65:24, 4:3, 5:4, 17:6, 2.35:1 and 7:6 images; default-on native playback hooks"
+   ],
+   "evidence": "with the opt-in playback hooks, RESIZE of L 65:24 to M or S never completes on the approved emulator and on builds 4 and 9 (m80-pb-resize-l6524, m80-g-resize6524-m-b4/b9); a crop-shaped output size written to the playback source record (+0x1d8) alone reproduces it, and no consumer reads it after the write (m80-pb-exp3-l6524-m, m80-pb-watch-stall-l6524); leaving the request stock completes but stretched to 3:2 (forbidden) (X100T_M80_NATIVE_PLAYBACK.md). M81: the stall is the JPEG encoder halting (0x1cb6b2c, b .) after its size lookup 0x1cb66fc found no row in 0x1cbbe20 for the shaped output; the hook x100t_playback_encode_index at 0x1cb6b08/0x1cb6c60 answers listed added outputs with their stock frame index; RESIZE completes for six L ratios and M 65:24 with no shift (X100T_M81_NATIVE_RESIZE.md)",
+   "unblock": "resolved in the emulator; camera evidence remains B-01"
+  },
+  {
+   "id": "B-22",
+   "title": "Build 9 runner blocks in Board.screenshot after stock AUTO POWER OFF",
+   "status": "RESOLVED (experimental build 10; M81)",
+   "blocks": [
+    "build 9 shutdown cases: legitimate AUTO POWER OFF, powered-off observation, explicit OFF, wake"
+   ],
+   "evidence": "m80-b9-idle-2min and m80-b9-idle-2min-stack end by watchdog after 300 s of silence; faulthandler dumps show the TRACE sampler blocked in the native Board.screenshot after a bounded run slice returned (X100T_M80_BUILD9_RUNNER.md). M81: build 10 (pkg10, _native.pyd 48d96423…ed1a) exposes the session power state; the runner checks it before every screenshot; AUTO POWER OFF 2 and 5 min, OFF, switch-off, wake and persistence all end cleanly without watchdog (X100T_M81_POWER_STATE_BINDING.md)",
+   "unblock": "resolved on build 10; builds 4-9 unchanged"
+  },
+  {
+   "id": "B-23",
+   "title": "Virtual PC in our runner (M80 claim corrected in M81)",
+   "status": "CLOSED: not a blocker (M81 correction)",
+   "blocks": [
+    "PC AUTO SAVE in our runner, with mod outputs"
+   ],
+   "evidence": "build 9 Board.open_camera takes access_point, phone and capability_reply only; upstream attaches the PC through the Rust mcp-camera harness (pc_auto_save.rs) (X100T_M80_PC_AUTO_SAVE.md). M81 correction: build 9 already exposes the PC through the nested access_point JSON (access_point.pc), and upstream's Rust harness runs PC AUTO SAVE; M81 ran it with genuine X100T photos: 6 offered, 6 saved byte-identical (X100T_M81_VIRTUAL_PC_BINDING.md, X100T_M81_PC_AUTO_SAVE.md)",
+   "unblock": "none needed; no redundant top-level binding added"
+  },
+  {
+   "id": "B-24",
+   "title": "MT5931 model hosts no P2P device mode for the smartphone flow",
+   "status": "RESOLVED (emulator, experimental build 12; camera not exercised: B-01)",
+   "blocks": [
+    "smartphone connection (image transfer, remote shooting, geotagging)"
+   ],
+   "evidence": "stock sends SET_BSS_INFO with operation mode 3 (P2P device) on network 1 with SSID length 0 (M78 trace); the emulator MT5931 model accepts only mode 2 with a beacon (mt5931.rs:90, 108) so no beacon follows (X100T_M81_SMARTPHONE.md) M82: unchanged, no run (X100T_M82_SMARTPHONE.md); M83: one focused read: build 10's model (m59-experimental/m81/src10 emulator-parts-wifi mt5931.rs, SHA-256 fe7c8257...) stores any SET_BSS_INFO operation mode but hosts only mode 2 with a beacon (Bss::hosting) and keeps a mode-3 network as a station BSSID; FujiMod a private upstream change's virtual phone (itsties) joins an access point the camera serves (mode 2), so it does not cover the X100T's mode-3 P2P device start; no corrective path short of modeling P2P discovery and group formation: deferred, no run; M84: no change; upstream a private upstream change is not an X100T port (X100T_M84_WIRELESS.md); M86: the cause was the X100T profile, not P2P: its saved settings had no network name, so the camera never opened its access point; the emulated radio's scan also needs one other network in range (controls m86-ph-b7-ap: no name, no network set up; m86-ph-no-ap: name but no neighbor, no beacon; m86-ph-no-phone: both, beacon); with both (name from upstream tools a private upstream change) and the virtual phone (a private upstream change) the phone joins, lists and receives a full-size JPEG byte for byte, 12,287,000 bytes included (X100T_M86_SMARTPHONE.md)",
+   "unblock": "none in the emulator; a real phone and radio stay unexercised"
+  },
+  {
+   "id": "B-25",
+   "title": "RAW CONVERSION develops the full sensor frame for every aspect (stock behavior)",
+   "status": "RESOLVED (reclassified A, native compatibility; M82)",
+   "blocks": [
+    "RAW CONVERSION additions",
+    "RAF geometry retained in development"
+   ],
+   "evidence": "stage-G RAW CONVERSION develops 4896x3264 for a rewritten 65:24 RAF, for its stock-RAFData twin (identical SHA b1d8b828…) and for stock's own 16:9 RAF (m81-gconv-G-l169) (X100T_M81_RAF_GEOMETRY.md) M82: unmodified stock 1.11 (stage A) develops L/M/S 3:2, 16:9 and 1:1 FINE+RAW originals to L 3:2 4896x3264 with identical pixels, by Q, REFLECT SHOOTING COND. and after changing the current size, and leaves the RAF unchanged; the RAF records the crop (16:9 4896x2754, 1:1 3264x3264) and stock ignores it; FUJIFILM FAQ 000004643 states a fixed converted aspect and L size and the X100T manual lists no IMAGE SIZE item (X100T_M82_STOCK_RAW_BEHAVIOR.md)",
+   "unblock": "resolved: native behavior; crop-preserving development is an optional enhancement (deferred), not a blocker"
+  },
+  {
+   "id": "B-26",
+   "title": "A recipe with an unappliable tone text is not listed natively",
+   "status": "RESOLVED (emulator; M83)",
+   "blocks": [
+    "VIGNETTE recipe workflows: partial recipes (tone_effects naming another tone effect)"
+   ],
+   "evidence": "the host parser loads M79's B_ROLL card recipe (tone_effects \"vignette weak, rolloff strong\") as partial (tests/test_m79_vignette_native.py), but natively the RECIPES list shows only the A recipe, identically in M79 (m79-v-recipe drive-06) and M82 (m82-v-recipe-b: \"Row 1 not reached\"); the store's recipe_status words are [0, 0, 0, 1, 0, 0, 0, 0] in both (one skipped key, none loaded or refused counted at that point) (X100T_M82_VIGNETTE_RECIPES.md); M83: the rejection was at the library stage (parse_library dropped every partial recipe) after M79's tone_effects match failed on FujiMod's comma list; M83 parses the list (VIGNETTE applies, other items mark the recipe partial), lists and applies partial recipes, keeps DUPLICATE and RENAME text whole and has SAVE CURRENT/UPDATE write what this body expresses; natively: both rows listed, B applied (VIGNETTE WEAK), DUPLICATE byte-identical, cold boot three rows, COMPARE 2 DIFFERENT, favorite C2 restores WEAK, UPDATE rewrites the live recipe (X100T_M83_PARTIAL_RECIPES.md)",
+   "unblock": "done in emulation (favorite C2 holding a partial recipe included); RENAME with a partial recipe is host-tested only"
+  },
+  {
+   "id": "B-27",
+   "title": "The development index inside a FILM SIMULATION / ISO / WB bracket press is not identified",
+   "blocks": [
+    "CUSTOM SETTINGS BKT (per-development settings from one acquisition)"
+   ],
+   "evidence": "M84 (X100T_M84_CUSTOM_SETTINGS_BKT.md): FILM SIM, ISO and WB BKT write three JPEGs from one image-input acquisition (15 transactions at 0xfff10000), AE and DR three acquisitions (45); the DRIVE root 0xa9f944 counter +0x16BC counts presses, not developments; M85 (X100T_M85_CUSTOM_SETTINGS_BKT.md, reports/m85-prov/b27/summary.json): stock still-pass entry 0x1cb57a4 runs three times per JPEG in single, repeated single, distinct, identical and repeated FILM SIM BKT runs, all 54 entries with identical arguments (r0 0x18cd614, r1 0x18, r2 0, r3 0x5a0010, lr 0x982028); inside a bracket the developments interleave (entries grouped 2/3/3/1), so an entry count is not a per-development index; during development no code reads the bracket slots and nothing writes the current film word 0xca2710 (whole block 0xca2704-0xca3000 watched), so each development takes its film from a copy made before the press, not located; repeated brackets reproduce the film order (no stale series state); upstream a private upstream change (X70) keys frames by the series still-run count reset at clone preparation, whose X100T counterpart is not located; M86: each photo has a capture stage (frame number +0x16bc, film +0x50c); stock writes its MakerNote (0x11c4f90, r0 = stage) immediately before every synchronized primary encode of that photo; the photo record files and claims it (X100T_PHOTO_RECORD, after upstream a private upstream change), and no photo takes another film (X100T_M86_DEVELOPMENT_IDENTITY.md)",
+   "unblock": "none in the emulator",
+   "status": "RESOLVED (emulator; M86)"
+  },
+  {
+   "id": "B-28",
+   "title": "Approved-runner routes for stack measurement of FILM SIM BKT and RAW CONVERSION fail",
+   "blocks": [
+    "stack margin for FILM SIMULATION BKT and RAW CONVERSION (X100T_M84_TASK_STACK.md)"
+   ],
+   "evidence": "M84: an effect drive followed by DRIVE -> FILM SIMULATION BKT stops with \"Warp source written 0 times\" (m84-stk-bkt); RAW CONVERSION in --between stops with \"JPEG marker prefix is invalid\" (m84-stk-rawconv); M85 (X100T_M85_TASK_STACK.md): the bkt route inherited --chart and lacked --face-empty; with --film-scene 1, --face-empty and a card budget, FILM SIM BKT, DR BKT, CONTINUOUS and three stacked bracket presses complete (task 27 high-water 1,752 B, guard intact); RAW CONVERSION in the approved runner still stops with \"JPEG marker prefix is invalid\" with and without effects (m85-stk-rawconv-plain), a playback-decode route of the approved runner; M86: the approved emulator drops up to 16 zero bytes after the start marker of the RAF preview and stock fails the same way; upstream fixed it in b8b19640 (a private upstream change), present in builds 10-12, where all conversions complete (X100T_M86_RAW_CONVERSION.md); M87 (X100T_M87_RAF_PREVIEW.md): a host fixture shows stock reads the preview 20 bytes early, the approved decoder drops at most 16, and a corrected copy decodes 6 of 6 previews while still refusing malformed ones; the approved emulator is unchanged",
+   "unblock": "none; use build 10 or later for RAW CONVERSION",
+   "status": "RESOLVED (cause found; experimental builds 10 and 11 convert; the approved build keeps the fault)"
+  },
+  {
+   "id": "B-29",
+   "title": "Resized phone copies of the added IMAGE SIZE ratios are cropped to 4:3",
+   "blocks": [
+    "RESIZE IMAGE FOR SMARTPHONE with 65:24, 4:3, 5:4, 17:6, 2.35:1 and 7:6"
+   ],
+   "evidence": "M86 (X100T_M86_WIRELESS_TRANSFER.md): stock picks the copy size from a shape class at 0x193c220+0x1c in the table 0x1e951fc (3:2 1776x1184, 16:9 2048x1152, 1:1 1664x1664, anything else 2048x1536), so a 65:24 photo arrives as its 4:3 center; the saved photo and a transfer with RESIZE OFF are whole; M87 (X100T_M87_WIRELESS_GEOMETRY.md): the shape routine 0x1d30bdc is hooked (X100T_PHONE_COPY, eight calls) and each added ratio gets its own size; 27 of 27 ratio and size combinations arrive whole on build 12",
+   "unblock": "none in the emulator",
+   "status": "RESOLVED (emulator; M87)"
+  },
+  {
+   "id": "B-30",
+   "title": "The optical viewfinder and its bright frame are not modeled",
+   "blocks": [
+    "any claim about framing, frame counters or messages in the optical finder"
+   ],
+   "evidence": "split from B-15 in M87: the emulator shows the optical mode's information page (stock's frame, focus box and icons on black, run m87-fr-ovf-probe) but no scene behind it, no parallax correction and no real bright frame; M87's LINE, SEMI-TRANSPARENT and frame counter draw nothing on that page, known by stock's own display record (*0xc9671c + 0x118: 1 electronic, 2 optical) (X100T_M85_FRAMING.md, X100T_M86_FRAMING.md, X100T_M87_FRAMING.md)",
+   "unblock": "a model of the bright-frame display with evidence for its controller, or camera evidence",
+   "status": "OPEN (new in M87, split from B-15)"
+  },
+  {
+   "id": "B-31",
+   "title": "Emulated playback stops answering at its fifth or sixth visit in one power-on",
+   "blocks": [
+    "any continuous emulator session with more than four visits to playback"
+   ],
+   "evidence": "M87: stock without the mod does it with one photo on the card, in three minutes (approved emulator, run m87-roll-playstock: the sixth visit never closes; m87-roll-uptime-stock: the fifth); experimental build 12 does it at the fifth (m87-play-stock12, m87-play-stuck). Not elapsed time (126 s to 1,180 s), not the number of photos (1 to 22) and not AUTO POWER OFF (m87-roll-uptime-stock-apo, m87-roll-mix100-pass4). The picture stays, keys and shutter do nothing, and the CPU is nearly idle. The waiting task was not identified (X100T_M87_ENDURANCE.md)",
+   "unblock": "find what the playback exit waits for (task stacks before and after are in m87-play-stuck), then compare with the emulator's device model",
+   "status": "OPEN (emulator; stock too, so not the mod)"
+  }
+ ],
+ "m77_note": "M77 updates: B-10 partly modeled; B-18 and B-19 added. No blocker removed.",
+ "m78_note": "M78 updates: B-02 and B-10 evidence extended; B-20 added. No blocker removed.",
+ "m79_note": "M79 updates: B-19 resolved upstream (candidate build 9); B-20 closed as stock AUTO POWER OFF. No blocker added or removed.",
+ "m80_note": "M80 updates: B-21 (crop RESIZE stall), B-22 (build 9 observation hang after AUTO POWER OFF) and B-23 (no virtual PC in our runner on build 9) added. No blocker removed or reclassified.",
+ "m81_note": "M81 updates: B-21 resolved (emulator, opt-in hooks); B-22 resolved on experimental build 10; B-23 corrected (not a blocker); B-24 (smartphone P2P device mode) and B-25 (emulator conversion ignores RAFData crops) added.",
+ "m82_note": "M82 updates: B-25 resolved by reclassification (stock behavior, native compatibility); B-24 unchanged; B-26 added (a partial VIGNETTE recipe is not listed natively, pre-existing since M79).",
+ "m83_note": "M83 updates: B-26 resolved in emulation (partial recipes listed and applied); B-15 narrowed (stock grid path located natively); B-02 and B-17 evidence extended; B-24 compared with FujiMod a private upstream change and deferred. No blocker added.",
+ "m84_note": "M84 did not regenerate this database (the M83 generator also rewrote the M83 capability matrix); B-27 and B-28 were recorded in X100T_M84_BLOCKERS.md.",
+ "m85_note": "M85: generated by reports/m85_tools/blockers.py, which writes only X100T_BLOCKER_DATABASE.json and .md (the capability matrix stays M83's last generation). M84's changes are applied: B-02 extended, B-15 narrowed, B-24 unchanged, B-27 and B-28 added. M85 narrows B-15 (added-ratio boundary), B-27 (development identity) and B-28 (FILM SIM BKT route).",
+ "m86_note": "M86: B-24, B-27 and B-28 resolved in the emulator; B-10, B-15 and B-17 narrowed; B-29 added.",
+ "m87_note": "M87: B-15, B-17 and B-29 resolved in the emulator; B-10 narrowed; B-30 (optical viewfinder) split from B-15; B-31 (playback stops at the fifth or sixth visit, stock too) added."
+}

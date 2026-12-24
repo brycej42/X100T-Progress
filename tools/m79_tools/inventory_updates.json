@@ -1,0 +1,10 @@
+{
+ "features": {
+  "RAW CONVERSION additions": {
+   "limitations_m79": "cause found on pure stock: playback classifies a frame by its decoded main-JPEG SOF size against stock's 61-row size table (0x1390bc0-0x1390e9c); 4896x1808 is not listed, so RAW CONVERSION is greyed and the RAW icon absent; patching only the SOF height of a 3:2 JPEG reproduces it, patching only Exif does not; not corrected (X100T_M79_PLAYBACK_GEOMETRY.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m79": "in playback every added size except M 4:3 (3072x2304) is absent from stock's size table: the info display shows the pixel size instead of the RAW and quality icons, and RAW CONVERSION, RESIZE and CROP refuse on L 65:24 (exercised); other added sizes inferred from the table, not exercised (X100T_M79_PLAYBACK_GEOMETRY.md)"
+  }
+ }
+}

@@ -58,6 +58,11 @@ STATE_BLOCKS = (
     (0x17a0, 0x060, 'x100t_fx_raw (M65 RAW CONVERSION added films and report)', 'RAW CONVERSION', 'boot'),
     (0x1800, 0x200, 'x100t_fx_select (M67 UNSELECT RECIPE, COMPARE WITH CURRENT)', 'recipe management', 'boot'),
     (0x1a00, 0x100, 'x100t_fx_text (M76 RENAME RECIPE text entry)', 'recipe management', 'boot'),
+    # M87 (src/x100t_dev/shooting_menu.py): written and read only in a build with the option that uses them
+    (0x1b00, 0x100, 'x100t_names_text (M87 CUSTOM SETTING NAMES text entry)', 'custom setting names', 'boot'),
+    (0x1c00, 0x0c0, 'x100t_extra_rows (M87 rows after NAME RECIPE)', 'menu', 'boot'),
+    (0x1d00, 0x080, 'x100t_slot_plan (M87 C1-C7 labels)', 'menu', 'boot'),
+    (0x1d80, 0x010, 'x100t_roll_plan (M87 FILM ROLL row label)', 'film roll', 'boot'),
     (0x2000, 0x020, 'x100t_fx_recipe_result', 'recipes', 'boot'),
     (0x2020, 0x020, 'x100t_fx_diagnostics', 'settings (tests)', 'boot'),
     (0x2040, 0x024, 'x100t_fx_auto_readback', 'settings (tests)', 'boot'),
@@ -71,6 +76,7 @@ STATE_BLOCKS = (
     (0x2c00, 0x080, 'x100t_fx_values (live effects; M57: 17 of 32 words, moved from +0x500; M64: 20)', 'settings', 'boot'),
     (0x2c80, 0x020, 'x100t_fx_stamp (DATE STAMP report)', 'still pass', 'boot'),
     (0x2ca0, 0x020, 'x100t_fx_quality (M58 ULTRAFINE mode and report)', 'still pass', 'boot'),
+    (0x2cc0, 0x040, 'x100t_fx_options (M87 shooting options, value words 48-63)', 'settings', 'boot'),
 )
 LLVM = Path(__file__).resolve().parents[2] / 'llvm-mingw-20261020-ucrt-x86_64/bin'
 

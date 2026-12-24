@@ -23,8 +23,25 @@ def test_ledger_keeps_78_records():
 
 def test_blockers_add_b20_and_remove_none():
     blockers = json.loads((DEV / 'X100T_BLOCKER_DATABASE.json').read_text(encoding='utf-8'))['blockers']
-    assert [b['id'] for b in blockers] == ['B-%02d' % i for i in range(1, 21)]
-    assert blockers[-1]['status'].startswith('OPEN')
+    # M80 correction (2026-12-15): the standing database is M80's, which appends B-21 (crop RESIZE stall), B-22 (build 9
+    # screenshot hang) and B-23 (no virtual PC in our runner) after B-20 (X100T_M80_HANDOFF.md); B-01..B-20 keep their
+    # order and none is removed, so the M78 check is made on that prefix and on B-20 by id
+    # M81 correction (2026-12-16): the standing database is M81's, which appends B-24 (smartphone P2P device mode) and
+    # B-25 (emulator RAW CONVERSION ignores RAFData crops) after B-23 and resolves or corrects B-21..B-23 in place
+    # (X100T_M81_HANDOFF.md); none is removed, so the M80 check is kept on the B-01..B-23 prefix
+    # M82 correction (2026-12-16): the standing database is M82's, which resolves B-25 in place (reclassified: stock
+    # behavior) and appends B-26 (a partial VIGNETTE recipe not listed natively) (X100T_M82_HANDOFF.md); none is removed,
+    # so the M81 check is kept on the B-01..B-25 prefix
+    ids = [b['id'] for b in blockers]
+    assert ids[:20] == ['B-%02d' % i for i in range(1, 21)] and ids[20:23] == ['B-21', 'B-22', 'B-23']
+    # M85 correction (2026-12-19): the standing database is M85's, which appends B-27 and B-28 after B-26 and removes
+    # none (X100T_M85_BLOCKERS.md), so the M82 check is kept on B-26 by position and the appended pair is named
+    # M86 correction (2026-12-22): M86 appends B-29 and removes none
+    # M87 correction (2026-12-23): M87 appends B-30 and B-31 and removes none
+    assert ids[23:25] == ['B-24', 'B-25'] and ids[25:26] == ['B-26'] and ids[26:] == ['B-27', 'B-28', 'B-29', 'B-30', 'B-31']
+    # M79 correction (2026-12-15): the standing database is M79's, where B-20 is closed as stock AUTO POWER OFF
+    # (X100T_M79_B20_POWER_STATE.md); M78 opened it, and the set of blockers is unchanged
+    assert blockers[19]['status'].startswith('CLOSED (not a defect: stock AUTO POWER OFF')
 
 
 def test_candidate_builds_are_identified_and_opt_in():

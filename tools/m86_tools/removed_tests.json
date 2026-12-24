@@ -1,0 +1,87 @@
+{
+ "schema": 1,
+ "source": "M86 section 2: the ten nodes removed between the M84 final regression (3,699) and the M85 final regression (3,752). Hand-authored; the node lists are reports/m86-prov/inventory/m84-nodes.txt and m85-nodes.txt (regression_inventory.py derive). The original text is records/m84-end's tests/test_m84_framing.py.",
+ "dispositions": ["retired", "renamed", "parameterization", "consolidated", "accidental"],
+ "removed": [
+  {
+   "node": "tests/test_m84_framing.py::test_framing_sites_are_the_eight_stock_calls_of_the_geometry_routine",
+   "purpose": "pin the opt-in framing build's hook sites: the eight resident BL calls of the live-view geometry routine 0x1143320",
+   "assertion": "LIVE_GEOMETRY == 0x1143320; 8 FRAMING_SITES, each a BL (0xeb) inside 0x11434dc..0x1143d48 whose target is 0x1143320, entry x100t_framing_geometry",
+   "reason": "M84's own runs showed live view never calls 0x1143320 (X100T_M84_FRAMING.md); M85 moved the hook to the composer call 0x13117a0 and removed x100t_framing_geometry",
+   "disposition": "retired",
+   "replacement": "tests/test_m85_framing.py::test_the_framing_site_is_the_composer_call",
+   "requirement_applicable": "the requirement (every hook site is a verified BL to its stock target) remains and is checked for the new site; the eight old sites are no longer hooked, which the replacement's exact FRAMING_SITES equality also checks",
+   "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[17:6]",
+   "purpose": "for one added ratio, the host-compiled hook changes only the 3:2 clip of each output and leaves every other clip stock",
+   "assertion": "over 3 modes x 3 outputs x 4 aspects, clip == expected crop for mode 0 aspect 1, else the table's stock clip",
+   "reason": "the hooked routine and its table (0x13a46d0) are not the live-view path; the composer table 0x1469524 is",
+   "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[17:6]",
+   "requirement_applicable": "yes: same parametrization, now over 3 windows x 7 aspects x the composer adjustment",
+   "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[2.35:1]",
+   "purpose": "as for 17:6", "assertion": "as for 17:6", "reason": "as for 17:6", "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[2.35:1]",
+   "requirement_applicable": "yes", "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[4:3]",
+   "purpose": "as for 17:6", "assertion": "as for 17:6", "reason": "as for 17:6", "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[4:3]",
+   "requirement_applicable": "yes", "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[5:4]",
+   "purpose": "as for 17:6", "assertion": "as for 17:6", "reason": "as for 17:6", "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[5:4]",
+   "requirement_applicable": "yes", "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[65:24]",
+   "purpose": "as for 17:6", "assertion": "as for 17:6", "reason": "as for 17:6", "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[65:24]",
+   "requirement_applicable": "yes", "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_an_added_ratio_narrows_only_the_three_two_clips[7:6]",
+   "purpose": "as for 17:6", "assertion": "as for 17:6", "reason": "as for 17:6", "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[7:6]",
+   "requirement_applicable": "yes", "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_lcd_and_finder_windows",
+   "purpose": "the exact LCD and finder windows for all six added ratios",
+   "assertion": "explicit (x, y, w, h) per ratio for LCD and finder; the 4:3 LCD window equals the old table's aspect-0 LCD entry",
+   "reason": "M85 changed the rounding deliberately (visible extent rounded up, odd pixel bottom/right) so stock's own 16:9 and 1:1 margins are reproduced; the explicit windows moved into the parametrized test",
+   "disposition": "consolidated",
+   "replacement": "tests/test_m85_framing.py::test_an_added_ratio_frames_only_the_three_two_entries[*] (LCD_CLIPS, EVF_CLIPS) and tests/test_m85_framing.py::test_rounding_reproduces_stock_margins",
+   "requirement_applicable": "yes; the old table's 4:3 equality concerned the table that is not on the live-view path and is still pinned by tests/test_m84_framing.py::test_stock_table_holds_the_live_view_clips",
+   "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_no_ratio_leaves_every_clip_stock",
+   "purpose": "with no added ratio selected the hook changes nothing and counts its calls",
+   "assertion": "8 clips equal the table; report == (8, 0)",
+   "reason": "retargeted to the composer layer",
+   "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_no_ratio_leaves_every_layer_stock",
+   "requirement_applicable": "yes, over 42 layer cases instead of 8",
+   "coverage_reduced": false
+  },
+  {
+   "node": "tests/test_m84_framing.py::test_the_window_has_the_saved_jpeg_shape",
+   "purpose": "the framed window has the shape of the saved JPEG",
+   "assertion": "for each ratio and both outputs, aspect within 1% of the JPEG's",
+   "reason": "retargeted to the composer layer; same test name in the M85 file",
+   "disposition": "renamed",
+   "replacement": "tests/test_m85_framing.py::test_the_window_has_the_saved_jpeg_shape",
+   "requirement_applicable": "yes, with a tighter 0.6% bound",
+   "coverage_reduced": false
+  }
+ ]
+}

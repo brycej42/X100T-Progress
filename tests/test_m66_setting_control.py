@@ -75,8 +75,9 @@ def test_earlier_record_reserved_word_is_the_policies(tmp_path):
     # an M57-M65 build wrote 0 in the word now named policies (reserved bytes): FROM CUSTOM SETTING everywhere
     # M75 correction (2026-12-10): the next reserved word is IMAGE SIZE's added ratio (was reserved[56], now aspect +
     # reserved[52]); an earlier record's 0 there means stock's own aspect (X100T_M75_CROP_ARCHITECTURE.md).
-    assert 'unsigned int policies;' in HEADER and 'unsigned int aspect;' in HEADER and 'unsigned char reserved[52];' in HEADER
-    assert HEADER.index('unsigned int policies;') < HEADER.index('unsigned int aspect;') < HEADER.index('unsigned char reserved[52];')
+    assert 'unsigned int policies;' in HEADER and 'unsigned int aspect;' in HEADER and 'unsigned char reserved[12];' in HEADER
+    assert HEADER.index('unsigned int policies;') < HEADER.index('unsigned int aspect;') < HEADER.index('unsigned char options[FX_OPTION_COUNT];') < HEADER.index('unsigned char roll[24];') < HEADER.index('unsigned char reserved[12];')
+    # M87 correction (2026-12-23): reserved[52] is now options[16] + roll[24] + reserved[12]; an earlier record's 0 there is every option's default.
     assert '_Static_assert(sizeof(struct fx_settings_file) == 512' in HEADER
 
 
@@ -89,7 +90,11 @@ def test_group_values_match_the_menu_and_the_manual_order():
     assert [row[0] for row in page[1]] == list(range(24, 32))
     assert [fx_menu.setting_of(v) for v in range(24, 32)] == list(range(0x402, 0x40a))
     assert page[1][0][2] == ((0, 'FROM CUSTOM SETTING', 'CUSTOM'), (1, 'GLOBAL'))
-    assert fx_menu.CREATIVE[2][-1] == page and fx_menu.NESTED_ICONS['SETTING CONTROL'] == 'recipes'
+    # M79 correction (2026-12-15): VIGNETTE's value row follows the SETTING CONTROL page as CREATIVE EFFECTS' last row.
+    # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): SMOOTH SKIN EFFECT's value row follows VIGNETTE's and is the
+    # last row now; like VIGNETTE it is per set, in no SETTING CONTROL group.
+    assert fx_menu.CREATIVE[2][-3] == page and fx_menu.NESTED_ICONS['SETTING CONTROL'] == 'recipes'
+    assert fx_menu.CREATIVE[2][-2] == fx_menu.VIGNETTE_ROW and fx_menu.CREATIVE[2][-1] == fx_menu.SKIN_ROW
 
 
 def test_recall_apply_save_and_update_honor_global_groups():

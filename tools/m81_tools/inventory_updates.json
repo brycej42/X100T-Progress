@@ -1,0 +1,13 @@
+{
+ "features": {
+  "RAW CONVERSION additions": {
+   "limitations_m81": "opt-in hooks: RAW CONVERSION of an added size completes but develops the full 3:2 sensor frame, also after the M81 RAFData rewrite and also for stock 16:9 in the emulator (X100T_M81_RAF_GEOMETRY.md); hooks stay off by default (X100T_M81_PLAYBACK_ACTIVATION.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m81": "B-21 resolved in the emulator: with the opt-in hooks RESIZE of every added L size and of M 65:24 completes at the cropped aspect (encoder size index hook); CROP verified at L 3:2 and L 65:24; opt-in RAFData letterbox rewrite for wide aspects (X100T_RAF_GEOMETRY=1); hooks off by default (X100T_M81_NATIVE_RESIZE.md, X100T_M81_NATIVE_CROP.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m81": "PC AUTO SAVE verified through upstream's Rust harness with genuine X100T photos and RAF, byte-identical (B-23 was a wrong claim: the nested access_point.pc binding exists); smartphone blocked at MT5931 P2P device mode (X100T_M81_PC_AUTO_SAVE.md, X100T_M81_SMARTPHONE.md)"
+  }
+ }
+}

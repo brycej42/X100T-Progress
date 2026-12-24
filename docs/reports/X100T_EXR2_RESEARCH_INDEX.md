@@ -1,4 +1,4 @@
-# X100T EXR II research index (M71, extended in M72–M78)
+# X100T EXR II research index (M71, extended in M72–M87)
 
 *X100T research and development by Bryce Joles. Credits: Jake Teton-Landis, itsties (Ties), andywot (HTCake), Christopher Rudmin (Christopherru), Taylor Chapman, MariMul, frogboy33b, Bryce Joles, tho160.*
 
@@ -72,6 +72,33 @@ X100T_M71_FUNCTION_MATCHING.md) · RUNTIME VERIFIED (observed executing in an em
 | 42 | Proposed X100T rows for four added films (a private upstream change) | X100T | film simulation | INSPECTED | REFERENCE ONLY | compared only; no camera reference (B-06) |
 | 43 | Phone and capability reply through open_camera (P14; candidate builds 7, 8) | X100T | wireless | RUNTIME VERIFIED | target | phone attaches; no hosting, no association |
 | 44 | Browser-camera overlay for X100T at fujimod 4ecd0dcc / 22341bb0 | X100T | wireless / emulator catalog | INCOMPATIBLE | target | audio node conflicts with the body (P13); no power-on settings record |
+| 45 | Playback size table and reader (0x1390bc0, 0x10616f4); added sizes absent (a private upstream change) | X100T | playback | RUNTIME VERIFIED (stock card files) | target | cause of the greyed RAW CONVERSION; no correction yet |
+| 46 | B-20 is stock AUTO POWER OFF (2 MIN → about 102 s; 5 MIN → about 282 s; OFF → none) | X100T | power | RUNTIME VERIFIED | target | legitimate shutdown; build 9 models the supply drop |
+| 47 | Playback allowed-pairs table 0x1e947b4 (overlay 4b) and its identity callers; 0x1390bc0 is the wireless/print classifier (M79 correction) | X100T | playback | RUNTIME VERIFIED | target | opt-in hooks; RESIZE of added sizes stalls (B-21) |
+| 48 | Build 9 runner hang location: native Board.screenshot after AUTO POWER OFF | X100T | emulator harness | RUNTIME VERIFIED | target | faulthandler dumps; not corrected (B-22) |
+| 49 | Record group 0x22 shot lease 2,466,592 B; heap break 0xdf9000-0xe1b000 across stages | X100T | memory | RUNTIME VERIFIED | target | emulator-observed; not physically qualified |
+| 50 | JPEG encoder size table 0x1cbbe20 (12-byte rows, 29 rows; lookup 0x1cb66fc; unknown size halts at 0x1cb6b2c) = B-21 | X100T | playback / encoder | RUNTIME VERIFIED | target | opt-in index hook at 0x1cb6b08/0x1cb6c60 (X100T_M81_NATIVE_RESIZE.md) |
+| 51 | X100T RAFData layout (tenth record 0xC000, 21,984 B; pairs +0x10, code +0xd4, JPEG h/w +0x1388); records written before the JPEG crop (0x1cb5d18 → 0x1ca7998) | X100T | RAF | RUNTIME VERIFIED | target | opt-in letterbox rewrite; emulator conversion ignores RAFData crops (B-25) (X100T_M81_RAF_GEOMETRY.md) |
+| 52 | Session power state before observation (build 10); AUTO POWER OFF, switch OFF/ON, wake | X100T | emulator harness | RUNTIME VERIFIED | target | B-22 resolved (X100T_M81_POWER_STATE_BINDING.md) |
+| 53 | Smartphone first divergence: SET_BSS_INFO op mode 3 (P2P device), SSID length 0 | X100T | wireless | RUNTIME VERIFIED (M78 trace) | target | MT5931 model lacks P2P device mode (B-24) (X100T_M81_SMARTPHONE.md) |
+| 54 | Stock RAW CONVERSION output geometry: every original (L/M/S, 3:2/16:9/1:1) develops to L 3:2 4896x3264; RAF crop ignored | X100T | RAW CONVERSION | RUNTIME VERIFIED (stage A, stock) | target | B-25 resolved, class A (X100T_M82_STOCK_RAW_BEHAVIOR.md) |
+| 55 | X100T 1.11 ui_input setter pairs (84, by unique trace string) from a private upstream change c7d37600 | X100T | input / settings | STATIC VERIFIED | target | reference only; our 11 overrides agree (X100T_M82_SETTER_AUDIT.md) |
+| 56 | Thumb-2 interworking under LLD: BL→BLX only for STT_FUNC; NOTYPE absolutes need typed trampolines | X100T | build | HOST VERIFIED | target | opt-in X100T_THUMB (X100T_M82_INTERWORKING_AUDIT.md) |
+| 57 | EXR II kernel exception returns write the SPSR with `msr spsr_cf, rN` at 0x40360, 0x438f4, 0xd0360, 0xd38f4 (IT bits not restored); Thumb-2 code needs `cxsf` | X100T | kernel | STATIC VERIFIED; RUNTIME VERIFIED (peeks) | target | a private upstream change adapted for Thumb images only (X100T_M83_THUMB2_QUALIFICATION.md) |
+| 58 | ui_input_settings +0x48C (0xca2b90) is NOISE REDUCTION, one 32-bit word stored as level + 2 (store 0x900f70) | X100T | NR | STATIC VERIFIED; RUNTIME VERIFIED (stored) | target | a private upstream change; B-02 unchanged (X100T_M83_NOISE_REDUCTION.md) |
+| 59 | menu_tree_roots[0x77] = 0xa9f944 (drive root, setting 0x248); capture counter +0x16BC (ldrh, capped at 9999) | X100T | menu / drive | STATIC VERIFIED | target | a private upstream change; CUSTOM SETTINGS BKT deferred (X100T_M83_CUSTOM_SETTINGS_BKT.md) |
+| 60 | RESIZE target list (M, S, 640) opens on S for every source; S from S is CANNOT EXECUTE | X100T | playback | RUNTIME VERIFIED | target | X100T_M83_NATIVE_PLAYBACK.md |
+| 61 | overlay_draw_canvas_packet = 0x19aba94; grid bodies 0x1aa4f78, 0x1aa6d94, 0x1aa8bb0 run from REC 0x1c5a3c4 and half-press 0x1c5f964; no visible guide | X100T | framing | RUNTIME PARTIAL | target | B-15 narrowed (X100T_M83_NATIVE_FRAMING.md) |
+| 62 | MakerNote builder 0x11c4f90 (r0 = capture stage) precedes each synchronized main encode; stages 0x1fc0ca60, 0x1fc0fd04, 0x1fc12fa8, 0x33c4 bytes each | X100T | capture | RUNTIME VERIFIED | target | B-27 resolved (X100T_M86_DEVELOPMENT_IDENTITY.md) |
+| 63 | Capture stage fields: film +0x50c, COLOR +0x508, SHARPNESS +0x504, HIGHLIGHT +0x600, SHADOW +0x604, NOISE REDUCTION +0x528, drive +0x4a8, frame +0x16bc | X100T | capture | RUNTIME VERIFIED | target | X100T_M86_CUSTOM_SETTINGS_BKT.md |
+| 64 | Main encode start 0x1cb52f4, begin 0x1cb57a4; the mod's pass runs between them | X100T | encoder | RUNTIME VERIFIED | target | X100T_M86_SCHEDULING.md |
+| 65 | Dispatcher loop 0xf88434 (task 1, priority 6); the effects run on task 27, priority 9 | X100T | scheduling | RUNTIME VERIFIED | target | X100T_M86_SCHEDULING.md |
+| 66 | Phone copy size is read at 0x1d315ac, 0x1d32280 and 0x1d33250; added ratios fall back to 2048x1536 | X100T | wireless | RUNTIME VERIFIED | target | B-29 (X100T_M86_WIRELESS_TRANSFER.md) |
+| 67 | Phone transfer limit 12,288,000 bytes; above it stock shows CANNOT BE TRANSMITTED and ends the session | X100T | wireless | RUNTIME VERIFIED | target | X100T_M86_WIRELESS_TRANSFER.md |
+| 68 | Phone copy size is chosen at 0x1d30bdc from the packed ratio word; stock knows 4:3, 3:2, 16:9 and 1:1 | X100T | wireless | RUNTIME VERIFIED | target | X100T_M87_WIRELESS_GEOMETRY.md |
+| 69 | Film bracket clones the captured stage at 0x119eb30 and 0x119eb34 before any development | X100T | capture | RUNTIME VERIFIED | target | X100T_M87_CUSTOM_SETTINGS_BKT.md |
+| 70 | Live overlay: one routine per display (table 0x1c7fcdc); grids 0x1aa8bb0 rear, 0x1aa4f78 finder, 0x1aa6d94 upright finder, 0x1aaa9cc | X100T | display | RUNTIME VERIFIED | target | X100T_M87_FRAMING.md |
+| 71 | Overlay packets: 0x19ab938 clears 112 bytes, 0x19aba94 draws; solid block 0xff000919 (lib/framing, Jake Teton-Landis; X100T by itsties, a private upstream change) | X100T | display | RUNTIME VERIFIED | target | X100T_M87_FRAMING.md |
 
 ## Limits
 

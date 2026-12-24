@@ -1,0 +1,16 @@
+{
+ "features": {
+  "RAW CONVERSION additions": {
+   "limitations_m82": "B-25 reclassified A (native compatibility): stock 1.11 develops L/M/S 3:2, 16:9 and 1:1 originals to L 3:2 4896x3264 and ignores the RAF's recorded crop, so the hooks' result for added sizes matches stock (X100T_M82_STOCK_RAW_BEHAVIOR.md); crop-preserving development remains an optional, unimplemented enhancement; SMOOTH SKIN is never applied in a conversion (status 6) (X100T_M82_SMOOTH_SKIN.md)"
+  },
+  "ASPECT RATIO (17:6 … 1:1; up to 8 custom; hide)": {
+   "limitations_m82": "with the opt-in hooks CROP completes from all 18 added sizes (L, M, S of six ratios) and ERASE FRAME and a mixed card behave; stock opens no CROP for them; hook words verified against the firmware; hooks stay opt-in (cold boot and PROTECT with hooks unexercised) (X100T_M82_PLAYBACK_ACTIVATION.md)"
+  },
+  "COLOR CHROME / FX BLUE": {
+   "limitations_m82": "M68's Color Chrome RAW CONVERSION workflows rerun on the M82 image: developed pixels identical to M68's; the 50,372 B tables stay in BSS (X100T_M82_CHROME_MEMORY.md)"
+  },
+  "CHECK FOR UPDATES (Wi-Fi)": {
+   "limitations_m82": "smartphone still blocked at MT5931 P2P device mode (B-24); no M82 run (X100T_M82_SMARTPHONE.md)"
+  }
+ }
+}

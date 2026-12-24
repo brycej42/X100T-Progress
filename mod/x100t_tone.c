@@ -13,6 +13,7 @@
  * looked up carries the anchor's level, so a stock value changed elsewhere (another control, C1-C7, a recipe, a reset)
  * is never overridden: the half step then has no effect, and the menu shows stock's value (x100t_fx_tone_key). */
 #include "x100t_fx_settings.h"
+#include "x100t_shooting.h"
 
 #define STOCK_TONE_LOOKUP 0x93b4ccu
 /* Three tone-indexed key ranges (M72, X100T_M72_HALF_STEP_TONE.md):
@@ -38,6 +39,9 @@ static const unsigned char next_index[5] = {0, 1, 0, 3, 4};
  * half step selected), 6 lookups suspended (RAW development), 7 last refused key. */
 volatile unsigned int x100t_fx_tone[8];
 volatile unsigned int x100t_fx_tone_suspended;
+#ifdef X100T_CUSTOM_BKT
+volatile unsigned int x100t_tone_framed, x100t_tone_frame[2];
+#endif
 
 #ifdef X100T_TONE_HOST     /* tests/host/tone_host.c: the stock grid read from a file */
 void x100t_tone_host_lookup(unsigned int key, unsigned short *out);
@@ -69,7 +73,12 @@ static int step(unsigned int half, unsigned int index, int unit)
 /* Called after every stock grid lookup (x100t_tone_lookup_entry). */
 void x100t_fx_tone_after(unsigned int key, unsigned short *out)
 {
+#ifdef X100T_CUSTOM_BKT     /* M87: a custom bracket's frame takes its own slot's half steps (x100t_photo_developing) */
+    unsigned int hl = x100t_tone_framed ? x100t_tone_frame[0] : x100t_fx_values[FX_TONE_HL],
+                 sh = x100t_tone_framed ? x100t_tone_frame[1] : x100t_fx_values[FX_TONE_SH];
+#else
     unsigned int hl = x100t_fx_values[FX_TONE_HL], sh = x100t_fx_values[FX_TONE_SH];
+#endif
     unsigned short a[FIELDS], b[FIELDS], c[FIELDS], d[FIELDS];
     int dh, ds;
     unsigned int i;
@@ -123,6 +132,10 @@ static unsigned int index_of(unsigned int setting)
 void x100t_fx_tone_chosen(unsigned int setting, unsigned int key)
 {
     unsigned int value = key >= 5u && key <= 8u ? key - 4u : 0u;
+#ifdef X100T_FILM_ROLL
+    if (x100t_roll_locked())        /* M87: stock's write of the whole step is refused with it */
+        return;
+#endif
     if (key <= 8u && x100t_fx_values[index_of(setting)] != value)
         fx_settings_changed(index_of(setting), value);
 }

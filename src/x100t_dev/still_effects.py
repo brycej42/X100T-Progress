@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 
@@ -19,7 +20,7 @@ from tools.emulator.prepare.card import CardFiles
 from tools.emulator.prepare.exr2 import MmioWindow
 
 from . import memory_layout
-from . import chart_route, film_assets, film_menu, fx_menu, test_chart, two_boot
+from . import chart_route, film_assets, film_menu, fx_menu, shooting_menu, test_chart, two_boot
 from . import emulator_identity
 from .film_bracket_run import FACE_RESULT_TICKS
 from .film_bracket_failure import filled_card
@@ -65,6 +66,75 @@ SHAPE_LINKS = {'STOCK_IMAGE_SETUP_DESCRIPTORS': SHAPE_SETUP, 'STOCK_STREAM_INITI
                'STOCK_CAPTURE_BUILD_METADATA_BLOCKS': 0x11c5430, 'STOCK_EXIF_SELECT_IFD_TABLE': 0x1cacdb0,
                'STOCK_EXIF_IFD_TABLE_COUNT': 0x1cace64, 'STOCK_SET_IMAGE_SIZE': 0x900aa8, 'STOCK_SET_ASPECT': 0x900db8,
                'STOCK_FOOTER_BACK': 0x19e792c}
+# M80 native playback hooks. M84 (X100T_M84_PLAYBACK_DEFAULT.md): the default; X100T_PLAYBACK=0 builds the
+# playback-disabled configuration (stock playback, as M80-M83's default).
+PLAYBACK = os.environ.get('X100T_PLAYBACK', '1') != '0'
+HEAP_BREAK, HEAP_LIMIT = 0xb681c8, 0xf52b00          # M80: stock heap break word and limit (X100T_MEMORY_SAFETY.md)
+# M80 PLAYBACK (mod/x100t_playback.c, X100T_M80_NATIVE_PLAYBACK.md): overlay 4b's allowed-pair test, aspect class,
+# RESIZE source and parameter routines and the resident text copy, and the five calls that reach them. Overlay 4b is
+# loaded once at boot (about 0.1 G instructions, m80-a-overlay-when), before this install.
+PLAYBACK_ALLOWED, PLAYBACK_CLASSIFY, PLAYBACK_SET_PARAMETERS, COPY_TEXT = 0x1cf8e0c, 0x1d257fc, 0x1cfb42c, 0x9c28a0
+# M81 (X100T_M81_NATIVE_RESIZE.md): the JPEG encoder's size-index lookup (0x1cb66fc) and its two calls
+ENCODE_SIZE_INDEX = 0x1cb66fc
+PLAYBACK_LINKS = {'STOCK_PLAYBACK_ALLOWED': PLAYBACK_ALLOWED, 'STOCK_PLAYBACK_CLASSIFY': PLAYBACK_CLASSIFY,
+                  'STOCK_PLAYBACK_SOURCE': 0x1d00270, 'STOCK_PLAYBACK_SET_PARAMETERS': PLAYBACK_SET_PARAMETERS,
+                  'STOCK_COPY_TEXT': COPY_TEXT, 'STOCK_ENCODE_SIZE_INDEX': ENCODE_SIZE_INDEX}
+PLAYBACK_SITES = {0x1d016cc: (PLAYBACK_ALLOWED, 'x100t_playback_allowed'), 0x1d38b1c: (PLAYBACK_ALLOWED, 'x100t_playback_allowed'),
+                  0x1d25888: (PLAYBACK_CLASSIFY, 'x100t_playback_class'), 0x1d25a38: (PLAYBACK_SET_PARAMETERS, 'x100t_playback_resize'),
+                  0x1d02580: (COPY_TEXT, 'x100t_playback_size_code'),
+                  0x1cb6b08: (ENCODE_SIZE_INDEX, 'x100t_playback_encode_index'), 0x1cb6c60: (ENCODE_SIZE_INDEX, 'x100t_playback_encode_index')}
+# M87 PHONE COPY (mod/x100t_playback.c, X100T_M87_WIRELESS_GEOMETRY.md, B-29): the reduced copy for a phone keeps an added
+# ratio: the aspect class (0x1d30bdc), the size test (0x1d30c9c) and the request (0x1cfb42c) of overlay 4b's phone copy.
+# Needs the native playback hooks. On in the proposed default; X100T_PHONE_COPY=0 leaves it out.
+PHONE_COPY = PLAYBACK and os.environ.get('X100T_PHONE_COPY', '1') != '0'
+PHONE_CLASS, PHONE_FITS, PHONE_CONTEXT = 0x1d30bdc, 0x1d30c9c, 0x193c220
+PHONE_LINKS = {'STOCK_PHONE_CLASS': PHONE_CLASS, 'STOCK_PHONE_FITS': PHONE_FITS, 'STOCK_PHONE_CONTEXT': PHONE_CONTEXT}
+PHONE_SITES = {**{site: (PHONE_CLASS, 'x100t_phone_class') for site in (0x1d314f0, 0x1d33130, 0x1d331a8)},
+               **{site: (PHONE_FITS, 'x100t_phone_fits') for site in (0x1d315cc, 0x1d315f4, 0x1d33270, 0x1d332ac)},
+               0x1d3234c: (PLAYBACK_SET_PARAMETERS, 'x100t_phone_request')}
+# M81 RAF GEOMETRY (mod/x100t_raf_geometry.c, X100T_M81_RAF_GEOMETRY.md): metadata_write_raf_tags (0x1cb5cf8) calls
+# the RAF record writer (0x1ca7998) with its ten tags at 0x1cb5d18. Opt-in (X100T_RAF_GEOMETRY=1) until qualified.
+RAF_GEOMETRY = os.environ.get('X100T_RAF_GEOMETRY') == '1'
+RAF_WRITE_RECORDS = 0x1ca7998
+RAF_LINKS = {'STOCK_RAF_WRITE_RECORDS': RAF_WRITE_RECORDS}
+RAF_SITES = {0x1cb5d18: (RAF_WRITE_RECORDS, 'x100t_raf_records')}
+# M84 FRAMING hooked the geometry routine 0x1143320, which live view never calls (X100T_M84_FRAMING.md). M85
+# (mod/x100t_framing.c, X100T_M85_FRAMING.md): the display composer FUN_013113b0 publishes each frame's live-view clip
+# through its call at 0x13117a0 to FUN_012054e4; x100t_framing_compose takes that call and sets the 3:2 entry's four
+# margins to an added ratio's centered crop (stock's own 16:9 and 1:1 mechanism, BLACK SURROUND). M86
+# (X100T_M86_FRAMING.md): on in the proposed default, LCD and finder; X100T_FRAMING=0 leaves it out.
+FRAMING = os.environ.get('X100T_FRAMING', '1') != '0'
+COMPOSE_LAYER = 0x12054e4
+FRAMING_LINKS = {'STOCK_COMPOSE_LAYER': COMPOSE_LAYER}
+FRAMING_SITES = {0x13117a0: (COMPOSE_LAYER, 'x100t_framing_compose')}
+if shooting_menu.FILM_ROLL and not FRAMING:
+    raise ValueError('X100T_FILM_ROLL needs X100T_FRAMING: its frame counter is drawn by x100t_framing.c')
+if shooting_menu.FRAMING_STYLE or shooting_menu.FILM_ROLL:      # M87 (X100T_M87_FRAMING.md): the overlay's grid calls, stand-by and half-press
+    # one overlay per display (table 0x1c7fcdc): rear screen, 640 x 480, 480 x 640 turned, 640 x 427 with the information outside the picture
+    for suffix, grid, sites in (('', 0x1aa8bb0, (0x1c5a8c4, 0x1c60d00)), ('_640', 0x1aa4f78, (0x1c59b90, 0x1c5e410)),
+                                ('_turned', 0x1aa6d94, (0x1c5a1a0, 0x1c5f874)), ('_bars', 0x1aaa9cc, (0x1c5c454, 0x1c62198))):
+        FRAMING_LINKS['STOCK_FRAMING_GRID' + suffix.upper()] = grid
+        FRAMING_SITES |= {site: (grid, 'x100t_framing_grid' + suffix) for site in sites}
+# M86 PHOTO RECORD (mod/x100t_still_effects.c, X100T_M86_DEVELOPMENT_IDENTITY.md, B-27, after upstream a private upstream change): the
+# MakerNote FilmMode call at 0x11c4f9c, which the film adapter owns (film_metadata), goes through x100t_photo_metadata,
+# so each pass takes its own photo's film. On in the proposed default; X100T_PHOTO_RECORD=0 restores the live-film reading.
+PHOTO_RECORD = os.environ.get('X100T_PHOTO_RECORD', '1') != '0'
+PHOTO_SITE = 0x11c4f9c
+# M86 CUSTOM SETTINGS BKT (mod/x100t_custom_bracket.c, X100T_M86_CUSTOM_SETTINGS_BKT.md): stock's two clone calls of FILM
+# SIMULATION BKT give each frame its C slot. M87: in the proposed default, with its own page; needs the photo record.
+CUSTOM_BKT = shooting_menu.CUSTOM_BKT      # X100T_CUSTOM_BKT=0 leaves it out; M87's menu, roll, names and guard: shooting_menu.py
+if CUSTOM_BKT and not PHOTO_RECORD:
+    raise SystemExit('X100T_CUSTOM_BKT=1 needs the photo record (X100T_PHOTO_RECORD=0 is set)')
+BKT_CLONE = 0x119e6e0
+BKT_SITES = {0x119eb30: 'x100t_bkt_clone_first', 0x119eb34: 'x100t_bkt_clone_last'}
+# M86 PLAYBACK FILM ICONS (mod/x100t_playback_film.c, X100T_M86_PLAYBACK_ICONS.md, after upstream a private upstream change): the first film
+# question (0x1a06580) of each of the four playback screens and the draw (0x19aba94) of the sprite it selects. On in
+# the proposed default; X100T_PLAYBACK_ICONS=0 leaves it out. Needs the native playback hooks' overlay (PLAYBACK).
+PLAYBACK_ICONS = PLAYBACK and os.environ.get('X100T_PLAYBACK_ICONS', '1') != '0'
+PLAYBACK_FILM, DRAW_SPRITE = 0x1a06580, 0x19aba94
+ICON_LINKS = {'STOCK_PLAYBACK_BLOCKED': 0x1a041a0, 'STOCK_PLAYBACK_FILM': PLAYBACK_FILM, 'STOCK_DRAW_SPRITE': DRAW_SPRITE}
+ICON_SITES = {**{site: (PLAYBACK_FILM, 'x100t_playback_film_first') for site in (0x1be67c8, 0x1bec040, 0x1bf91c4, 0x1c01098)},
+              **{site: (DRAW_SPRITE, 'x100t_playback_film_draw') for site in (0x1be6864, 0x1bec0d0, 0x1bf9244, 0x1c01118)}}
 # IMAGE SIZE's footer (0x19e769c): the join of its size cases (0x19e7928, mov r0, r5) branches to x100t_footer_entry.
 SHAPE_FOOTER, SHAPE_FOOTER_WORD = 0x19e7928, 0xe1a00005
 # M72 half-step tone (X100T_M72_HALF_STEP_TONE.md): every BL of the tone grid lookup 0x93b4cc(key, out) (reports/m71_tools
@@ -78,7 +148,7 @@ WORK = DEV / 'reports/grain-arm/build' / str(os.getpid())
 if os.environ.get('X100T_FX_WORK'):
     WORK = WORK.parent / os.environ['X100T_FX_WORK']
 TILE_ICONS = 64   # FX_TILE_ICONS in mod/x100t_fx_recipes.c
-RECIPE_BYTES = 52   # sizeof(struct fx_recipe): 38 since M47, 42 since M55, 44 since M56, 48 since M57 (seventeen values), 50 since M64 (twenty), 52 since M72 (twenty-two); the array is at STATE + 0x2400
+RECIPE_BYTES = 54   # sizeof(struct fx_recipe): 38 since M47, 42 since M55, 44 since M56, 48 since M57 (seventeen values), 50 since M64 (twenty), 52 since M72 (twenty-two), 54 since M79 (twenty-three; M82: twenty-four, in the byte that was padding); the array is at STATE + 0x2400 (7 slots end at 0x257a, before the library at 0x2600)
 # M57: the live values (32 words, x100t_fx_values) and the DATE STAMP report (8 words, x100t_fx_stamp), and the settings
 # file's format 3 layout (x100t_fx_settings.h).
 VALUES_AT, STAMP_AT = 0x2c00, 0x2c80
@@ -173,7 +243,50 @@ SIZE_OPTIMIZED = frozenset(('x100t_fx_recipes.c', 'x100t_fx_directory.c', 'x100t
 # M78 VIGNETTE: Taylor Chapman's tone-effects library with a private upstream change's VIGNETTE (head 4a9cc2f6), unchanged; -Os as
 # upstream's lib.json builds it (its pixel loop is tone_run.S).
 TONE = DEV / 'adapted/upstream-m78/tone-effects'
+# M81 SMOOTH SKIN (X100T_M81_SMOOTH_SKIN.md): Christopher Rudmin's engine (upstream a private upstream change, rev d41ebb72, unchanged).
+# M82 (X100T_M82_SMOOTH_SKIN.md): always linked; the level is the CREATIVE EFFECTS row (value 23). Development only:
+# X100T_SMOOTH_SKIN_LEVEL=1 (WEAK) or 2 (STRONG) replaces the row's level, as M81's builds had it.
+SKIN = DEV / 'adapted/upstream-m81/smooth-skin'
+SMOOTH_SKIN_LEVEL = os.environ.get('X100T_SMOOTH_SKIN_LEVEL', '')
 UPSTREAM_SIZE = frozenset(('tone_fx.c',))
+# M82 (X100T_M82_THUMB2_OPTIMIZATION.md): opt-in Thumb-2 for named size-optimized files, e.g.
+# X100T_THUMB="x100t_fx_profiles.c x100t_fx_directory.c". Only SIZE_OPTIMIZED files may be named; everything else stays
+# ARM. arm-ld turns ARM<->Thumb BL into BLX and adds veneers for B; function addresses taken in C carry bit 0.
+# M84 (X100T_M84_THUMB_DEFAULT.md): Thumb-2 for all four SIZE_OPTIMIZED files is the default; X100T_THUMB=ARM builds
+# the all-ARM reference image (M83's default, 320,700 B), and a file list still selects those files only.
+_THUMB = os.environ.get('X100T_THUMB')
+THUMB = (frozenset(SIZE_OPTIMIZED) if _THUMB is None else
+         frozenset() if _THUMB.strip() in ('', 'ARM') else frozenset(_THUMB.split()))
+# M86 (X100T_M86_COMPILER_OPTIMIZATION.md): the seven cold non-pixel files are also built with -Oz. M87
+# (X100T_M87_COMPILER.md): on in the proposed default after a full regression; X100T_OZ_COLD=0 keeps them at -O2
+# (M84's build_matrix.py "oz", M85's scan_run.py OZ_COLD=1). Every pixel engine keeps its level; the Thumb-2 selection
+# above is unchanged (those seven stay ARM).
+OZ_COLD_FILES = frozenset(('x100t_fx_memory.c', 'x100t_shape.c', 'x100t_text_entry.c', 'x100t_playback.c',
+                           'x100t_raf_geometry.c', 'record_memory.c', 'setting.c'))
+if os.environ.get('X100T_OZ_COLD', '1') != '0':
+    SIZE_OPTIMIZED = SIZE_OPTIMIZED | OZ_COLD_FILES
+# M83 (X100T_M83_THUMB2_QUALIFICATION.md section 4): both X100T 1.11 kernels leave an IRQ (r1) and resume a preempted
+# task from the dispatcher (r0) with msr spsr_cf, rN; ldmia sp!, {r0-r3, r12, lr, pc}^. The c and f fields leave
+# SPSR[15:10] (IT[7:2]) stale, so Thumb-2 code interrupted inside an IT block would resume with the rest of the block
+# unconditional. Upstream a private upstream change (Chris Rudmin, 9fc62d7a) found the same four words at the same addresses on the X70 1.10
+# and X-E2S 1.11 and compiles Thumb-2 only where they are rewritten to msr spsr_cxsf, rN (the whole saved status; ARM
+# code saves IT as zero). Whenever X100T_THUMB links Thumb code, the installer rewrites them, each checked first.
+KERNEL_STATUS_WRITES = {0x40360: 1, 0x438f4: 0, 0xd0360: 1, 0xd38f4: 0}     # address: register
+MSR_SPSR_CF, MSR_SPSR_CXSF = 0xe169f000, 0xe16ff000
+
+
+class ArmSymbols(dict):
+    """The image's symbol table for the installers. Every word Python writes into stock (BL, B, handler slots) assumes
+    an ARM target, so asking for a Thumb function's address refuses instead of producing a wrong-state branch."""
+
+    def __init__(self, table, thumb):
+        super().__init__(table)
+        self.thumb = frozenset(thumb)
+
+    def __getitem__(self, name):
+        if name in self.thumb:
+            raise ValueError(f'{name} is a Thumb function: installers write ARM branches and pointers only')
+        return super().__getitem__(name)
 # M51 experiment only (X100T_FX_SPILL=1, X100T_M51_ADDITIONAL_REGION.md): the still pass's zero-initialized state
 # (Taylor's grain buffers and the Color Chrome and halation tables) is linked NOLOAD at upstream's claimed spill range;
 # nothing loads there and nothing else moves. Off by default.
@@ -181,40 +294,93 @@ SPILL_SECTIONS = ('.bss : {{ *(EXCLUDE_FILE(*grain-grain.c.o *mod-x100t_still_ef
                   '.spill {spill:#x} (NOLOAD) : {{ *grain-grain.c.o(.bss*) *mod-x100t_still_effects.c.o(.bss*) }}')
 
 
+
+THUMB_CALLS = ('R_ARM_THM_CALL', 'R_ARM_THM_JUMP24', 'R_ARM_THM_JUMP19')
+
+
+def arm_call_targets(objects, run):
+    """M82 (X100T_M82_INTERWORKING_AUDIT.md): a linker-script assignment is an untyped absolute symbol, and the linker
+    neither turns a Thumb BL to it into BLX nor gives a Thumb B.W an interworking thunk, so stock code would run in
+    Thumb state (camera-equivalent CPU0 invalid instruction at 0x99b912, run m82-tq-thumb-m49-lib-acros). Every stock
+    routine a Thumb object branches to by name moves from fx.ld into an ARM assembly file that types it as an ARM
+    function at the same address. A name branched to that is neither defined by an object nor a plain fx.ld address
+    refuses the build, and so does one an object defines without the function type (an assembly label: the same
+    missing interworking, run m82-tq-thumb-m50-fav-assign)."""
+    readelf = lambda *argv: subprocess.run([str(LLVM / 'llvm-readelf.exe'), *map(str, argv)], check=True, capture_output=True, text=True).stdout
+    defined, called, types = set(), set(), {}
+    for obj in objects:
+        for f in (line.split() for line in readelf('--symbols', '--wide', obj).splitlines()):
+            if len(f) >= 8 and f[6] != 'UND' and f[1] != 'Value':
+                defined.add(f[7])
+                if f[4] == 'GLOBAL' or f[7] not in types:
+                    types[f[7]] = f[3]
+        if obj.name.split('-', 1)[-1].removesuffix('.o') in THUMB:
+            called |= {f[4] for f in (line.split() for line in readelf('--relocs', '--wide', obj).splitlines())
+                       if len(f) >= 5 and f[2] in THUMB_CALLS}
+    script = (WORK / 'fx.ld').read_text()
+    assignments = dict(re.findall(r'(?m)^([A-Za-z_][A-Za-z0-9_]*) = (0x[0-9a-fA-F]+);$', script))
+    untyped = sorted(name for name in called & defined if types.get(name) != 'FUNC')
+    if untyped:
+        raise ValueError('Thumb code branches to symbols not typed as functions (the linker would not interwork): %s' % untyped)
+    stock = sorted(called - defined)
+    missing = [name for name in stock if name not in assignments]
+    if missing:
+        raise ValueError('Thumb code branches to names fx.ld does not give as plain addresses: %s' % missing)
+    for name in stock:
+        script = re.sub(r'(?m)^%s = 0x[0-9a-fA-F]+;$' % re.escape(name), '', script)
+    (WORK / 'fx.ld').write_text(script)
+    source = WORK / 'stock-arm-calls.S'
+    source.write_text('.arm\n' + ''.join(f'.globl {n}\n.type {n}, %function\n.set {n}, {assignments[n]}\n' for n in stock))
+    target = WORK / 'stock-arm-calls.o'
+    run(LLVM / 'clang.exe', '--target=armv7r-none-eabi', '-mcpu=cortex-r4', '-marm', '-c', source, '-o', target)
+    return target
+
+
 def build():
+    if not THUMB <= SIZE_OPTIMIZED:
+        raise ValueError('X100T_THUMB names files outside SIZE_OPTIMIZED: %s' % sorted(THUMB - SIZE_OPTIMIZED))
     adapter_symbols = {name: int(value, 0) for name, value in json.loads((BUILD / 'manifest.json').read_text())['symbols'].items()}
     WORK.mkdir(parents=True, exist_ok=True)
     run = lambda *argv: subprocess.run([str(a) for a in argv], check=True, capture_output=True, text=True)
-    defines = [f'-D{name}' for name in os.environ.get('X100T_FX_DEFINES', '').split()] + (['-DX100T_SHAPE_PROBE'] if SHAPE_PROBE else []) + [f'-DFILM_CARDS={film_assets.CARD_COUNT}']
+    defines = [f'-D{name}' for name in os.environ.get('X100T_FX_DEFINES', '').split()] + ([f'-DX100T_SMOOTH_SKIN_LEVEL={int(SMOOTH_SKIN_LEVEL)}'] if SMOOTH_SKIN_LEVEL else []) + (['-DX100T_SHAPE_PROBE'] if SHAPE_PROBE else []) + (['-DX100T_PHOTO_RECORD'] if PHOTO_RECORD else []) + [f'-D{name}' for name in shooting_menu.DEFINES] + ([f'-DX100T_REVIEW_SETTING={shooting_menu.REVIEW_SETTING:#x}', f'-DX100T_REVIEW_OFF={shooting_menu.REVIEW_OFF}'] if shooting_menu.FILM_ROLL else []) + (['-DX100T_PHONE_COPY'] if PHONE_COPY else []) + [f'-DFILM_CARDS={film_assets.CARD_COUNT}']
     chrome, grain, halo = TAYLOR / 'color-chrome', TAYLOR / 'grain', DEV / 'adapted/x100t/halation'
     lease = DEV / 'adapted/jake/record-memory'
     flags = ['--target=armv7r-none-eabi', '-mcpu=cortex-r4', '-marm', '-mfloat-abi=soft', '-O2', '-fno-strict-aliasing', '-ffreestanding', '-fno-builtin',
-             '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast', '-I', chrome / 'include', '-I', grain / 'include', '-I', grain, '-I', halo / 'include', '-I', lease / 'include', '-I', TONE / 'include', '-I', DEV / 'adapted/x100t/shim', '-I', DEV / 'mod', '-I', ROOT / 'decomp/mods/lib/settings/generated']
+             '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast', '-I', chrome / 'include', '-I', grain / 'include', '-I', grain, '-I', halo / 'include', '-I', lease / 'include', '-I', TONE / 'include', '-I', SKIN / 'include', '-I', DEV / 'adapted/x100t/shim', '-I', DEV / 'mod', '-I', ROOT / 'decomp/mods/lib/settings/generated']
     from . import film_sources
     generated = WORK / 'film-sources.gen.c'
     generated.write_text(film_sources.source_text(film_sources.all_rows()))
     objects = []
     for source in (chrome / 'color_chrome.c', chrome / 'setting.c', chrome / 'row.S', grain / 'grain.c', grain / 'grain_row.S',
-                   halo / 'halation.c', halo / 'setting.c', halo / 'extract_row.S', lease / 'record_memory.c', TONE / 'tone_fx.c', TONE / 'tone_run.S', generated, DEV / 'mod/x100t_fx_memory.c', DEV / 'mod/x100t_fx_directory.c', DEV / 'mod/x100t_fx_profiles.c', DEV / 'mod/x100t_fx_recipes.c', DEV / 'mod/x100t_fx_settings.c', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_light_leaks.c', DEV / 'mod/x100t_film_borders.c', DEV / 'mod/x100t_date_stamp.c', DEV / 'mod/x100t_negative.c', DEV / 'mod/x100t_mono_color.c', DEV / 'mod/x100t_tone.c', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_still_entry.S', DEV / 'mod/x100t_shape.c', DEV / 'mod/x100t_text_entry.c'):
+                   halo / 'halation.c', halo / 'setting.c', halo / 'extract_row.S', lease / 'record_memory.c', TONE / 'tone_fx.c', TONE / 'tone_run.S', generated, DEV / 'mod/x100t_fx_memory.c', DEV / 'mod/x100t_fx_directory.c', DEV / 'mod/x100t_fx_profiles.c', DEV / 'mod/x100t_fx_recipes.c', DEV / 'mod/x100t_fx_settings.c', DEV / 'mod/x100t_clarity.c', DEV / 'mod/x100t_light_leaks.c', DEV / 'mod/x100t_film_borders.c', DEV / 'mod/x100t_date_stamp.c', DEV / 'mod/x100t_negative.c', DEV / 'mod/x100t_mono_color.c', DEV / 'mod/x100t_tone.c', DEV / 'mod/x100t_still_effects.c', DEV / 'mod/x100t_still_entry.S', DEV / 'mod/x100t_shape.c', DEV / 'mod/x100t_text_entry.c', DEV / 'mod/x100t_playback.c', DEV / 'mod/x100t_raf_geometry.c', *((DEV / 'mod/x100t_framing.c',) if FRAMING else ()), *((DEV / 'mod/x100t_playback_film.c',) if PLAYBACK_ICONS else ()), *((DEV / 'mod/x100t_custom_bracket.c',) if CUSTOM_BKT else ()), *(DEV / 'mod' / name for name in shooting_menu.SOURCES), SKIN / 'smooth_skin.c', SKIN / 'smooth_skin_row.S'):
         target = WORK / f'{source.parent.name}-{source.name}.o'
         # M51: menu, storage and recipe management are built for size; the still pass (effects, clarity, Taylor's
         # engines) keeps -O2 for speed. -Os on those four files saved 23 KB (X100T_M51_MEMORY_BUDGET.md); M76 builds
         # them with -Oz, a further 8.7 KB of code (X100T_M76_MEMORY_OPTIMIZATION.md). Photographic code is unchanged.
         level = ['-Oz'] if source.name in SIZE_OPTIMIZED else ['-Os'] if source.name in UPSTREAM_SIZE else []
-        run(LLVM / 'clang.exe', *flags, *level, *defines, '-c', source, '-o', target)
+        state = ['-mthumb' if f == '-marm' else f for f in flags] if source.name in THUMB else flags
+        run(LLVM / 'clang.exe', *state, *level, *defines, '-c', source, '-o', target)
         objects.append(target)
     sections = SPILL_SECTIONS if os.environ.get('X100T_FX_SPILL') else '.bss : {{ *(.bss*) *(COMMON) }}'
     sections += ' .state_bss {state_bss:#x} (NOLOAD) : {{ *(.state_bss) }}'     # M57: memory_layout.STATE_BSS
     (WORK / 'fx.ld').write_text(f'SECTIONS {{ . = {CODE:#x}; .text : {{ *(.text.entry) *(.text*) *(.rodata*) }} .data : {{ *(.data*) }} ' + sections.format(spill=memory_layout.SPILL['start'], state_bss=memory_layout.STATE_BSS['start']).replace('{{', '{').replace('}}', '}') + f' }}\n'
-                                f'x100t_fx = {STATE:#x};\nx100t_fx_file = {STATE + 0xc00:#x};\nx100t_fx_readback = {STATE + 0xea0:#x};\nx100t_fx_recipes = {STATE + 0x2400:#x};\nx100t_fx_recipe_result = {STATE + 0x2000:#x};\nx100t_fx_diagnostics = {STATE + 0x2020:#x};\nx100t_fx_auto_readback = {STATE + 0x2040:#x};\nx100t_fx_directory = {STATE + 0x2200:#x};\nx100t_fx_recipe_status = {STATE + 0xe80:#x};\nx100t_fx_tile_icons = {STATE + 0x2300:#x};\nx100t_fx_tile_pending = {STATE + 0xac0:#x};\nx100t_fx_card_plan = {STATE + 0x1000:#x};\nx100t_film_card_recipes = {adapter_symbols['film_card_recipes']:#x};\nx100t_film_card_valid = {adapter_symbols['film_card_valid']:#x};\nSTOCK_SETTING_FILM = {SETTING_FILM:#x};\nx100t_fx_profile_counts = {STATE + 0xa20:#x};\n{OBSERVER_LINKS}STOCK_COPY_WORD = {PROFILE_COPY_WORD:#x};\nSTOCK_COPY_BACK = {PROFILE_COPY + 4:#x};\nSTOCK_TRANSLATE_WORD = {TRANSLATE_WORD:#x};\nSTOCK_TRANSLATE_BACK = {TRANSLATE + 4:#x};\nx100t_fx_row_icons = {STATE + ICONS_AT:#x};\nx100t_fx_tab_column = {STATE + 0xae0:#x};\nx100t_fx_pages = {STATE + PAGES_AT:#x};\nx100t_fx_mono_rows = {STATE + MONO_ROWS_AT:#x};\nx100t_fx_raw = {STATE + RAW_AT:#x};\nSTOCK_RAW_COMMIT_WORD = {RAW_COMMIT_WORD:#x};\nSTOCK_RAW_COMMIT_BACK = {RAW_COMMIT + 4:#x};\nSTOCK_RAW_DEVELOP_NEXT = {RAW_DEVELOP + 4:#x};\nSTOCK_RAW_DEVELOP_MONO = {RAW_DEVELOP_MONO:#x};\nSTOCK_RAW_VALUE_CASE = {RAW_VALUE_CASE:#x};\nSTOCK_RAW_VALUE_DONE = {RAW_VALUE_DONE:#x};\nSTOCK_RAW_TAG_DONE = {RAW_TAG_DONE:#x};\nSTOCK_ROW_STATE_WORD = {ROW_STATE_WORD:#x};\nSTOCK_ROW_STATE_BACK = {ROW_STATE + 4:#x};\nx100t_fx_clarity_state = {STATE + 0xb40:#x};\nx100t_fx_reset = {STATE + 0xb60:#x};\nx100t_fx_library = {STATE + 0x2600:#x};\nx100t_fx_library_plan = {STATE + 0x2640:#x};\nx100t_fx_actions = {STATE + 0x27c0:#x};\nx100t_fx_manage = {STATE + 0x2a00:#x};\nx100t_fx_update = {STATE + 0x1400:#x};\nx100t_fx_select = {STATE + 0x1800:#x};\nx100t_fx_text = {STATE + TEXT_AT:#x};\nx100t_fx_menu_state = {STATE + 0xa00:#x};\nx100t_fx_reports = {STATE + 0x600:#x};\nx100t_fx_words = {STATE + 0x400:#x};\nx100t_fx_values = {STATE + VALUES_AT:#x};\nx100t_fx_stamp = {STATE + STAMP_AT:#x};\nx100t_fx_quality = {STATE + QUALITY_AT:#x};\nSTOCK_PREPARE = {PREPARE:#x};\nSTOCK_QUALITY_COMPOSE = {QUALITY_COMPOSE:#x};\nx100t_fx_store = {STATE + 0x540:#x};\nSTOCK_READ_WORD = {SETTING_WORDS[SETTING_READ]:#x};\nSTOCK_READ_BACK = {SETTING_READ + 4:#x};\nSTOCK_WRITE_WORD = {SETTING_WORDS[SETTING_WRITE]:#x};\nSTOCK_WRITE_BACK = {SETTING_WRITE + 4:#x};\nSTOCK_APPLY_WORD = {SETTING_WORDS[SETTING_APPLY]:#x};\nSTOCK_APPLY_BACK = {SETTING_APPLY + 4:#x};\nSTOCK_REGISTERS_BACK = {REGISTERS + 4:#x};\nSTOCK_REGISTERS_WORD = {REGISTERS_WORD:#x};\n' + ''.join(f'{name} = {address:#x};\n' for name, address in STOCK.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in SHAPE_LINKS.items()))
+                                + ''.join(f'{name} = {STATE + at:#x};' + chr(10) for name, at in shooting_menu.LINKS.items() if shooting_menu.ANY) + f'STOCK_DEVELOP = {shooting_menu.DEVELOP:#x};' + chr(10) + f'x100t_fx = {STATE:#x};\nx100t_fx_file = {STATE + 0xc00:#x};\nx100t_fx_readback = {STATE + 0xea0:#x};\nx100t_fx_recipes = {STATE + 0x2400:#x};\nx100t_fx_recipe_result = {STATE + 0x2000:#x};\nx100t_fx_diagnostics = {STATE + 0x2020:#x};\nx100t_fx_auto_readback = {STATE + 0x2040:#x};\nx100t_fx_directory = {STATE + 0x2200:#x};\nx100t_fx_recipe_status = {STATE + 0xe80:#x};\nx100t_fx_tile_icons = {STATE + 0x2300:#x};\nx100t_fx_tile_pending = {STATE + 0xac0:#x};\nx100t_fx_card_plan = {STATE + 0x1000:#x};\nx100t_film_card_recipes = {adapter_symbols['film_card_recipes']:#x};\nx100t_film_card_valid = {adapter_symbols['film_card_valid']:#x};\nSTOCK_SETTING_FILM = {SETTING_FILM:#x};\nx100t_fx_profile_counts = {STATE + 0xa20:#x};\n{OBSERVER_LINKS}STOCK_COPY_WORD = {PROFILE_COPY_WORD:#x};\nSTOCK_COPY_BACK = {PROFILE_COPY + 4:#x};\nSTOCK_TRANSLATE_WORD = {TRANSLATE_WORD:#x};\nSTOCK_TRANSLATE_BACK = {TRANSLATE + 4:#x};\nx100t_fx_row_icons = {STATE + ICONS_AT:#x};\nx100t_fx_tab_column = {STATE + 0xae0:#x};\nx100t_fx_pages = {STATE + PAGES_AT:#x};\nx100t_fx_mono_rows = {STATE + MONO_ROWS_AT:#x};\nx100t_fx_raw = {STATE + RAW_AT:#x};\nSTOCK_RAW_COMMIT_WORD = {RAW_COMMIT_WORD:#x};\nSTOCK_RAW_COMMIT_BACK = {RAW_COMMIT + 4:#x};\nSTOCK_RAW_DEVELOP_NEXT = {RAW_DEVELOP + 4:#x};\nSTOCK_RAW_DEVELOP_MONO = {RAW_DEVELOP_MONO:#x};\nSTOCK_RAW_VALUE_CASE = {RAW_VALUE_CASE:#x};\nSTOCK_RAW_VALUE_DONE = {RAW_VALUE_DONE:#x};\nSTOCK_RAW_TAG_DONE = {RAW_TAG_DONE:#x};\nSTOCK_ROW_STATE_WORD = {ROW_STATE_WORD:#x};\nSTOCK_ROW_STATE_BACK = {ROW_STATE + 4:#x};\nx100t_fx_clarity_state = {STATE + 0xb40:#x};\nx100t_fx_reset = {STATE + 0xb60:#x};\nx100t_fx_library = {STATE + 0x2600:#x};\nx100t_fx_library_plan = {STATE + 0x2640:#x};\nx100t_fx_actions = {STATE + 0x27c0:#x};\nx100t_fx_manage = {STATE + 0x2a00:#x};\nx100t_fx_update = {STATE + 0x1400:#x};\nx100t_fx_select = {STATE + 0x1800:#x};\nx100t_fx_text = {STATE + TEXT_AT:#x};\nx100t_fx_menu_state = {STATE + 0xa00:#x};\nx100t_fx_reports = {STATE + 0x600:#x};\nx100t_fx_words = {STATE + 0x400:#x};\nx100t_fx_values = {STATE + VALUES_AT:#x};\nx100t_fx_stamp = {STATE + STAMP_AT:#x};\nx100t_fx_quality = {STATE + QUALITY_AT:#x};\nSTOCK_PREPARE = {PREPARE:#x};\nSTOCK_QUALITY_COMPOSE = {QUALITY_COMPOSE:#x};\nx100t_fx_store = {STATE + 0x540:#x};\nSTOCK_READ_WORD = {SETTING_WORDS[SETTING_READ]:#x};\nSTOCK_READ_BACK = {SETTING_READ + 4:#x};\nSTOCK_WRITE_WORD = {SETTING_WORDS[SETTING_WRITE]:#x};\nSTOCK_WRITE_BACK = {SETTING_WRITE + 4:#x};\nSTOCK_APPLY_WORD = {SETTING_WORDS[SETTING_APPLY]:#x};\nSTOCK_APPLY_BACK = {SETTING_APPLY + 4:#x};\nSTOCK_REGISTERS_BACK = {REGISTERS + 4:#x};\nSTOCK_REGISTERS_WORD = {REGISTERS_WORD:#x};\n' + ''.join(f'{name} = {address:#x};\n' for name, address in STOCK.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in SHAPE_LINKS.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in PLAYBACK_LINKS.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in RAF_LINKS.items()) + ''.join(f'{name} = {address:#x};\n' for name, address in (FRAMING_LINKS.items() if FRAMING else ())) + ''.join(f'{name} = {address:#x};\n' for name, address in ({**(ICON_LINKS if PLAYBACK_ICONS else {}), **(PHONE_LINKS if PHONE_COPY else {})}).items()) + (f"X100T_FILM_METADATA = {adapter_symbols['film_metadata']:#x};\n" if PHOTO_RECORD else ''))
+    if THUMB:
+        objects.append(arm_call_targets(objects, run))
     run(DEV / 'arm-bin/arm-ld.exe', '-T', WORK / 'fx.ld', *objects, '-o', WORK / 'fx.elf')
     run(LLVM / 'llvm-objcopy.exe', '-O', 'binary', '--set-section-flags', '.bss=alloc,load,contents', WORK / 'fx.elf', WORK / 'fx.bin')
     # M51: the image's sections and largest symbols, checked against its region (memory_layout.LayoutError on overrun).
     layout = memory_layout.image_layout(WORK / 'fx.elf', objects, (WORK / 'fx.bin').stat().st_size)
     (WORK / 'layout.json').write_text(json.dumps(layout, indent=1))
     names = subprocess.run([str(LLVM / 'llvm-nm.exe'), str(WORK / 'fx.elf')], check=True, capture_output=True, text=True).stdout
-    table = {line.split()[2]: int(line.split()[0], 16) for line in names.splitlines() if len(line.split()) == 3}
-    return (WORK / 'fx.bin').read_bytes(), table
+    rows = [line.split() for line in names.splitlines() if len(line.split()) == 3]
+    table = {name: int(value, 16) for value, kind, name in rows}
+    symtab = subprocess.run([str(LLVM / 'llvm-readelf.exe'), '--symbols', '--wide', str(WORK / 'fx.elf')], check=True,
+                            capture_output=True, text=True).stdout
+    thumb = {f[7] for f in (line.split() for line in symtab.splitlines()) if len(f) >= 8 and f[3] == 'FUNC' and int(f[1], 16) & 1}
+    if thumb and not THUMB:
+        raise ValueError('Thumb functions in an all-ARM build: %s' % sorted(thumb)[:4])
+    return (WORK / 'fx.bin').read_bytes(), ArmSymbols(table, thumb)
 
 
 def u32(board, address):
@@ -262,6 +428,12 @@ def install(board, settings):
     if any(bytes(board.inspect_memory(CODE, STATE + 0x200 - CODE))):
         raise ValueError('Scratch area is not empty')
     board.write_memory(CODE, code)
+    if symbols.thumb:                                     # M83: Thumb-2 needs the IT bits restored (KERNEL_STATUS_WRITES)
+        for site, register in KERNEL_STATUS_WRITES.items():
+            if u32(board, site) != MSR_SPSR_CF | register:
+                raise ValueError('Kernel status write differs from stock at %#x' % site)
+        for site, register in KERNEL_STATUS_WRITES.items():
+            board.write_memory(site, struct.pack('<I', MSR_SPSR_CXSF | register))
     words = [0] * 128
     for name, value in settings.items():
         if name not in ('words', 'corrupt', 'tile_sites'):
@@ -292,6 +464,46 @@ def install(board, settings):
         for site, (target, entry) in SHAPE_SITES.items():        # M75
             if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
                 raise ValueError('Shape call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        # M80: opt-in (X100T_PLAYBACK=1). Crop RESIZE stalls in every emulator build (X100T_M80_NATIVE_PLAYBACK.md
+        # section 4), so the default install leaves playback stock. Experiment only: X100T_PLAYBACK_OMIT names sites
+        # (hex) left stock, to isolate one hook's effect.
+        omit = {int(v, 16) for v in os.environ.get('X100T_PLAYBACK_OMIT', '').split()}
+        for site, (target, entry) in PLAYBACK_SITES.items() if PLAYBACK else ():     # M80
+            if site in omit:
+                continue
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('Playback call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        for site, (target, entry) in PHONE_SITES.items() if PHONE_COPY else ():     # M87
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('Phone copy call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        for site, (target, entry) in FRAMING_SITES.items() if FRAMING else ():     # M84
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('Live-view composer call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        if PHOTO_RECORD:                                                                # M86 B-27
+            adapter = int(json.loads((BUILD / 'manifest.json').read_text())['symbols']['film_metadata'], 0)
+            if u32(board, PHOTO_SITE) != struct.unpack('<I', bl(PHOTO_SITE, adapter))[0]:
+                raise ValueError('The MakerNote film call is not the film adapter\'s')
+            board.write_memory(PHOTO_SITE, bl(PHOTO_SITE, symbols['x100t_photo_metadata']))
+        if CUSTOM_BKT or shooting_menu.FILM_ROLL:                                       # M87
+            site = shooting_menu.DEVELOP_CALL
+            if u32(board, site) != struct.unpack('<I', bl(site, shooting_menu.DEVELOP))[0]:
+                raise ValueError('The development call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols['x100t_develop_entry']))
+        for site, entry in BKT_SITES.items() if CUSTOM_BKT else ():                     # M86
+            if u32(board, site) != struct.unpack('<I', bl(site, BKT_CLONE))[0]:
+                raise ValueError('Bracket clone call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        for site, (target, entry) in ICON_SITES.items() if PLAYBACK_ICONS else ():     # M86
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('Playback film icon call differs from stock at %#x' % site)
+            board.write_memory(site, bl(site, symbols[entry]))
+        for site, (target, entry) in RAF_SITES.items() if RAF_GEOMETRY else ():     # M81
+            if u32(board, site) != struct.unpack('<I', bl(site, target))[0]:
+                raise ValueError('RAF record call differs from stock at %#x' % site)
             board.write_memory(site, bl(site, symbols[entry]))
         if u32(board, SHAPE_FOOTER) != SHAPE_FOOTER_WORD:
             raise ValueError('IMAGE SIZE footer differs from stock')
@@ -346,6 +558,10 @@ def install(board, settings):
         board.write_memory(STATE + 0x1400, update_plan(film_menu.CARD_PLAN.get('menu')))
         board.write_memory(STATE + 0x1800, select_plan(film_menu.CARD_PLAN.get('menu')))
         board.write_memory(STATE + TEXT_AT, text_plan(film_menu.CARD_PLAN.get('menu')))     # M76
+        if film_menu.CARD_PLAN.get('menu') is not None:                                         # M87
+            base = film_menu.CARD_PLAN['menu'].text_base
+            for at, words in shooting_menu.blocks(lambda ident: base + (ident - film_menu.TEXT_LAST - 1) * film_menu.TEXT_STRIDE).items():
+                board.write_memory(STATE + at, struct.pack(f'<{len(words)}I', *words))
         if column:
             for site, (word, sixth) in TAB_COUNT_SITES.items():
                 if u32(board, site) != word:
@@ -911,8 +1127,17 @@ def drive(rec, card, report, script):
             navigate_to_film_row(rec)
         elif key == 'SHOW':
             rec.capture(f'drive-{index:02d}')
+        elif key.startswith('SHOW:'):         # M87: a named picture, for the same step repeated between shots
+            rec.capture(key[5:])
         elif key.startswith('WAIT'):
             hold(board, float(key[4:]))
+        elif key == 'HEAP':
+            # Read only (M80, X100T_M80_RUNTIME_MEMORY.md): the stock heap break word and the untouched span above it to
+            # the heap limit (X100T_MEMORY_SAFETY.md), and the lease group's reservation bytes, at this point of the run.
+            brk = u32(board, HEAP_BREAK)
+            report.setdefault('heap', []).append(dict(index=index, break_=hex(brk), top_span=HEAP_LIMIT - brk,
+                                                      group=bytes(board.inspect_memory(RECORD_STATE + 4 + 0x22 * 26, 26)).hex(),
+                                                      menu_active=board.inspect_memory(rec.menu_active, 1)[0]))
         elif key == 'STATE':
             report.setdefault('states', []).append(dict(index=index, menu_active=board.inspect_memory(rec.menu_active, 1)[0], **modes(board)))
         elif key == 'SLOTS':
@@ -1194,7 +1419,7 @@ def main():
             report['card_after_load'] = card.state()
         for _ in range(args.reload):
             report.setdefault('reloads', []).append(reload(board))
-        report['hook_words'] = {site: u32(board, site) for site in (COMMIT_SITE, TRANSLATE, ROW_SITE, VALUE_SITE, *ITEM_SITES, *SLOT_ICON_SITES, *TAB_COUNT_SITES, *TAB_DRAW_SITES, TITLE_GRID_SITE, PAGE_VALUE_SITE, OK_POPUP_SITE, SCREEN_GROUP_SITE, PROFILE_COPY, *[row[2] for row in PROFILE_OBSERVERS], SETTING_READ, SETTING_WRITE, SETTING_APPLY)}
+        report['hook_words'] = {site: u32(board, site) for site in (COMMIT_SITE, TRANSLATE, ROW_SITE, VALUE_SITE, *ITEM_SITES, *SLOT_ICON_SITES, *TAB_COUNT_SITES, *TAB_DRAW_SITES, TITLE_GRID_SITE, PAGE_VALUE_SITE, OK_POPUP_SITE, SCREEN_GROUP_SITE, PROFILE_COPY, *[row[2] for row in PROFILE_OBSERVERS], SETTING_READ, SETTING_WRITE, SETTING_APPLY, *(PLAYBACK_SITES if PLAYBACK else ()), *(RAF_SITES if RAF_GEOMETRY else ()), *(FRAMING_SITES if FRAMING else ()), *(PHONE_SITES if PHONE_COPY else ()), *(ICON_SITES if PLAYBACK_ICONS else ()), *((PHOTO_SITE,) if PHOTO_RECORD else ()), *((shooting_menu.DEVELOP_CALL,) if CUSTOM_BKT or shooting_menu.FILM_ROLL else ()))}
     if args.film is not None:
         from .film_menu_run import choose
         choose(rec, film_assets.picker_order(film_assets.load()).index(args.film), 'DOWN', args.output, 'select')

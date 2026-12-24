@@ -66,6 +66,22 @@ def mono_color(wc, mg, row=CREATIVE_ROW_NO_LIBRARY):
             [BACK, BACK, 'EXIT'])
 
 
+VIGNETTE_ROW = 5    # M79: CREATIVE EFFECTS > VIGNETTE, after SETTING CONTROL (OFF, WEAK, MEDIUM, STRONG)
+
+
+def vignette(grade, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > VIGNETTE by native keys, then out of the menu."""
+    return tab(EFFECTS_TAB, row) + [OK] + choose(VIGNETTE_ROW, grade) + [BACK, 'EXIT']
+
+
+SKIN_ROW = 6        # M82: CREATIVE EFFECTS > SMOOTH SKIN EFFECT, after VIGNETTE (OFF, WEAK, STRONG)
+
+
+def smooth_skin(level, row=CREATIVE_ROW_NO_LIBRARY):
+    """CREATIVE EFFECTS > SMOOTH SKIN EFFECT by native keys, then out of the menu."""
+    return tab(EFFECTS_TAB, row) + [OK] + choose(SKIN_ROW, level) + [BACK, 'EXIT']
+
+
 CLARITY_ROWS = {5: 0, 4: 1, 3: 2, 2: 3, 1: 4, 0: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10}   # stored clarity -> list row (+5 first)
 CUSTOM_TAB, SELECT_ROW, EDIT_ROW = 2, 15, 16
 # Slot: film value and six effect values. C2 is RED on ACROS; C5 is all effects Off.

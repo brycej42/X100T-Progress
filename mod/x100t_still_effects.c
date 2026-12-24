@@ -16,6 +16,22 @@
 #include "x100t_mono_color.h"
 #include "x100t_date_stamp.h"
 #include "x70_tone_fx.h"
+#include "x70_smooth_skin.h"
+
+#ifdef X100T_CUSTOM_BKT
+/* M86 CUSTOM SETTINGS BKT: a pass reads its effect values from here: its frame's slot, or the live ones. */
+static unsigned int pass_values[FX_FILE_VALUES];
+static void live_values(void)
+{
+    unsigned int i;
+    for (i = 0; i < FX_FILE_VALUES; ++i)
+        pass_values[i] = x100t_fx_values[i];
+}
+#define x100t_fx_values pass_values
+extern volatile unsigned int x100t_bkt[8];
+extern int x100t_bkt_slot(const unsigned char *stage);
+extern int x100t_slot_look(int slot, struct fx_recipe *look);
+#endif
 
 #define START 0x1cb52f4u
 #define SUBMIT 0x1cb553cu
@@ -203,6 +219,47 @@ static void lease_acquire(unsigned int start, unsigned int end, unsigned int out
     leased = 1;
 }
 
+#ifdef X100T_PIPELINE_MEMORY
+/* M81 Track E (X100T_M81_PIPELINE_MEMORY.md), development builds only (X100T_FX_DEFINES=X100T_PIPELINE_MEMORY): the
+ * pass's memory as it runs. Words: 0 passes, 1 lease bytes of the last pass, 2 its lease high-water mark, 3 the
+ * largest high-water mark of any pass, 4 the stack pointer at pass entry, 5 the lowest stack pointer sampled at a
+ * stage boundary, 6..17 the high-water mark after each stage (clarity, chrome, vignette, smooth skin, grain,
+ * halation, light leaks, mono color, borders, negative, stamp, and the end). */
+extern volatile unsigned int x100t_fx_memory_peak;
+volatile unsigned int x100t_fx_pipeline[18];
+static void pipeline_stage(unsigned int stage)
+{
+    unsigned int sp;
+    __asm__ volatile("mov %0, sp" : "=r"(sp));
+    if (sp < x100t_fx_pipeline[5])
+        x100t_fx_pipeline[5] = sp;
+    x100t_fx_pipeline[6 + stage] = x100t_fx_memory_peak;
+}
+static void pipeline_begin(void)
+{
+    unsigned int sp, i;
+    __asm__ volatile("mov %0, sp" : "=r"(sp));
+    x100t_fx_memory_peak = 0;
+    x100t_fx_pipeline[4] = x100t_fx_pipeline[5] = sp;
+    for (i = 6; i < 18; ++i)
+        x100t_fx_pipeline[i] = 0;
+}
+static void pipeline_end(void)
+{
+    ++x100t_fx_pipeline[0];
+    x100t_fx_pipeline[1] = lease.bytes;
+    x100t_fx_pipeline[2] = x100t_fx_memory_peak;
+    if (x100t_fx_memory_peak > x100t_fx_pipeline[3])
+        x100t_fx_pipeline[3] = x100t_fx_memory_peak;
+    pipeline_stage(11);
+}
+#define PIPELINE(stage) pipeline_stage(stage)
+#else
+#define pipeline_begin() ((void)0)
+#define pipeline_end() ((void)0)
+#define PIPELINE(stage) ((void)0)
+#endif
+
 static void lease_finish(void)
 {
     if (held.lease.code)
@@ -266,10 +323,17 @@ static int halo_config(unsigned int strength, unsigned int color, unsigned int s
     return 0;
 }
 
+#ifdef X100T_PHOTO_RECORD
+static unsigned int halo_film;
+#endif
 static void halation(unsigned int view, unsigned int width, unsigned int height, unsigned int pitch)
 {
     unsigned int strength = x100t_fx[FX_HALO], color = x100t_fx[FX_HALO_COLOR];
+#ifdef X100T_PHOTO_RECORD
+    unsigned int film = halo_film;                  /* M86: the photo's film, not the live setting's */
+#else
     unsigned int film = *(volatile unsigned int *)(0xca2704u + 0x88u);
+#endif
     struct x70_halo_raster raster;
     struct x70_halo_workspace workspace;
     struct x70_halo_config settings;
@@ -401,6 +465,84 @@ static void grain(unsigned int view, unsigned int width, unsigned int height, un
 #define DEVELOPED_FILM (*(volatile unsigned int *)(0x1926898u + 0x7ccu))
 static unsigned int pass_film;
 #define FILM_VALUE pass_film
+#ifdef X100T_PHOTO_RECORD
+/* M86 B-27, THE PHOTO A PASS BELONGS TO (X100T_M86_DEVELOPMENT_IDENTITY.md), after upstream a private upstream change by Chris
+ * Rudmin: stock names a photo by its capture stage. It writes a photo's MakerNote with that stage immediately before each
+ * synchronized primary encode of the photo, the RAF preview's and the JPEG's (runs m86-stg-*), and the stage holds the
+ * film it was developed with (+0x50c). So the MakerNote files the record, the next synchronized primary start claims it
+ * for its own request, and the pass of that request alone reads it. A start that finds no record, or a pass whose
+ * request claimed none, has no film: never the live setting's or another photo's.
+ * Report: 0 records filed, 1 claimed, 2 starts without a record, 3 passes without one, 4 the last claimed stage, 5 its
+ * film, 6 records replaced before any start claimed them. */
+#define STAGE_FILM 0x50cu
+#define NO_FILM 0xffffffffu
+extern unsigned int X100T_FILM_METADATA(const unsigned char *stage);
+volatile unsigned int x100t_photo_report[7];
+static struct {
+    const unsigned char *stage;
+    unsigned int film;
+#ifdef X100T_CUSTOM_BKT
+    int slot;
+#endif
+} photo_filed, photo_claimed;
+static const unsigned char *photo_request;
+
+unsigned int x100t_photo_metadata(const unsigned char *stage)
+{
+    ++x100t_photo_report[0];
+    if (photo_filed.stage)
+        ++x100t_photo_report[6];
+    photo_filed.stage = stage;
+    photo_filed.film = *(const unsigned int *)(stage + STAGE_FILM);
+#ifdef X100T_CUSTOM_BKT
+    photo_filed.slot = x100t_bkt_slot(stage);
+#endif
+    return X100T_FILM_METADATA(stage);
+}
+
+static void photo_claim(const unsigned char *request)
+{
+    photo_claimed = photo_filed;
+    photo_request = request;
+    photo_filed.stage = 0;
+    if (!photo_claimed.stage) {
+        ++x100t_photo_report[2];
+        return;
+    }
+    ++x100t_photo_report[1];
+    x100t_photo_report[4] = (unsigned int)photo_claimed.stage;
+    x100t_photo_report[5] = photo_claimed.film;
+}
+
+#ifdef X100T_CUSTOM_BKT
+/* The effect values of the photo this request encodes: its slot's, or its slot's favorite's (M87); a slot never saved with
+ * effects has them Off. */
+static void photo_values(const unsigned char *request)
+{
+    struct fx_recipe look;
+    unsigned int i;
+    live_values();
+    if (!photo_claimed.stage || photo_request != request || photo_claimed.slot < 0)
+        return;
+    x100t_slot_look(photo_claimed.slot, &look);
+    for (i = 0; i < FX_EFFECT_COUNT; ++i)
+        if (!(fx_global_values() >> i & 1u))
+            pass_values[i] = look.values[i];
+    ++x100t_bkt[6];
+}
+#endif
+
+static unsigned int photo_film(const unsigned char *request)
+{
+    unsigned int film = NO_FILM;
+    if (photo_claimed.stage && photo_request == request)
+        film = photo_claimed.film;
+    else
+        ++x100t_photo_report[3];
+    photo_claimed.stage = 0;
+    return film;
+}
+#endif
 /* The centred window with the output's aspect (request + 0xa0, + 0xa4: output width and height, run m54-p-*), x even. */
 static void saved_window(unsigned int out_w, unsigned int out_h, unsigned int width, unsigned int height, int *x0, int *y0,
                          int *x1, int *y1)
@@ -533,7 +675,7 @@ static void mono_color(unsigned int view, unsigned int pitch, unsigned char *req
         ++x100t_fx_mono[3];
 }
 
-/* M78 VIGNETTE (development only: FX_VIGNETTE_VALUE, no menu row). Taylor Chapman's tone-effects library with the
+/* M78 VIGNETTE (M79: the CREATIVE EFFECTS row FX_VIGNETTE). Taylor Chapman's tone-effects library with the
  * VIGNETTE port and ring dither of a private upstream change (head 4a9cc2f6), copied unchanged to adapted/upstream-m78/tone-effects
  * (X100T_M78_SOURCE_PROVENANCE.md): a cos^4 falloff, 1/3, 2/3 and 1 EV at the corners for WEAK, MEDIUM and STRONG, centered
  * on the window the encoder keeps; the aperture is not read (the library's wide-open falloff, as upstream's EXR II pass).
@@ -541,9 +683,15 @@ static void mono_color(unsigned int view, unsigned int pitch, unsigned char *req
  * x100t_fx_vignette: 0 status (0 applied, 1 off, 2 no usable lease, 3 window layout refused, 4 tables refused), 1 grade,
  * 2 window width | height << 16, 3 passes vignetted. */
 volatile unsigned int x100t_fx_vignette[4];
+#ifdef X100T_RAW_VIGNETTE
+static unsigned int pass_converting;         /* below, with SMOOTH SKIN */
+#endif
 static void vignette(unsigned int view, unsigned int pitch, unsigned char *request, unsigned int width, unsigned int height)
 {
-    unsigned int grade = x100t_fx_values[FX_VIGNETTE_VALUE], mark, start;
+    unsigned int grade = x100t_fx_values[FX_VIGNETTE], mark, start;
+#ifdef X100T_RAW_VIGNETTE
+    int own;
+#endif
     struct x70_tone_settings settings = {0};
     struct x70_tone_tables *tables;
     int x0, y0, x1, y1;
@@ -552,8 +700,17 @@ static void vignette(unsigned int view, unsigned int pitch, unsigned char *reque
     if (!grade || grade >= FX_VIGNETTE_GRADES)
         return;
     x100t_fx_vignette[0] = 2;
+#ifdef X100T_RAW_VIGNETTE
+    /* M87 (X100T_M87_RAW_CONVERSION.md): RAW CONVERSION's record group has no free block (M68), but the tables fit the mod's
+     * own HALATION tables, which only a pass reads and which no conversion uses (HALATION has no lease there either).
+     * HALATION builds them again before its next pass. */
+    own = pass_converting && !lease_usable();
+    if (!own && !lease_usable())
+        return;
+#else
     if (!lease_usable())
         return;
+#endif
     saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height, &x0, &y0, &x1, &y1);
     x100t_fx_vignette[2] = (unsigned int)(x1 - x0) | (unsigned int)(y1 - y0) << 16;
     x100t_fx_vignette[0] = 3;
@@ -562,12 +719,75 @@ static void vignette(unsigned int view, unsigned int pitch, unsigned char *reque
         return;
     x100t_fx_vignette[0] = 4;
     mark = lease.used;
+#ifdef X100T_RAW_VIGNETTE
+    _Static_assert(sizeof *tables <= sizeof x100t_halo_tables && _Alignof(struct x70_tone_tables) <= 32, "VIGNETTE's tables fit HALATION's");
+    if (own) {
+        halo_strength = 0;
+        tables = (struct x70_tone_tables *)(void *)&x100t_halo_tables;
+    } else
+#endif
     tables = fx_memory_take(&lease, sizeof *tables);
     settings.vignette = (int)grade;
     if (tables && x70_tone_prepare(&settings, 0, 0, (unsigned int)(x1 - x0), (unsigned int)(y1 - y0), tables)) {
         x70_tone_rows(tables, (unsigned char *)start, (unsigned int)(x1 - x0) / 2u, (unsigned int)(y1 - y0), pitch, 0);
         x100t_fx_vignette[0] = 0;
         ++x100t_fx_vignette[3];
+    }
+#ifdef X100T_RAW_VIGNETTE
+    if (!own)
+#endif
+    fx_memory_rewind(&lease, mark);
+}
+
+/* M81 SMOOTH SKIN (X100T_M81_SMOOTH_SKIN.md): Christopher Rudmin's lib/smooth-skin engine
+ * (upstream a private upstream change, rev d41ebb72, unchanged in adapted/upstream-m81/smooth-skin) over the saved window, one core, whole
+ * window in one call, its 95,240 B scratch from the pass lease (no new image buffer). M82 (X100T_M82_SMOOTH_SKIN.md): the
+ * level is the CREATIVE EFFECTS row SMOOTH SKIN EFFECT, value FX_SMOOTH_SKIN (1 WEAK, 2 STRONG), stored, reset and
+ * recalled with every other effect; a development build's -DX100T_SMOOTH_SKIN_LEVEL replaces it. RAW CONVERSION never
+ * smooths: its pass has no lease and no memory contract for the scratch, and the conversion is refused before the lease
+ * is looked at. Report: status (0 applied, 1 off, 2 no lease, 3 window, 4 no scratch, 5 engine refused, 6 RAW
+ * CONVERSION), level, window width | height << 16, applied count. */
+volatile unsigned int x100t_fx_skin[4];
+static unsigned int pass_converting;
+static unsigned int skin_level(void)
+{
+#ifdef X100T_SMOOTH_SKIN_LEVEL
+    return X100T_SMOOTH_SKIN_LEVEL;
+#else
+    return x100t_fx_values[FX_SMOOTH_SKIN];
+#endif
+}
+static void smooth_skin(unsigned int view, unsigned int pitch, unsigned char *request, unsigned int width, unsigned int height)
+{
+    int x0, y0, x1, y1;
+    unsigned int mark, start, level = skin_level();
+    struct x70_smooth_skin_scratch *rings;
+    x100t_fx_skin[1] = level;
+    x100t_fx_skin[0] = 1;
+    if (level != X70_SMOOTH_SKIN_WEAK && level != X70_SMOOTH_SKIN_STRONG)
+        return;
+    x100t_fx_skin[0] = 6;
+    if (pass_converting)
+        return;
+    x100t_fx_skin[0] = 2;
+    if (!lease_usable())
+        return;
+    saved_window(*(unsigned int *)(request + 0xa0), *(unsigned int *)(request + 0xa4), width, height, &x0, &y0, &x1, &y1);
+    x100t_fx_skin[2] = (unsigned int)(x1 - x0) | (unsigned int)(y1 - y0) << 16;
+    x100t_fx_skin[0] = 3;
+    start = view + (unsigned int)y0 * pitch + 2u * (unsigned int)x0;
+    if (((x1 - x0) & 1) || (unsigned int)(x1 - x0) > X70_SMOOTH_SKIN_MAX_WIDTH)
+        return;
+    x100t_fx_skin[0] = 4;
+    mark = lease.used;
+    rings = fx_memory_take(&lease, sizeof *rings);
+    if (rings) {
+        x100t_fx_skin[0] = 5;
+        if (!x70_smooth_skin_apply((unsigned char *)start, (unsigned int)(x1 - x0), (unsigned int)(y1 - y0), pitch,
+                                   (int)level, rings)) {
+            x100t_fx_skin[0] = 0;
+            ++x100t_fx_skin[3];
+        }
     }
     fx_memory_rewind(&lease, mark);
 }
@@ -650,9 +870,13 @@ void x100t_fx_begin(unsigned char *state)
         }
     }
 #endif
+#ifdef X100T_CUSTOM_BKT
+    photo_values(request);
+#endif
     if (x100t_fx[FX_NATIVE])
         use_native_settings();
     converting = *(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 0 && conversion.armed;
+    pass_converting = converting;
     if (converting) {
         --conversion.armed;
         plane = *(unsigned int *)(request + 0xa8);
@@ -672,8 +896,15 @@ void x100t_fx_begin(unsigned char *state)
         pitch = packet[5] * 2;
         width = packet[6];
         height = packet[7];
+#ifdef X100T_PHOTO_RECORD
+        pass_film = photo_film(request);
+#else
         pass_film = LIVE_FILM;
+#endif
     }
+#ifdef X100T_PHOTO_RECORD
+    halo_film = pass_film;
+#endif
     x100t_fx[FX_PITCH] = pitch;
     if (!width || (width & 1) || width > 4896 || !height || height > 3264 || pitch < width * 2 || pitch > 9888 || !plane || (plane & 15)) {
         ++x100t_fx[FX_SKIPPED];
@@ -742,33 +973,54 @@ void x100t_fx_begin(unsigned char *state)
         __asm__ volatile("mrc p15, 0, %0, c0, c0, 5" : "=r"(core));
         x100t_fx[FX_CORE] = core;
     }
-    if (x100t_fx[FX_HALO] || clarity_amount || x100t_fx_values[FX_VIGNETTE_VALUE])   /* M78: VIGNETTE's tables */
+    if (x100t_fx[FX_HALO] || clarity_amount || x100t_fx_values[FX_VIGNETTE] || (skin_level() && !converting))   /* M78: VIGNETTE's tables; M81: SMOOTH SKIN's rings */
         lease_acquire(plane & ~UNCACHED_ALIAS, (plane & ~UNCACHED_ALIAS) + height * pitch,
                       *(unsigned int *)(request + 0xa0 + 0x0c) & ~UNCACHED_ALIAS, *(unsigned int *)(request + 0xa0 + 0x10));
+    pipeline_begin();
     maintain(cache);
     clarity(view, width, height, pitch);    /* M47: first, so grain is never sharpened and halation's glow is not structure */
+    PIPELINE(0);
     /* M78 VIGNETTE after COLOR CHROME and before grain, as FujiMod orders it (still pass order 120); with the grain-first
      * order (FX_ORDER) it follows both. */
+    /* M81 SMOOTH SKIN (development builds) before grain in both orders, as FujiMod orders it (still pass order 180,
+     * after VIGNETTE's 120 and before GRAIN), so grain is never smoothed. */
     if (x100t_fx[FX_ORDER]) {
+        smooth_skin(view, pitch, request, width, height);
+        PIPELINE(3);
         grain(view, width, height, pitch, seed);
+        PIPELINE(4);
         chrome(view, width, height, pitch);
+        PIPELINE(1);
         vignette(view, pitch, request, width, height);
+        PIPELINE(2);
     } else {
         chrome(view, width, height, pitch);
+        PIPELINE(1);
         vignette(view, pitch, request, width, height);
+        PIPELINE(2);
+        smooth_skin(view, pitch, request, width, height);
+        PIPELINE(3);
         grain(view, width, height, pitch, seed);
+        PIPELINE(4);
     }
     halation(view, width, height, pitch);
+    PIPELINE(5);
     light_leaks(view, width, height, pitch, seed, request);     /* M54: after halation, so the glow is light on film */
+    PIPELINE(6);
     if (x100t_fx[FX_NATIVE]) {
         struct x100t_border_setup frame;
         mono_color(view, pitch, request, width, height);              /* M64: before the frame */
+        PIPELINE(7);
         film_borders(view, pitch, request, width, height, &frame);    /* M56 */
+        PIPELINE(8);
         negative(view, pitch, &frame);                                 /* M58 */
+        PIPELINE(9);
         if (!converting)                                               /* M66: the stamp's clock is the shot's, not a conversion's */
             date_stamp(view, pitch, &frame);                           /* M57: last before the encoder */
+        PIPELINE(10);
     }
     maintain(cache);
+    pipeline_end();
     lease_finish();
     /* M58: Taylor's once-per-capture window runs from the end of the RAF preview's pass, not its start, so a long pass
      * cannot push the main encode of the same plane outside it and process the plane twice. NEGATIVE's pass (about
@@ -797,10 +1049,17 @@ void x100t_fx_registers_after(void)
 void x100t_fx_start(unsigned int priority, unsigned char *request, void (*callback)(int))
 {
     ++x100t_fx[FX_STARTS];
+#ifdef X100T_PHOTO_RECORD
+    if (*(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 1)
+        photo_claim(request);
+#endif
     if (*(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 1)
         ++x100t_fx[FX_ARMED];
     else if (*(unsigned int *)(request + 0x0c) == 1 && *(unsigned int *)(request + 0xc0) == 0 && conversion.pending) {
         conversion.pending = 0;                 /* M66: the conversion's main encode, once */
+#ifdef X100T_PHOTO_RECORD
+        photo_filed.stage = 0;                  /* a conversion's MakerNote record is never left for a shot */
+#endif
         conversion.armed = 1;
         x100t_fx_tone_suspended = 0;            /* M72 */
     }

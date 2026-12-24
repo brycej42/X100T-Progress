@@ -38,7 +38,9 @@ Details: [docs/reports/X100T_M46_MENU_ARCHITECTURE.md](docs/reports/X100T_M46_ME
   documentation defines what they do; the code, fonts and art are ours, and the output is not expected to match
   FujiMod's;
 - MONOCHROMATIC COLOR (WARM-COOL, MAGENTA-GREEN, ±9). Its toning stage is adapted from Taylor Chapman's library:
-  the integration is published, the adapted stage is held back.
+  the integration is published, the adapted stage is held back;
+- VIGNETTE (OFF, WEAK, MEDIUM, STRONG) as a native CREATIVE EFFECTS row, and SMOOTH SKIN as a native setting. Their
+  engines are Taylor Chapman's (with tomasrotger's VIGNETTE port) and Christopher Rudmin's, and are not included.
 
 [docs/PHOTOGRAPHIC_EFFECTS.md](docs/PHOTOGRAPHIC_EFFECTS.md) separates whose work is which and gives the measurements.
 
@@ -57,15 +59,26 @@ Details: [docs/reports/X100T_M46_MENU_ARCHITECTURE.md](docs/reports/X100T_M46_ME
 
 ![Added aspect ratios in IMAGE SIZE](docs/images/m76-image-size-aspects.png)
 
+**Options built but off by default:** FILM ROLL with a frame counter, and the LINE and SEMI-TRANSPARENT framing styles.
+The added ratios are masked in black on the LCD and EVF; the optical viewfinder is not modeled.
+
 **RAW CONVERSION:** the added and card films in stock's film picker, with WB SHIFT and the effects that fit its
-memory: grain, Color Chrome, light leaks, borders, NEGATIVE and MONOCHROMATIC COLOR. Halation and clarity are
-blocked there by memory (emulator partial).
+memory: grain, Color Chrome, light leaks, borders, NEGATIVE, MONOCHROMATIC COLOR and VIGNETTE. Halation and clarity
+are blocked there by memory (emulator partial).
+
+**Playback of the added sizes:** stock playback shows their quality, and RAW CONVERSION, RESIZE and CROP work on them
+(default since M84). The hooks are adapted from Christopher Rudmin's code and are held back. Phone copies keep the
+picture's shape in all nine ratios (experimental emulator build 12).
+
+![Playback of every added size: quality icons and RAW CONVERSION](docs/images/m80-playback-added-sizes.png)
 
 **Recipes in the camera:**
 - a native RECIPES list on SHOOTING MENU 6 (up to 32 recipes from the card), applied all or nothing;
 - SAVE CURRENT SETTINGS, UPDATE, DUPLICATE, DELETE, NAME and RENAME RECIPE (a native text-entry screen built from
   the camera's own menu primitives), UNSELECT RECIPE and COMPARE WITH CURRENT;
-- FAVORITE RECIPES on C1–C7, and SETTING CONTROL per effect group;
+- FAVORITE RECIPES on C1–C7, with a question before a favorite is replaced, names for C1–C7, and SETTING CONTROL per
+  effect group;
+- CUSTOM SETTINGS BKT: one press, three JPEGs developed with any three of C1–C7, each pixel-identical to a single shot;
 - FujiMod's recipe keys for every effect.
 
 The host tools (library, browser, editor, card exchange) still do filtering, import and export.
@@ -74,7 +87,7 @@ The host tools (library, browser, editor, card exchange) still do filtering, imp
 - added films in the stock picker;
 - card films (films loaded from the SD card);
 - hidden films;
-- FILM SIMULATION BKT with all 20 films;
+- FILM SIMULATION BKT with all 20 films, each frame keeping its own film and effects;
 - C1–C7 recall.
 
 Since M52, the four films carried from the X100VI are transferred relative to PROVIA. Checked against the five films
@@ -89,17 +102,20 @@ both bodies share, this reproduces X100T's own versions far more closely than a 
 - our changes to the approved emulator, as GPL patches against FujiMod `8ecd0309` with a verifier ([emulator-patches/](emulator-patches/README.md));
 - enforced emulator identity;
 - a bounded chart route, and test scenes fed to the emulated sensor;
-- memory-layout checks that refuse overruns and overlaps at build and at install.
+- memory-layout checks that refuse overruns and overlaps at build and at install;
+- the mod image is built with Thumb-2 and -Oz where they were qualified: 311,529 of 327,680 bytes.
 
-## Status: milestone M78, sealed
+## Status: milestone M87, sealed
 
-Everything here corresponds to the sealed M78 state. Each copied source matches the M78 end record, or the tree that
-was hashed after the final M78 regression: 3,536 passed, 0 failed, 0 skipped, 0 unexpected changes. Later, unsealed
-work is not included.
+Everything here corresponds to the sealed M87 state. Each copied source matches the M87 end record, or the tree that
+was hashed after the final M87 regression: 4,226 passed, 0 failed, 0 skipped, no source or evidence changed. Later,
+unsealed work is not included.
 
-- [FEATURE_STATUS.md](FEATURE_STATUS.md): the authoritative 65-entry inventory, generated from
-  [inventory/feature_inventory.json](inventory/feature_inventory.json). 16 emulator verified, 8 emulator partial,
-  3 host only, 15 blocked, 23 not implemented, 0 hardware verified.
+- [FEATURE_STATUS.md](FEATURE_STATUS.md): the 65-entry inventory, generated from
+  [inventory/feature_inventory.json](inventory/feature_inventory.json) as it stood at M83, the last milestone that
+  regenerated it. 16 emulator verified, 8 emulator partial, 3 host only, 15 blocked, 23 not implemented, 0 hardware
+  verified. Changes from M84 on are in [docs/reports/X100T_FEATURE_MATRIX.md](docs/reports/X100T_FEATURE_MATRIX.md) and
+  the blocker register [docs/reports/X100T_BLOCKER_DATABASE.md](docs/reports/X100T_BLOCKER_DATABASE.md).
 - [ROADMAP.md](ROADMAP.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [docs/HISTORY.md](docs/HISTORY.md), which lists
   the corrections.
 
@@ -116,7 +132,7 @@ work is not included.
 | `docs/images/` | emulator screenshots and reference-chart comparisons |
 | `emulator-patches/` | our approved-emulator changes (GPL-2.0-only patches), the verifier, and the Unicorn code-buffer diagnosis |
 | [docs/PHOTOGRAPHIC_EFFECTS.md](docs/PHOTOGRAPHIC_EFFECTS.md) | our original effects versus the engines and the FujiMod definitions |
-| [docs/HELD_BACK.md](docs/HELD_BACK.md) | interfaces and findings of the eight files not published |
+| [docs/HELD_BACK.md](docs/HELD_BACK.md) | interfaces and findings of the ten files not published |
 | [MANIFEST.md](MANIFEST.md) | every published file with its source and SHA-256, and every excluded candidate with the reason |
 
 ## Can I build or run it?
@@ -127,7 +143,7 @@ addresses and fixes can be read and reused. Running the emulated camera needs:
 - FujiMod's emulator built with our patches;
 - Taylor Chapman's effect engines;
 - private firmware facts;
-- eight held-back files;
+- ten held-back files;
 - for most tests, recorded run evidence.
 
 None of these is redistributed here. **What does run on its own:** the host recipe tools (once the package

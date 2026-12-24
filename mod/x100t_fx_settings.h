@@ -22,20 +22,38 @@ enum fx_setting {
     FX_TONE_HL, FX_TONE_SH,                         /* M72 half-step HIGHLIGHT / SHADOW TONE (x100t_tone.c): 0 none,
                                                      * 1-4 for -1.5, -0.5, +0.5, +1.5; no setting ID of their own: the
                                                      * stock rows 0x1a6 / 0x1a7 select them (keys 5-8) */
+    FX_VIGNETTE,                                    /* M79 VIGNETTE (CREATIVE EFFECTS row, setting 0x412): 0 OFF, 1-3 WEAK,
+                                                     * MEDIUM, STRONG; FujiMod's tone_effects "vignette weak" etc. */
+    FX_SMOOTH_SKIN,                                 /* M82 SMOOTH SKIN EFFECT (CREATIVE EFFECTS row, setting 0x413): 0 OFF,
+                                                     * 1 WEAK, 2 STRONG; FujiMod's smooth_skin "off", "weak", "strong".
+                                                     * Format 3 already carries value 23 (FX_FILE_VALUES), so earlier files
+                                                     * read OFF and earlier builds keep it on save (X100T_M82_SMOOTH_SKIN.md) */
     FX_EFFECT_COUNT,
-    FX_SETTING_COUNT = FX_EFFECT_COUNT,   /* Live table: every effect (M64: twenty; M72: twenty-two). */
+    FX_SETTING_COUNT = FX_EFFECT_COUNT,   /* Live table: every effect (M64: twenty; M72: twenty-two; M79: twenty-three; M82: twenty-four). */
     FX_FILE_VALUES = 32     /* M57 file format 3: values per set; values this build does not know survive a save. */
 };
 /* M66 SETTING CONTROL policies: live values 24-31 (see fx_global_values below). */
 #define FX_POLICY_FIRST 24u
-/* M78 VIGNETTE (development only, no menu row): a global setting, as FujiMod's tone-effects section keeps it, so C1-C7
- * and recipes do not carry it. Stored in the current set's value 22 of FXSETS.BIN (a value past FX_EFFECT_COUNT, which
- * every earlier build keeps unread across saves); live at x100t_fx_values[22]: 0 OFF, 1-3 WEAK, MEDIUM, STRONG. */
-#define FX_VIGNETTE_VALUE 22u
+/* VIGNETTE's grades. M78 kept the grade, with no menu row, in the current set's value 22 of FXSETS.BIN; M79 makes value
+ * 22 the effect FX_VIGNETTE, so an M78 file's grade loads unchanged and every set (C1-C7) and recipe now carries one
+ * (X100T_M79_NATIVE_VIGNETTE.md). */
 #define FX_VIGNETTE_GRADES 4u
+/* M82 SMOOTH SKIN's levels: OFF, WEAK, STRONG (x70_smooth_skin.h X70_SMOOTH_SKIN_LEVELS). */
+#define FX_SMOOTH_SKIN_LEVELS 3u
 #define FX_POLICY_COUNT 8u
+/* M87 shooting options (x100t_shooting.h): live words 48-63, after the stamp and quality blocks (STATE + 0x2cc0). */
+#define FX_OPTION_FIRST 48u
+#define FX_OPTION_COUNT 16u
+#if defined(X100T_CUSTOM_BKT) || defined(X100T_FILM_ROLL) || defined(X100T_FRAMING_STYLE)
+#define X100T_OPTIONS 1
+#endif
+#define FX_ROLL_SETTING 0x420u          /* FILM ROLL's action row (START, FINISH, CANCEL) */
 /* M57: each value's number of choices, in value order (the one table every bounds check reads). */
-#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}
+/* M82 (X100T_M82_INTERWORKING_AUDIT.md): a function stock reaches through a word the installer writes (BL, B or a
+ * handler slot) keeps ARM state when its file is built as Thumb-2 (X100T_THUMB). No effect in an all-ARM build. */
+#define X100T_ARM_ENTRY __attribute__((target("arm")))
+
+#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5, 4, 3}   /* value 22: FX_VIGNETTE_GRADES; 23: FX_SMOOTH_SKIN_LEVELS */
 extern const unsigned char fx_limits[FX_EFFECT_COUNT];
 
 /* M72: stock HIGHLIGHT TONE and SHADOW TONE (stored input 2 - level; picker keys 0-4 are +2..-2, the mod's 5-8 the half
@@ -63,6 +81,10 @@ static inline int fx_setting_index(unsigned int setting)
     if (offset >= FX_SETTING_SPAN)
         return -1;
     slot = x100t_fx_setting_slots[offset];
+#ifdef X100T_OPTIONS
+    if (slot - FX_OPTION_FIRST < FX_OPTION_COUNT)
+        return (int)slot;
+#endif
     return slot < FX_EFFECT_COUNT || slot - FX_POLICY_FIRST < FX_POLICY_COUNT ? (int)slot : -1;
 }
 /* M49: the RECIPES row's setting, after the eight effect values. It has no stored value: reads give 0, writes are
@@ -119,7 +141,10 @@ struct fx_settings_file {
                                             * wrote 0 here (reserved) and keep the word as they find it. */
     unsigned int aspect;                   /* M75: IMAGE SIZE's added ratio (1 65:24, 2 4:3, 3 5:4; M76: 4 17:6, 5 2.35:1, 6 7:6), 0 stock. Global, as
                                             * quality. Earlier format 3 builds wrote 0 here (reserved) and keep it. */
-    unsigned char reserved[52];
+    unsigned char options[FX_OPTION_COUNT]; /* M87 shooting options (x100t_shooting.h); earlier format 3 builds wrote 0
+                                            * here (reserved) and keep the bytes as they find them */
+    unsigned char roll[24];                /* M87 FILM ROLL: what CANCEL ROLL puts back (x100t_film_roll.c) */
+    unsigned char reserved[12];
     unsigned int checksum;
 };
 _Static_assert(sizeof(struct fx_set) == 52, "format 3 set");

@@ -106,15 +106,31 @@ def test_same_bytes_for_any_row_split(exe):
         assert call(exe, 'flat', 2, 512, 96, 150, split) == whole
 
 
-def test_mod_integration_is_global_and_menu_free():
+def test_mod_integration_is_a_native_effect_value():
+    # M79 correction (2026-12-15, X100T_M79_NATIVE_VIGNETTE.md): M78 kept VIGNETTE as a global byte with no menu row
+    # (FX_VIGNETTE_VALUE, 22 limits). M79 makes it effect value 22 with its own limit, so recipes and C1-C7 carry it and
+    # CREATIVE EFFECTS lists it; the stored slot (22) and the grades (0-3) are those M78 wrote. The pipeline order is kept.
     settings_h = (DEV / 'mod/x100t_fx_settings.h').read_text()
-    assert re.search(r'#define FX_VIGNETTE_VALUE 22u', settings_h)
+    code = re.sub(r'/\*.*?\*/', '', settings_h, flags=re.S)
+    assert 'FX_VIGNETTE_VALUE' not in settings_h and re.search(r'FX_TONE_SH,\s*FX_VIGNETTE,', code)
+    assert re.search(r'#define FX_VIGNETTE_GRADES 4u', settings_h)
     assert re.search(r'FX_POLICY_FIRST 24u', settings_h)
     limits = re.search(r'#define FX_LIMITS \{([^}]*)\}', settings_h).group(1).split(',')
-    assert len(limits) == 22                            # VIGNETTE is not an effect value: recipes and C1-C7 do not carry it
+    assert len(limits) == 24 and limits[22].strip() == '4'      # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): + SMOOTH SKIN (value 23); VIGNETTE stays value 22 with four grades
     effects = (DEV / 'mod/x100t_still_effects.c').read_text()
+    # M81 correction (2026-12-16, X100T_M81_SMOOTH_SKIN.md, X100T_M81_PIPELINE_MEMORY.md): M81 adds two calls that compile
+    # to nothing unless their development defines are set: `PIPELINE(n);` after each stage (X100T_PIPELINE_MEMORY) and
+    # `smooth_skin(...)` right before grain (X100T_SMOOTH_SKIN_LEVEL). They are removed from the text before the M78
+    # check, which is otherwise unchanged; the M81 placement (after VIGNETTE, before grain) is asserted as well.
+    assert '#define PIPELINE(stage) ((void)0)' in effects
+    # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): smooth_skin() is always compiled now (a native setting, OFF
+    # by default); its call stays at the same place, after VIGNETTE and before grain, which the next assertion keeps.
+    assert '#define smooth_skin(view, pitch, request, width, height) ((void)0)' not in effects and 'static void smooth_skin(' in effects
+    assert re.search(r'vignette\(view, pitch, request, width, height\);\s*PIPELINE\(2\);\s*'
+                     r'smooth_skin\(view, pitch, request, width, height\);\s*PIPELINE\(3\);\s*grain\(', effects)
+    effects = re.sub(r'\n[ \t]*(?:PIPELINE\(\d+\);|smooth_skin\(view, pitch, request, width, height\);)[ \t]*(?=\r?\n)', '', effects)
     assert 'chrome(view, width, height, pitch);\r\n        vignette(view, pitch, request, width, height);\r\n        grain(' in effects \
         or 'chrome(view, width, height, pitch);\n        vignette(view, pitch, request, width, height);\n        grain(' in effects
-    from x100t_dev import fx_menu   # noqa: F401  (no VIGNETTE row in the default menu)
-    menu = (DEV / 'src/x100t_dev/fx_menu.py').read_text()
-    assert 'VIGNETTE' not in menu
+    from x100t_dev import fx_menu
+    assert fx_menu.VIGNETTE_ROW == (22, 'VIGNETTE', ('OFF', 'WEAK', 'MEDIUM', 'STRONG'))
+    assert fx_menu.VIGNETTE_ROW in fx_menu.CREATIVE[2] and fx_menu.setting_of(22) == 0x412

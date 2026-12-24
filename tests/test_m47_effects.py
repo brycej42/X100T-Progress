@@ -37,15 +37,17 @@ def test_new_keys_extend_the_file_without_moving_old_ones():
     assert names[8:11] == ['FX_LEAKS', 'FX_LEAKS_COLOR', 'FX_LEAKS_EXPIRED']
     assert names[11:13] == ['FX_BORDERS', 'FX_BORDERS_STYLE']      # M56 correction: FILM BORDERS appends two more
     assert names[13:17] == ['FX_STAMP', 'FX_STAMP_STYLE', 'FX_STAMP_FORMAT', 'FX_STAMP_CORNER']   # M57 correction: DATE STAMP four
-    assert names[17:] == ['FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG', 'FX_TONE_HL', 'FX_TONE_SH']      # M58 correction: NEGATIVE appends one; M64: MONOCHROMATIC COLOR two; M72 correction (2026-12-08): half-step HIGHLIGHT / SHADOW TONE two
-    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M57 correction: one table, in the header; M58 correction: + NEGATIVE; M64: + MONOCHROMATIC COLOR; M72 (2026-12-08): + half-step tone
+    # M79 correction (2026-12-15): VIGNETTE appends value 22 after the half-step tone values; nothing earlier moves.
+    # M82 correction (2026-12-16, X100T_M82_SMOOTH_SKIN.md): SMOOTH SKIN appends value 23 after VIGNETTE; nothing earlier moves.
+    assert names[17:] == ['FX_NEGATIVE', 'FX_MONO_WC', 'FX_MONO_MG', 'FX_TONE_HL', 'FX_TONE_SH', 'FX_VIGNETTE', 'FX_SMOOTH_SKIN']      # M58 correction: NEGATIVE appends one; M64: MONOCHROMATIC COLOR two; M72 correction (2026-12-08): half-step HIGHLIGHT / SHADOW TONE two
+    assert '#define FX_LIMITS {3, 2, 5, 3, 3, 3, 3, 11, 3, 3, 2, 2, 5, 2, 3, 4, 2, 2, 19, 19, 5, 5, 4, 3}' in (DEV / 'mod/x100t_fx_settings.h').read_text()   # M82 correction (2026-12-16): + SMOOTH SKIN (three levels); M79 correction (2026-12-15): + VIGNETTE; M57 correction: one table, in the header; M58 correction: + NEGATIVE; M64: + MONOCHROMATIC COLOR; M72 (2026-12-08): + half-step tone
 
 
 def test_recipe_parser_knows_the_new_keys():
     source = (DEV / 'mod/x100t_fx_recipes.c').read_text()
     assert '{"Ultra", 4}' in source and '{"halation_size", spreads, FX_HALATION_SIZE}' in source
     assert 'candidate->values[FX_CLARITY] = (unsigned char)(number >= 0 ? number : 5 - number);' in source
-    assert '_Static_assert(sizeof(struct fx_recipe) == 52' in source       # M72 correction (2026-12-08): + half-step tone's two; M64 correction: + MONOCHROMATIC COLOR's two; M55-M57 corrections: 38 + LIGHT LEAKS' three + FILM BORDERS' two + DATE STAMP's four, padded
+    assert '_Static_assert(sizeof(struct fx_recipe) == 54' in source       # M79 correction (2026-12-15): + VIGNETTE's one, padded; M72 correction (2026-12-08): + half-step tone's two; M64 correction: + MONOCHROMATIC COLOR's two; M55-M57 corrections: 38 + LIGHT LEAKS' three + FILM BORDERS' two + DATE STAMP's four, padded
 
 
 def test_halation_engine_sources_are_not_edited_for_size_or_ultra():

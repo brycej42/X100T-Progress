@@ -50,7 +50,8 @@ def test_delete_refuses_a_favorite_and_duplicate_only_reads_the_original():
 
 def test_manage_state_block_fits_and_nothing_overlaps():
     assert (0x2a00, 0x200, 'x100t_fx_manage (duplicate, delete)', 'recipe management', 'boot') in ml.STATE_BLOCKS
-    assert ml.check_state_blocks() == 0x2cc0        # M57 correction: live values and the DATE STAMP report follow; M58: then x100t_fx_quality
+    # M57 correction: live values and the DATE STAMP report follow; M58: then x100t_fx_quality; M87: then the shooting options
+    assert ml.check_state_blocks() == 0x2d00
     assert still_effects.MANAGE_WORDS * 4 == 0x200
 
 
